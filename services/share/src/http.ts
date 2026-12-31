@@ -11,7 +11,7 @@ const BASE_HEADERS: Record<string, string> = {
  * `blob:`, which is how the page shows the pictures of findings it decrypted itself (D-157).
  */
 export const VIEWER_CSP =
-  "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob:; " +
+  "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob:; media-src blob:; " +
   "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 export type ErrorCode =

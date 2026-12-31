@@ -1,6 +1,6 @@
 //! A link that shows a list of findings (D-157), payload version 4. Pure: what goes inside the encrypted list, what binds
 //! its pictures and answers to it, and the token that lets a developer answer. The service is `services/share`; both sides
-//! are checked against `vectors/v4.json`, `v4-more.json`, `parts.json` and `answers.json`.
+//! are checked against `vectors/v4.json`, `v4-more.json`, `v4-video.json`, `parts.json` and `answers.json`.
 //!
 //! Everything after beta.20 is an addition that is left out when empty (D-174), so an older page or Pewit reads the same list.
 //!
@@ -18,8 +18,8 @@ use super::share_list::public_key;
 
 /// The most findings one link shows; the service takes as many answers.
 pub const MAX_ITEMS: usize = 500;
-/// The most pictures one link has; the service takes no more.
-pub const MAX_PICTURES: usize = 200;
+/// The most files one link has: its pictures, and the pieces of its recordings. The service takes no more.
+pub const MAX_FILES: usize = 200;
 /// The most messages a finding comes with, the newest ones.
 const MAX_TALK: usize = 6;
 
@@ -103,6 +103,28 @@ pub struct SharedPicture {
     pub file: String,
     pub width: u32,
     pub height: u32,
+    /// The recording it is the first frame of (D-204).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub video: Option<SharedVideo>,
+}
+
+impl SharedPicture {
+    /// The ids of all its files.
+    pub fn files(&self) -> impl Iterator<Item = &str> {
+        let parts = self.video.iter().flat_map(|video| &video.parts);
+        std::iter::once(&self.file).chain(parts).map(String::as_str)
+    }
+}
+
+/// A recording. It is too large for one file of the service, so it comes in pieces, each a file like a picture; the page
+/// fetches them when somebody plays it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SharedVideo {
+    /// The ids of its pieces, in their order.
+    pub parts: Vec<String>,
+    /// What they are together.
+    pub bytes: u32,
+    pub ms: u32,
 }
 
 /// One message about a finding.
@@ -318,7 +340,7 @@ pub fn mark_hash(token: &str) -> String {
 pub enum FindingsError {
     /// More than `MAX_ITEMS` findings.
     TooMany,
-    /// More than `MAX_PICTURES` pictures.
+    /// More than `MAX_FILES` pictures and pieces of recordings.
     TooManyPictures,
     /// Over the 1 MiB limit once encoded, or it could not be encoded.
     Crypto(ShareCryptoError),
@@ -410,7 +432,8 @@ pub fn findings_payload(
     if items.len() > MAX_ITEMS {
         return Err(FindingsError::TooMany);
     }
-    if items.iter().flat_map(SharedFinding::pictures).count() > MAX_PICTURES {
+    let pictures = items.iter().flat_map(SharedFinding::pictures);
+    if pictures.flat_map(SharedPicture::files).count() > MAX_FILES {
         return Err(FindingsError::TooManyPictures);
     }
     let mut items = items.to_vec();
@@ -505,6 +528,7 @@ mod tests {
             file: "EBESExQVFhcYGRobHB0eHw".into(),
             width: 1600,
             height: 900,
+            video: None,
         }
     }
 
@@ -569,6 +593,7 @@ mod tests {
             file: file.into(),
             width,
             height,
+            video: None,
         };
         let first = SharedFinding {
             expected: String::new(),
@@ -603,6 +628,32 @@ mod tests {
         assert_eq!(
             made(first, Readers::Write),
             expected["plaintext"].as_str().unwrap()
+        );
+    }
+
+    #[test]
+    fn a_list_with_recordings_is_the_one_the_page_reads() {
+        let known = vector(include_str!(
+            "../../../../../services/share/vectors/v4-video.json"
+        ));
+        let text = known["plaintext"].as_str().unwrap();
+        let list: serde_json::Value = serde_json::from_str(text).unwrap();
+        let items: Vec<SharedFinding> = serde_json::from_value(list["items"].clone()).unwrap();
+        assert_eq!(items[0].picture.as_ref().unwrap().files().count(), 4);
+        let bytes = findings_payload(
+            list["title"].as_str().unwrap(),
+            &items,
+            Readers::Write,
+            list["sharedAt"].as_i64().unwrap(),
+        );
+        assert_eq!(String::from_utf8(bytes.unwrap()).unwrap(), text);
+        // The pieces count like pictures: the service has room for so many files.
+        let mut many = vec![items[0].clone(); MAX_FILES / 4];
+        assert!(findings_payload("x", &many, Readers::Look, 0).is_ok());
+        many.push(items[2].clone());
+        assert_eq!(
+            findings_payload("x", &many, Readers::Look, 0),
+            Err(FindingsError::TooManyPictures)
         );
     }
 
@@ -731,14 +782,14 @@ mod tests {
         assert!(make(&[]).is_ok());
         let mut items = vec![item("a"); MAX_ITEMS];
         assert_eq!(make(&items), Ok(()));
-        for item in items.iter_mut().take(MAX_PICTURES) {
+        for item in items.iter_mut().take(MAX_FILES) {
             item.picture = Some(picture());
         }
         assert_eq!(make(&items), Ok(()));
-        items[MAX_PICTURES].picture = Some(picture());
+        items[MAX_FILES].picture = Some(picture());
         assert_eq!(make(&items), Err(FindingsError::TooManyPictures));
         // Every picture of a finding counts.
-        items[MAX_PICTURES].picture = None;
+        items[MAX_FILES].picture = None;
         items[0].more = vec![picture()];
         assert_eq!(make(&items), Err(FindingsError::TooManyPictures));
         assert_eq!(

@@ -1346,9 +1346,9 @@
       "hint": "Takes a picture of a part of the screen and opens a card to say what is wrong."
     },
     "findingPictures": {
-      "label": "Pictures of findings",
+      "label": "Pictures and recordings of findings",
       "hint": "Kept on this Mac. They go 30 days after a finding is done; the text stays.",
-      "none": "No pictures yet",
+      "none": "Nothing yet",
       "size": "{{size}} in use"
     },
     "prayer": {
@@ -1937,11 +1937,14 @@
       "problem": {
         "empty": "Everything here is done, so there is nothing to share.",
         "too_many": "A link can hold up to 500 findings. Share one project instead.",
-        "too_many_pictures": "A link can hold up to 200 pictures. Share one project instead.",
+        "too_many_pictures": "A link can hold up to 200 pictures; a recording counts as a few. Share one project instead.",
         "too_large": "This is too much text for one link (1 MB). Share one project instead."
       },
       "syncOff": "Off. States go out by themselves; other changes only when you press Update link.",
-      "writing": "Developers can ask and write"
+      "writing": "Developers can ask and write",
+      "recordings_one": "{{count}} recording",
+      "recordings_other": "{{count}} recordings",
+      "recorded": "A recording is sent whole: what you covered on its first picture can still be seen in it."
     },
     "markShort": "Shared"
   },
@@ -2236,7 +2239,8 @@
       "problem": {
         "permission": "To take a picture, macOS must allow Pewit to see the screen. Only the area you choose is taken. You can write without one now.",
         "picture": "The picture could not be taken. You can still write what you found.",
-        "full": "A finding holds up to 6 pictures. The rest were not added."
+        "full": "A finding holds up to 6 pictures. The rest were not added.",
+        "recording": "The screen could not be recorded. You can still write what you found."
       },
       "openPermission": "Open System Settings",
       "gone": "That finding no longer exists.",
@@ -2251,7 +2255,9 @@
       "uncoveredAt_one": "Saved. The link still shows picture {{which}} without this cover.",
       "uncoveredAt_other": "Saved. The link still shows pictures {{which}} without these covers.",
       "stillRemoved": "Saved. The link still shows a picture you removed.",
-      "andRemoved": "It also shows a picture you removed."
+      "andRemoved": "It also shows a picture you removed.",
+      "stillRecording": "The link still plays the old recording.",
+      "andRecording": "It also plays the old recording."
     },
     "untitled": "Without a title yet",
     "drafts": "Drafts",
@@ -2431,7 +2437,8 @@
       "moveRight": "Move right",
       "moveTip": "Drag to move it, or press ⌥← and ⌥→",
       "moved": "The picture is now {{at}} of {{count}}",
-      "drop": "Drop pictures to add them to this finding"
+      "drop": "Drop pictures to add them to this finding",
+      "removeShort": "Remove"
     },
     "zoom": {
       "open": "Zoom",
@@ -2449,6 +2456,44 @@
       "previous": "Previous picture",
       "next": "Next picture",
       "close": "Close"
+    },
+    "recording": {
+      "record": "Record",
+      "tip": "Record a part of the screen, up to 30 seconds and without sound",
+      "full": "Six pictures is the most: remove one to record",
+      "new": "New finding with a recording",
+      "title": "Recording",
+      "again": "Record again",
+      "discard": "Discard",
+      "mark": "Mark first picture",
+      "play": "Play",
+      "playLong": "Play the recording",
+      "pauseLong": "Pause the recording",
+      "track": "Cut the recording",
+      "cutStart": "Where it starts",
+      "cutEnd": "Where it ends",
+      "seconds": "{{count}} seconds",
+      "warning": "Nothing in a recording can be covered. Everything it shows is sent along when you share it.",
+      "coverHere": "The cover hides this picture only. The recording still shows what is under it.",
+      "info": "Recording {{time}}, {{size}}, no sound",
+      "about": "about {{size}}",
+      "remove": "Remove recording",
+      "removeAsk": "Remove the recording for good?",
+      "removeYes": "Remove",
+      "cancel": "Cancel",
+      "gone": "The recording is gone",
+      "cutting": "Cutting the recording…",
+      "with": "{{place}}, with a recording of {{time}}",
+      "area": "The part of the screen to record",
+      "areaKeys": "Drag to choose, or move it with the arrow keys and resize it with Shift and the arrow keys. Enter starts, Esc cancels.",
+      "areaNone": "Drag to choose what to record",
+      "limit": "up to {{seconds}} s, no sound",
+      "start": "Start",
+      "stop": "Stop",
+      "stopLong": "Stop recording",
+      "discardLong": "Discard the recording",
+      "bar": "Recording the screen",
+      "finishing": "Saving…"
     }
   },
   "prayer": {

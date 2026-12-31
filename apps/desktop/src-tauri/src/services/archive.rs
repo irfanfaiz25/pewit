@@ -22,6 +22,7 @@ use crate::domain::archive::{
 };
 use crate::domain::docpath::unique;
 use crate::domain::error::AppError;
+use crate::domain::findings::recording::mp4;
 use crate::domain::model::{Note, ReminderTarget, TargetKind, TodoView};
 use crate::domain::prayer::prefs::PrayerPrefs;
 use crate::domain::secret_seal::{MIN_PASSWORD, SecretKey, SecretsForExport};
@@ -31,7 +32,7 @@ use crate::native::{enclave::key_from_password, picture};
 use crate::store::archive::{self as files, DocFile, PictureFile, Table};
 use crate::store::docfiles::hash;
 use crate::store::docs::{self as docs_store, DocRow};
-use crate::store::finding_pictures::PictureRow;
+use crate::store::finding_pictures::{PictureRow, VideoRow};
 use crate::store::findings::{self as findings_store, FindingRow};
 use crate::store::reminders::{self as reminders_store, Stored};
 use crate::store::{
@@ -90,6 +91,7 @@ fn finding_record(row: FindingRow) -> FindingRecord {
     let mut pictures = row.pictures.into_iter().map(|picture| PictureRecord {
         file: picture.original,
         marks: picture.marks,
+        video: picture.video.map(|video| video.file),
     });
     FindingRecord {
         id: row.id,
@@ -239,7 +241,20 @@ impl Services {
                             file: picture.file.clone(),
                             from,
                         });
-                        kept.push(picture.clone());
+                        // Without the recording the picture still says a lot.
+                        let video = picture.video.as_ref().and_then(|file| {
+                            let from = self.pictures.readable(&finding.id, file)?;
+                            pictures.push(PictureFile {
+                                finding: finding.id.clone(),
+                                file: file.clone(),
+                                from,
+                            });
+                            Some(file.clone())
+                        });
+                        kept.push(PictureRecord {
+                            video,
+                            ..picture.clone()
+                        });
                     }
                     None => pictures_failed += 1,
                 }
@@ -621,6 +636,12 @@ impl Services {
                     .write(&finding.id, &original, &kept.bytes)
                     .map_err(AppError::storage)?;
             }
+            let video = match &record.video {
+                Some(file) if !pictures.iter().any(|one: &PictureRow| one.video.is_some()) => {
+                    self.import_recording(source, &finding.id, file, created.is_some())?
+                }
+                _ => None,
+            };
             pictures.push(PictureRow {
                 id: self.ids.new_id(),
                 original,
@@ -630,6 +651,7 @@ impl Services {
                 height: kept.height,
                 marks: record.marks.clone(),
                 fresh: false,
+                video,
             });
         }
         findings_store::insert(
@@ -659,6 +681,33 @@ impl Services {
             },
         )?;
         Ok(Outcome::Added)
+    }
+
+    /// The recording of a picture, when its file is a good one; without it the picture still says a lot.
+    fn import_recording(
+        &self,
+        source: &Path,
+        finding: &str,
+        file: &str,
+        write: bool,
+    ) -> Result<Option<VideoRow>, AppError> {
+        let Some(mut bytes) = files::read_picture(source, finding, file) else {
+            return Ok(None);
+        };
+        let Some(movie) = mp4::read(&bytes).filter(|_| mp4::forget_origin(&mut bytes)) else {
+            return Ok(None);
+        };
+        let file = format!("{}.mp4", self.ids.new_id());
+        if write {
+            self.pictures
+                .write(finding, &file, &bytes)
+                .map_err(AppError::storage)?;
+        }
+        Ok(Some(VideoRow {
+            file,
+            ms: movie.ms,
+            bytes: u32::try_from(bytes.len()).unwrap_or(u32::MAX),
+        }))
     }
 
     /// Plans one doc: its row now, its file after the database work is done.
@@ -789,6 +838,7 @@ mod tests {
     use crate::domain::model::{
         NewNote, NewReminder, NewSpace, NewTodo, ReminderTarget, RepeatKind, TargetKind,
     };
+    use crate::native::movie;
     use crate::native::picture::testing::{green, sample};
     use crate::services::finding_pictures::PictureSize;
     use crate::services::{IdGen, Services};
@@ -1228,6 +1278,42 @@ mod tests {
             assert!(shared.is_ok());
         }
         assert_eq!(target.pictures.names(&made.id).len(), 9);
+        fs::remove_dir_all(&parent).unwrap();
+    }
+
+    #[test]
+    fn a_recording_comes_back_with_its_picture_and_a_bad_one_leaves_only_that() {
+        let source = side("a");
+        let space = fill(&source.services);
+        let made = add_finding(&source.services, &space, "New checkout");
+        let made = source
+            .services
+            .findings_add_recording(&made.id, movie::testing::sample(1_000, 3_000), &[])
+            .unwrap();
+        let recording = |one: &Finding| one.pictures[1].recording.clone();
+        let there = recording(&made).unwrap();
+        let parent = temp_parent("recording");
+        source.services.export_all(&parent, None).unwrap();
+        let folder = find_export(&parent);
+        let bring = |name: &'static str| {
+            let target = side(name);
+            target.services.import_from(&folder, true, None).unwrap();
+            let back = target.services.findings_get(&made.id).unwrap();
+            assert_eq!(back.pictures.len(), 2);
+            (target, recording(&back))
+        };
+        let (target, here) = bring("b");
+        let here = here.unwrap();
+        assert_eq!((here.ms, here.bytes), (there.ms, there.bytes));
+        assert_eq!(
+            target.services.findings_recording(&made.id, &here.version),
+            source.services.findings_recording(&made.id, &there.version)
+        );
+        let file = folder.join("pictures").join(&made.id).join(&there.version);
+        fs::write(&file, "not a recording").unwrap();
+        assert_eq!(bring("c").1, None);
+        fs::remove_file(&file).unwrap();
+        assert_eq!(bring("d").1, None);
         fs::remove_dir_all(&parent).unwrap();
     }
 

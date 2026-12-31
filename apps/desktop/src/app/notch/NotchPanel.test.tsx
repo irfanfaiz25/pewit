@@ -916,4 +916,20 @@ describe('NotchPanel (the open panel)', () => {
       expect(screen.queryByRole('region', { name: 'Mirror' })).toBeNull();
     });
   });
+
+  it('says how long the screen is being recorded, with Stop and nothing that opens the panel', async () => {
+    render(<NotchPanel />);
+    await act(async () => {});
+    const now = { ms: 4200, maxMs: 30_000, finishing: false };
+    await act(async () => handlers.get('record://state')?.({ payload: now }));
+    expect(screen.getByTestId('record-strip')).toHaveTextContent('0:04 / 0:30');
+    expect(screen.queryByRole('button', { name: /^Open Pewit/ })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+    expect(invoke).toHaveBeenCalledWith('record_end', { keep: true });
+    const finishing = { ...now, finishing: true };
+    await act(async () => handlers.get('record://state')?.({ payload: finishing }));
+    expect(screen.getByTestId('record-strip')).toHaveTextContent('Saving…');
+    await act(async () => handlers.get('record://state')?.({ payload: null }));
+    expect(screen.queryByTestId('record-strip')).toBeNull();
+  });
 });

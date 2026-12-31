@@ -4,25 +4,31 @@ import { toCaptureErrorCode } from '@/lib/ipc/capture';
 import { toUiError } from '@/lib/ipc/data';
 import type {
   BrowserPage,
+  Cut,
   Finding,
   FindingCardApi,
   FindingInput,
   FindingKind,
   Mark,
   Project,
+  Recording,
   StillShown,
   TestingSession,
 } from '@/lib/ipc/findings';
+import type { ShotProblem } from '../page';
+import { isWhole } from '../recording/cut';
 import { usePicture } from '../usePicture';
 import { changed, redone, stepped, undone } from './marks';
 import {
   MAX_PICTURES,
   NO_PICTURES,
   broughtBack,
+  coversOnly,
   hasCover,
   movedTo,
   picturesToKeep,
   picturesToSave,
+  recordedOf,
   show,
   startPictures,
   withMarks,
@@ -48,7 +54,29 @@ interface Form {
 }
 
 /** Why a picture was not added. */
-export type PictureProblem = 'permission' | 'picture' | 'full';
+export type PictureProblem = ShotProblem | 'full';
+
+/** The recording of the picture on show (D-214). */
+export interface CardRecording {
+  /** `null` when that picture has none. */
+  of: Recording | null;
+  /** Whether the finding has one, whatever is on show. */
+  any: boolean;
+  /** It is looked at, in the place of its first picture. */
+  reviewing: boolean;
+  review: () => void;
+  /** Back to its first picture, to draw on it. What was cut is cut now, because that may be another picture. */
+  toPicture: () => Promise<void>;
+  /** What stays of it once the card is saved; `null` for all of it. */
+  cut: Cut | null;
+  setCut: (cut: Cut) => void;
+  /** Its file, by its version. */
+  load: (version: string) => Promise<Blob>;
+  /** Records the screen. What comes takes the place of a recording that is there. */
+  take: () => Promise<void>;
+  /** Removes it for good, at once; its first picture stays. */
+  remove: () => Promise<void>;
+}
 
 export interface FindingCard {
   phase: 'loading' | 'ready' | 'gone';
@@ -78,8 +106,9 @@ export interface FindingCard {
   takePicture: () => Promise<void>;
   /** Others from files, a drop or the clipboard. */
   addPictures: (files: readonly Blob[]) => Promise<void>;
-  /** One is on its way. */
+  /** One is on its way, or the recording is being cut or removed. */
   adding: boolean;
+  recording: CardRecording;
   problem: PictureProblem | null;
   marks: Mark[];
   setMarks: (marks: Mark[]) => void;
@@ -143,6 +172,11 @@ export function useFindingCard(
   const [finding, setFinding] = useState<Finding | null>(null);
   const [form, setForm] = useState<Form>(EMPTY);
   const [pictures, setPictures] = useState<Pictures>(NO_PICTURES);
+  const [reviewing, setReviewing] = useState(false);
+  /** Where the ends were moved to, of which recording. */
+  const [ends, setEnds] = useState<{ version: string; cut: Cut } | null>(null);
+  /** A link may still play what was recorded, cut or removed here. */
+  const recordingChanged = useRef(false);
   const [adding, setAdding] = useState(false);
   const [problem, setProblem] = useState<PictureProblem | null>(null);
   const [spaces, setSpaces] = useState<Space[]>([]);
@@ -174,10 +208,10 @@ export function useFindingCard(
   );
   const uncovered = behind !== null && behind.input === JSON.stringify(input) ? behind.still : null;
   /** What is on the card now, for what runs later. */
-  const now = useRef({ input, pictures, adding });
+  const now = useRef({ input, pictures, adding, ends });
   useEffect(() => {
-    now.current = { input, pictures, adding };
-  }, [input, pictures, adding]);
+    now.current = { input, pictures, adding, ends };
+  }, [input, pictures, adding, ends]);
 
   useEffect(() => {
     let gone = false;
@@ -196,6 +230,12 @@ export function useFindingCard(
         setFinding(loaded);
         setForm(start);
         setPictures(stored);
+        // One that was just recorded is looked at first.
+        setReviewing(
+          loaded.state === 'draft' &&
+            loaded.pictures[0]?.recording != null &&
+            loaded.pictures[0].marks.length === 0,
+        );
         setPhase('ready');
       } catch {
         if (!gone) setPhase('gone');
@@ -261,18 +301,46 @@ export function useFindingCard(
     return () => clearTimeout(timer);
   }, [draft, isDraft, phase, adding, write]);
 
+  /** Cuts the recording where its ends were moved to. Resolves with the pictures after that, or `null` when nothing was cut. */
+  const cutNow = useCallback(async () => {
+    const { ends, pictures } = now.current;
+    const recording = recordedOf(pictures.list)?.recording;
+    if (!ends || recording?.version !== ends.version || isWhole(ends.cut, recording.ms)) {
+      return null;
+    }
+    // A draft that is being written names the picture from before.
+    await queue.current.catch(() => undefined);
+    const stored = await api.cutRecording(id, ends.version, ends.cut);
+    recordingChanged.current = true;
+    setFinding(stored);
+    setPictures((current) => withStored(current, stored.pictures));
+    setEnds(null);
+    // Something may have been drawn on another picture meanwhile.
+    return withStored(now.current.pictures, stored.pictures);
+  }, [api, id]);
+
   const save = useCallback(async () => {
     if (closing.current || phase !== 'ready' || now.current.adding) return;
-    const next = { ...now.current.input, draft: false };
     closing.current = true;
     setSaving(true);
     try {
+      // Without a sentence it is not saved, and a cut cannot be undone: what else may stop a new finding shows first.
+      const { input, ends } = now.current;
+      if (isDraft && ends && input.title.trim()) await write(input);
+      const latest = input.title.trim() ? await cutNow() : null;
+      const next = {
+        ...now.current.input,
+        ...(latest && { pictures: picturesToSave(latest) }),
+        draft: false,
+      };
       const saved = await write(next);
       // Not worth holding the card for when it cannot be told: the tab says it too.
       const hidden =
-        now.current.pictures.gone.length > 0 || next.pictures.some((one) => hasCover(one.marks));
+        recordingChanged.current ||
+        now.current.pictures.gone.length > 0 ||
+        next.pictures.some((one) => hasCover(one.marks));
       const still = hidden ? await api.uncovered(id).catch(() => null) : null;
-      if (still && (still.uncovered.length > 0 || still.removed)) {
+      if (still && (still.uncovered.length > 0 || still.removed || still.recording)) {
         // It stays open as what it is now, no longer a draft that keeps itself.
         closing.current = false;
         setFinding(saved);
@@ -289,7 +357,7 @@ export function useFindingCard(
     } finally {
       setSaving(false);
     }
-  }, [api, id, isDraft, phase, projects, savedWords, write]);
+  }, [api, id, isDraft, phase, projects, savedWords, write, cutNow]);
 
   const updateLinks = useCallback(async () => {
     if (closing.current) return;
@@ -318,6 +386,8 @@ export function useFindingCard(
           last.pictures.length > 1 ||
           (added.current && last.pictures.length > 0) ||
           last.pictures.some((one) => one.marks.length > 0) ||
+          // It costs more to make again than a picture.
+          recordedOf(now.current.pictures.list) !== null ||
           (last.address.trim() && last.address !== noted.current);
         if (!written) {
           await queue.current.catch(() => undefined);
@@ -326,13 +396,22 @@ export function useFindingCard(
           await write(last);
         }
       }
+      // What was recorded or removed here is stored already, and a link may still play what was there before.
+      if (!isDraft && recordingChanged.current && behind === null) {
+        const still = await api.uncovered(id).catch(() => null);
+        if (still?.recording) {
+          closing.current = false;
+          setBehind({ input: JSON.stringify(last), still });
+          return;
+        }
+      }
       await api.close(id);
     } catch (failure) {
       // Nothing written is thrown away: the card stays and says why.
       closing.current = false;
       setError(toUiError(failure));
     }
-  }, [api, id, isDraft, write]);
+  }, [api, id, isDraft, write, behind]);
 
   /**
    * Adds pictures one after the other. Each is stored at once; what is on the card is not saved with it. A draft that is
@@ -371,6 +450,48 @@ export function useFindingCard(
       }
     }
   }, [add, api, id]);
+
+  const takeRecording = useCallback(async () => {
+    try {
+      const before = recordedOf(now.current.pictures.list)?.id;
+      await add([(removed) => api.takeRecording(id, removed)]);
+      if (before !== undefined) setPictures((all) => coversOnly(all, before));
+      recordingChanged.current = true;
+      setReviewing(true);
+    } catch (failure) {
+      const code = toCaptureErrorCode(failure);
+      if (code !== 'cancelled') {
+        setProblem(code === 'permission_denied' ? 'permission' : 'recording');
+      }
+    }
+  }, [add, api, id]);
+
+  const removeRecording = useCallback(async () => {
+    const version = recordedOf(now.current.pictures.list)?.recording?.version;
+    if (version === undefined) return;
+    try {
+      await add([() => api.removeRecording(id, version)]);
+      recordingChanged.current = true;
+      setError(null);
+    } catch (failure) {
+      setError(toUiError(failure));
+    }
+  }, [add, api, id]);
+
+  const toPicture = useCallback(async () => {
+    if (closing.current || now.current.adding) return;
+    now.current.adding = true;
+    setAdding(true);
+    try {
+      await cutNow();
+      setReviewing(false);
+      setError(null);
+    } catch (failure) {
+      setError(toUiError(failure));
+    } finally {
+      setAdding(false);
+    }
+  }, [cutNow]);
 
   const addPictures = useCallback(
     async (files: readonly Blob[]) => {
@@ -464,6 +585,9 @@ export function useFindingCard(
     [api],
   );
 
+  const shownRecording = picture?.recording ?? null;
+  const version = shownRecording?.version;
+
   return {
     phase,
     finding,
@@ -484,6 +608,21 @@ export function useFindingCard(
     takePicture,
     addPictures,
     adding,
+    recording: {
+      of: shownRecording,
+      any: recordedOf(pictures.list) !== null,
+      reviewing: reviewing && shownRecording !== null,
+      review: useCallback(() => setReviewing(true), []),
+      toPicture,
+      cut: ends !== null && ends.version === shownRecording?.version ? ends.cut : null,
+      setCut: useCallback(
+        (cut: Cut) => version !== undefined && setEnds({ version, cut }),
+        [version],
+      ),
+      load: useCallback((one: string) => api.recording(id, one), [api, id]),
+      take: takeRecording,
+      remove: removeRecording,
+    },
     problem,
     marks: picture?.history.now ?? NO_MARKS,
     setMarks: useCallback(

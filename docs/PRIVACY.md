@@ -25,7 +25,7 @@ it can reach, and how you can check it yourself. It is the long form of the prom
 | Web view caches                           | `~/Library/WebKit/app.pewit.desktop` and `~/Library/Caches/app.pewit.desktop` (system)    |
 | A picture of the screen area you select   | To read text: a temporary file, deleted at once, whatever happens next                    |
 | Prayer times of the city you picked       | In the same SQLite file; last year, this one and the next, and one city only              |
-| Pictures of findings                      | `findings/` in the data folder, until 30 days after the finding was done and last changed |
+| Pictures and recordings of findings       | `findings/` in the data folder, until 30 days after the finding was done and last changed |
 | What developers wrote about a finding     | In the same SQLite file with your replies, at most 50 for one finding                     |
 
 What you export (Settings, Data) goes where you choose.
@@ -87,6 +87,8 @@ which can hold private data (D-160). You see all of it on the card and can chang
 picture as it was, a copy with your marks and covers drawn in, and a small one, on this Mac only. A cover hides what is under it in the copies; the
 original still has it, so you can move the cover later, and an export of your data has the originals. "Copy for an AI agent" puts text with the path of the
 marked copy on the clipboard; Pewit sends it nowhere. Settings → Docs and data shows how much room the pictures take.
+**A recording** of a finding is of the area you draw, for as long as you let it run and 30 seconds at most, without sound. You see how long it runs and can stop it at any time; it stops by itself when the screen locks or sleeps. Nothing in it can be covered, and Pewit tells you before you save it. What you cut away is gone.
+It is kept and deleted with the finding's pictures, and is in an export of your data. In a link it is sent whole, encrypted the same way. AI agents get only its first picture.
 While you are testing, Pewit keeps which Space and project you chose and when that began, until you finish; there is no record of your hours.
 
 ## What can leave your Mac

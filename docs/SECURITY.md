@@ -36,7 +36,7 @@ The long form, with where each thing is stored and how to check it, is [PRIVACY.
 
 ```
 default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
-img-src 'self' data:; connect-src ipc: http://ipc.localhost; object-src 'none';
+img-src 'self' data:; media-src blob:; connect-src ipc: http://ipc.localhost; object-src 'none';
 base-uri 'none'; frame-src 'none'; form-action 'none'
 ```
 
@@ -56,7 +56,7 @@ The page that opens a share link runs under its own policy, set by the Worker:
 
 ```
 default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob:;
-base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+media-src blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 ```
 
 No inline script or style, no other host, no frames, no forms. The page makes no request but its own origin (checked in
@@ -92,8 +92,10 @@ taken back, and every picture is noted before it is sent, so none stays behind u
 
 **The summary (D-186):** the page hands its words to `share_copy_with_text`; Rust adds the link and writes the clipboard. The page never gets the link or its key, and only the panels may call it.
 
-**The developer's page (D-163):** `blob:` in `img-src` is the only thing its CSP gained, for pictures decrypted in the page; scripts, styles and connections stay
-`'self'`. The bytes must start like a PNG or JPEG, so an SVG or HTML is never shown, and the type is set by the page, not by the sender. Every
+**Recordings (D-214):** nothing in one can be covered, so the card says that before it is saved and Share counts them. Pewit does not record itself, but for ordinary windows of its own that are open already. It stops when the screen locks, sleeps or is another user's, and what comes after Stop is not in the file. What is cut away is not in it either, since the file is written anew. Nothing says when or on what it was made. Agents get only the first frame, with its covers. In a link each part is bound to its place, so parts cannot be swapped or left out unnoticed. The panels that choose and stop it can read neither the recording nor any data.
+
+**The developer's page (D-163):** `blob:` in `img-src` and `media-src` is all its CSP gained, for pictures and recordings decrypted in the page; scripts, styles and connections stay
+`'self'`. The bytes must start like a PNG, JPEG or MP4, so an SVG or HTML is never shown, and the type is set by the page, not by the sender. Every
 text (title, note, name, address) becomes a text node. Only `http` and `https` addresses become links, with `noopener noreferrer`. Names lose control and direction characters and end
 at 60 characters, when written and when read. An answer that does not open, or is not about this finding and round, is ignored. The mark token is worked out in the page and sent
 only in the `Authorization` header to its own origin. "Copy for an AI agent" and Markdown hold neither the link nor its key.

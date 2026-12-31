@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { expect, makeFindingsLink, pngOf, test } from './link';
+import { expect, makeFindingsLink, pngOf, randomAddress, test } from './link';
 
 // The developer's page of a list of findings (19G) in two real browsers, against the real Worker: what jsdom cannot show is
 // whether the policy lets the pictures in, the keyboard, printing, layout, and two people on one link.
@@ -564,3 +565,197 @@ for (const { width, height, colorScheme, language } of [
     await context.close();
   });
 }
+
+/** Eight seconds of H.264 without sound, as Pewit records, made with FFmpeg's test picture. */
+const MP4 = new Uint8Array(readFileSync(new URL('fixtures/recording.mp4', import.meta.url)));
+const PARTS = ['R', 'S', 'T'].map((letter) => letter + 'A'.repeat(21));
+/** A recording in three files, and what the list says of it. */
+const recording = (bytes = MP4) => {
+  const size = Math.ceil(bytes.length / PARTS.length);
+  return {
+    video: { parts: PARTS, bytes: bytes.length, ms: 8000 },
+    files: Object.fromEntries(
+      PARTS.map((file, at) => [file, bytes.slice(at * size, (at + 1) * size)]),
+    ),
+  };
+};
+/** Not every build of a browser has H.264: one without it offers the file. */
+const canPlay = (page: Page) =>
+  page.evaluate(
+    () => document.createElement('video').canPlayType('video/mp4; codecs="avc1.4d001e"') !== '',
+  );
+const fits = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+
+for (const { width, colorScheme, locale } of [
+  { width: 320, colorScheme: 'dark', locale: 'id-ID' },
+  { width: 320, colorScheme: 'light', locale: 'en-US' },
+  { width: 1280, colorScheme: 'light', locale: 'id-ID' },
+  { width: 1280, colorScheme: 'dark', locale: 'en-US' },
+] as const)
+  test(`plays a recording in the place of its picture at ${width} points, ${colorScheme}, ${locale}`, async ({
+    browser,
+    baseURL,
+  }, info) => {
+    const context = await browser.newContext({
+      ...{ baseURL, colorScheme, locale, viewport: { width, height: 900 } },
+      extraHTTPHeaders: { 'cf-connecting-ip': randomAddress() },
+    });
+    const page = await context.newPage();
+    const seen = watch(page);
+    const { video, files } = recording();
+    const first = { file: SHOT, width: 1280, height: 720, video };
+    const link = await makeFindingsLink(
+      baseURL ?? '',
+      'Shop',
+      [finding('a', { picture: first }), finding('b', picture(FAKE))],
+      { [SHOT]: await pngOf(page, 1280, 720), [FAKE]: await pngOf(page, 400, 200), ...files },
+    );
+    await page.goto(link.path);
+    test.skip(!(await canPlay(page)), 'this build has no H.264');
+    const one = card(page, 'a');
+    const id = locale === 'id-ID';
+    await expect(one.locator('.length')).toHaveText(
+      id ? 'Rekaman 0:08, 0,1 MB, tanpa suara' : 'Recording 0:08, 0.1 MB, no sound',
+    );
+    await expect(one.locator('figure')).toHaveClass(/ready/);
+    // Nothing of a recording where there is none, and nothing of one fetched that nobody plays.
+    await expect(card(page, 'b').locator('.frame, .recording, .play')).toHaveCount(0);
+    expect(seen.requests.filter((url) => PARTS.some((file) => url.includes(file)))).toEqual([]);
+    const image = one.locator('.frame img');
+    const before = await image.boundingBox();
+    const button = one.getByRole('button', { name: id ? /^Putar rekaman/ : /^Play the recording/ });
+    // In the middle of the picture.
+    const at = await button.boundingBox();
+    if (!before || !at) throw new Error('not shown');
+    expect(at.x + at.width / 2).toBeCloseTo(before.x + before.width / 2, 0);
+    expect(at.y + at.height / 2).toBeCloseTo(before.y + before.height / 2, 0);
+    expect(await fits(page)).toBe(true);
+
+    await button.focus();
+    await page.keyboard.press('Enter');
+    const screen = one.locator('video');
+    await expect(screen).toBeFocused();
+    const time = () => screen.evaluate((node: HTMLVideoElement) => node.currentTime);
+    await expect.poll(time).toBeGreaterThan(0.2);
+    const place = await screen.boundingBox();
+    expect(place?.width).toBeCloseTo(before.width, 0);
+    expect(place?.height).toBeCloseTo(before.height, 0);
+    await expect(one.locator('a.save')).toHaveAttribute('download', 'Finding-a.mp4');
+    expect(await fits(page)).toBe(true);
+
+    // Another state draws the card again. The recording goes on where it is.
+    await screen.evaluate((node) => (node.dataset['same'] = 'yes'));
+    await one.locator('.actions button').first().click();
+    await page.keyboard.type('Dina');
+    await page.keyboard.press('Enter');
+    await expect(one.locator('.state')).toContainText('Dina');
+    await expect(screen).toHaveAttribute('data-same', 'yes');
+    expect(await screen.evaluate((node: HTMLVideoElement) => node.paused)).toBe(false);
+    const then = await time();
+    await expect.poll(time).toBeGreaterThan(then);
+    // Before the first screenshot, which puts a style of its own in the page.
+    expect(seen.problems).toEqual([]);
+    await page.screenshot({ path: info.outputPath('playing.png'), fullPage: true });
+
+    // On paper it is the picture, with the words.
+    await page.emulateMedia({ media: 'print' });
+    await expect(screen).toBeHidden();
+    await expect(image).toBeVisible();
+    await expect(one.locator('.length')).toBeVisible();
+    await expect(one.locator('a.save')).toBeHidden();
+    await context.close();
+  });
+
+for (const width of [320, 1280])
+  test(`shows a recording among the steps at ${width} points, and stops it with another step`, async ({
+    page,
+    baseURL,
+  }, info) => {
+    await page.setViewportSize({ width, height: 900 });
+    const { video, files } = recording();
+    const tall = { file: FAKE, width: 600, height: 1200, video };
+    const link = await makeFindingsLink(
+      baseURL ?? '',
+      'Shop',
+      [finding('a', { picture: { file: SHOT, width: 1280, height: 720 }, more: [tall] })],
+      { [SHOT]: await pngOf(page, 1280, 720), [FAKE]: await pngOf(page, 600, 1200), ...files },
+    );
+    await page.goto(link.path);
+    const one = card(page, 'a');
+    await expect(one.locator('.recording')).toBeHidden();
+    await one.getByRole('button', { name: 'Picture 2 of 2, recording' }).click();
+    await expect(one.locator('.recording')).toBeVisible();
+    await expect(one.locator('.step.now .shot')).toHaveClass(/ready/);
+    expect(await fits(page)).toBe(true);
+    await page.screenshot({ path: info.outputPath('steps.png'), fullPage: true });
+    test.skip(!(await canPlay(page)), 'this build has no H.264');
+    await one.getByRole('button', { name: /^Play the recording/ }).click();
+    const paused = () =>
+      one
+        .locator('video')
+        .evaluate((node: HTMLVideoElement) => node.paused || node.currentTime === 0);
+    await expect.poll(paused).toBe(false);
+    await one.getByRole('button', { name: 'Previous picture' }).click();
+    await expect.poll(paused).toBe(true);
+  });
+
+test('keeps the pieces that arrived, and goes on when it is tried again', async ({
+  page,
+  baseURL,
+}) => {
+  const { video, files } = recording();
+  const link = await makeFindingsLink(
+    baseURL ?? '',
+    'Shop',
+    [finding('a', { picture: { file: SHOT, width: 400, height: 200, video } })],
+    { [SHOT]: await pngOf(page, 400, 200), ...files },
+  );
+  const asked: string[] = [];
+  let down = true;
+  await page.route(/\/files\//, (route) => {
+    const file = PARTS.find((part) => route.request().url().includes(part));
+    if (file) asked.push(file);
+    return down && file === PARTS[1] ? route.abort() : route.continue();
+  });
+  await page.goto(link.path);
+  const one = card(page, 'a');
+  await one.getByRole('button', { name: /^Play the recording/ }).click();
+  await expect(one.locator('.status')).toHaveText('The recording could not be loaded.');
+  expect(asked.filter((file) => file === PARTS[1])).toHaveLength(3);
+  expect(asked).toHaveLength(5);
+  down = false;
+  await one.getByRole('button', { name: 'Try again' }).click();
+  // It plays, or it can be saved where this browser cannot play it.
+  await expect(one.locator('a.save')).toBeVisible();
+  expect(asked).toHaveLength(6);
+});
+
+test('offers the file when the browser cannot play it, and it is the one that was sent', async ({
+  page,
+  baseURL,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  // It starts as an MP4 and then is none.
+  const broken = MP4.slice(0, 32_000).fill(7, 40);
+  const { video, files } = recording(broken);
+  const link = await makeFindingsLink(
+    baseURL ?? '',
+    'Shop',
+    [finding('a', { picture: { file: SHOT, width: 1280, height: 720, video } })],
+    { [SHOT]: await pngOf(page, 1280, 720), ...files },
+  );
+  await page.goto(link.path);
+  const one = card(page, 'a');
+  await one.getByRole('button', { name: /^Play the recording/ }).click();
+  await expect(one.locator('.status')).toHaveText('This browser cannot play the recording.');
+  await expect(one.locator('video')).toHaveCount(0);
+  await expect(one.locator('.frame img')).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await page.screenshot({ path: info.outputPath('cannot.png'), fullPage: true });
+  const saving = page.waitForEvent('download');
+  await one.getByRole('link', { name: /^Download the recording/ }).click();
+  const saved = await saving;
+  expect(saved.suggestedFilename()).toBe('Finding-a.mp4');
+  expect(new Uint8Array(readFileSync(await saved.path()))).toEqual(broken);
+});

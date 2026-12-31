@@ -4,6 +4,7 @@ import type { Space } from './data';
 import type { Browser } from './generated/Browser';
 import type { BrowserAccess } from './generated/BrowserAccess';
 import type { BrowserPage } from './generated/BrowserPage';
+import type { Cut } from './generated/Cut';
 import type { Finding } from './generated/Finding';
 import type { FindingAction } from './generated/FindingAction';
 import type { FindingInput } from './generated/FindingInput';
@@ -13,6 +14,7 @@ import type { ItemsChanged } from './generated/ItemsChanged';
 import type { Mark } from './generated/Mark';
 import type { MarkKind } from './generated/MarkKind';
 import type { Project } from './generated/Project';
+import type { Recording } from './generated/Recording';
 import type { StillShown } from './generated/StillShown';
 import type { TestingSession } from './generated/TestingSession';
 import type { ZoomClosed } from './generated/ZoomClosed';
@@ -26,6 +28,7 @@ export type {
   Browser,
   BrowserAccess,
   BrowserPage,
+  Cut,
   Finding,
   FindingAction,
   FindingInput,
@@ -34,6 +37,7 @@ export type {
   Mark,
   MarkKind,
   Project,
+  Recording,
   StillShown,
   TestingSession,
   ZoomClosed,
@@ -77,6 +81,17 @@ export interface FindingCardApi {
   takePicture(id: string, removed: readonly string[]): Promise<Finding>;
   /** The same from a file, a drop or the clipboard. */
   addPicture(id: string, file: Blob, removed: readonly string[]): Promise<Finding>;
+  /**
+   * A recording of a part of the screen (D-204), as `takePicture`. One the finding has already is taken anew: another takes
+   * its place.
+   */
+  takeRecording(id: string, removed: readonly string[]): Promise<Finding>;
+  /** The file of a recording, by its version, to play it. */
+  recording(id: string, version: string): Promise<Blob>;
+  /** Cuts it. What is cut away is gone for good, and its picture is the first frame of what is left. */
+  cutRecording(id: string, version: string, cut: Cut): Promise<Finding>;
+  /** Removes it for good; its picture stays. */
+  removeRecording(id: string, version: string): Promise<Finding>;
   projects(): Promise<Project[]>;
   createProject(spaceId: string, name: string): Promise<Project>;
   spaces(): Promise<Space[]>;
@@ -145,6 +160,8 @@ export interface FindingsApi {
   onTesting(callback: (choose: boolean) => void): Promise<() => void>;
   /** Takes a picture of a part of the screen for a new finding. */
   capture(): Promise<void>;
+  /** Records a part of the screen for a new finding. */
+  record(): Promise<void>;
   /** Opens the card of a finding, or of a new one without a picture. */
   openCard(id?: string): Promise<void>;
   /** Makes a draft with a picture from a file, a drop or the clipboard. */
@@ -198,6 +215,14 @@ export const tauriFindingCardApi: FindingCardApi = {
     invoke<Finding>('finding_picture_add', new Uint8Array(await file.arrayBuffer()), {
       headers: { finding: id, removed: removed.join(',') },
     }),
+  takeRecording: (id, removed) => invoke<Finding>('finding_recording_take', { id, removed }),
+  recording: async (id, version) =>
+    new Blob([await invoke<ArrayBuffer>('findings_recording', { id, version })], {
+      type: 'video/mp4',
+    }),
+  cutRecording: (id, version, cut) =>
+    invoke<Finding>('findings_cut_recording', { id, version, cut }),
+  removeRecording: (id, version) => invoke<Finding>('findings_remove_recording', { id, version }),
   projects,
   createProject,
   testing,
@@ -289,6 +314,9 @@ export const tauriFindingsApi: FindingsApi = {
   },
   capture: async () => {
     await invoke('finding_capture');
+  },
+  record: async () => {
+    await invoke('finding_capture_recording');
   },
   openCard: async (id) => {
     await invoke('finding_card_open', { id: id ?? null });

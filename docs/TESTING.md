@@ -1529,6 +1529,22 @@ By hand, in the built app:
 - [ ] Drag a step, and drag text in the note, in the notch: the panel stays open.
 - [ ] VoiceOver: the todo's name, the three buttons with what they are set to, "Saved", and the question.
 
+### Recording (22J)
+
+Automated: `domain::findings::recording`, `native::movie` (real files), `native::recording`, `services::finding_recordings`, `services::share_findings`, `recording.test.ts(x)` in `recording/` and `card/`, `useNotch`, `NotchPanel`, the layout tests, and for the page `recordings.test.ts` and `e2e/findings.spec.ts`. A real screen for two seconds: `cargo test --lib records_the_screen -- --ignored --nocapture`. In a real build:
+
+- [ ] From the menu bar, the tab and a card: draw an area, move it, pull a corner, Enter. The frame, the bar and the notch are not in the recording; clicks reach the app under it, and the keyboard stays there.
+- [ ] Stop at the bar, in the notch, with ⌃⌥B and from the menu bar; Discard; and once let it run to 30 s.
+- [ ] While it records: a reminder comes, and a sticky note is open. Neither is in it. A window of Settings that was open is.
+- [ ] Lock the screen while it records: the card has what was there until then. Lock it while macOS asks for the permission: nothing is recorded.
+- [ ] On a second display with another scale; unplug it while it records.
+- [ ] `kill -9` Pewit while it records: the purple sign of macOS goes, and after a restart no draft and no file is left.
+- [ ] Cut both ends, Save, play it again. Record again over one with a cover. Remove it.
+- [ ] 30 s of a checkout on a 5K display, in a link, over a slow connection: small text can be read. In Safari, Chrome, Edge and Firefox, on an iPhone and an Android phone. An old page and beta.21 show the first frame.
+- [ ] Export, then import in an empty Pewit: it plays.
+- [ ] VoiceOver: choosing, the bar, the track and its ends. The whole way with the keyboard only.
+- [ ] Not allowed yet: the card says so and leads to System Settings.
+
 ### Zoom (22C)
 
 Automated: `domain::findings::zoom`, `native::zoom`, `native::picture`, `native::draw_marks`, `services::finding_pictures` (which file is read, and that a cover hides), `ZoomView` (also drawing), `FindingCard`, `check`, `permissions`, the layout tests in WebKit, and for the page `zoom.test.ts` and `e2e/findings.spec.ts` in Chromium and WebKit. In a real build:

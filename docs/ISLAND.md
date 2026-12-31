@@ -144,6 +144,8 @@ Undo. The panel folds before a capture, so it is never in the picture. What deve
 in the notch, and is a row per Space on Home after reminders (D-164). When a developer wrote something, the message says who and about which finding, never what, and
 "Reply" leads there; Home has a row for it after the one to check, and the notch counts a finding once (D-187). A message that waited while the panel was open is dropped when nothing is left to do. The rest is in [`FINDINGS.md`](FINDINGS.md).
 
+While the screen is recorded (D-214) the closed notch rests as the peek strip with a dot, `0:04 / 0:30` and Stop, and nothing else in it can be clicked. It says "Saving…" until the file is there.
+
 ## Not planned
 
 Approve-in-place for agents (R-027: needs a security design for hooks), system monitor, window manager, uninstaller,

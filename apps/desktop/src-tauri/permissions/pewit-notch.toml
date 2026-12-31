@@ -27,6 +27,8 @@ permissions = [
   "allow-usage-summary",
   "allow-usage-sessions",
   "allow-usage-status",
+  "allow-record-now",
+  "allow-record-end",
   "allow-timer-get",
   "allow-timer-act",
   "allow-prayer-get",

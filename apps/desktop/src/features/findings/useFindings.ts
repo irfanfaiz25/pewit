@@ -53,6 +53,8 @@ export interface FindingsState {
   open: (finding: Finding) => void;
   /** Takes a picture of a part of the screen for a new finding. */
   capture: () => void;
+  /** Records a part of the screen for a new finding. */
+  record: () => void;
   /** A new finding without a picture. */
   write: () => void;
   /** Makes a draft of each picture; the card of a single one opens. */
@@ -230,6 +232,7 @@ export function useFindings(
     reply: useCallback((finding, text) => run(api.reply(finding.id, text)), [api, run]),
     open: useCallback((finding) => void run(api.openCard(finding.id)), [api, run]),
     capture: useCallback(() => void run(api.capture()), [api, run]),
+    record: useCallback(() => void run(api.record()), [api, run]),
     write: useCallback(() => void run(api.openCard()), [api, run]),
     addPictures,
     thumb: useCallback((pictureId) => api.picture(pictureId, 'thumb'), [api]),

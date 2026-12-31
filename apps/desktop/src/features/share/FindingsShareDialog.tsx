@@ -123,6 +123,8 @@ export function FindingsShareDialog({
             <p className="text-[13px]">
               {t('share.findings.count', { count: offer.findings })}
               {offer.pictures > 0 && `, ${t('share.findings.pictures', { count: offer.pictures })}`}
+              {offer.recordings > 0 &&
+                `, ${t('share.findings.recordings', { count: offer.recordings })}`}
             </p>
           )}
           {problem && (
@@ -166,6 +168,9 @@ export function FindingsShareDialog({
           <div className="text-ink-2 flex flex-col gap-1 text-[12px]">
             <p>{t(offer?.places ? 'share.findings.visiblePlaces' : 'share.findings.visible')}</p>
             {offer !== null && offer.pictures > 0 && <p>{t('share.findings.covered')}</p>}
+            {offer !== null && offer.recordings > 0 && (
+              <p className="text-ink">{t('share.findings.recorded')}</p>
+            )}
             <p>{t('share.findings.who')}</p>
           </div>
           {error && (

@@ -33,7 +33,10 @@ export function CardPictures({
   return (
     <div className="flex h-[76px] shrink-0 flex-col justify-between">
       <PictureStrip
-        pictures={pictures.map(({ id }) => ({ id, version: versions.get(id) ?? '' }))}
+        pictures={pictures.map(({ id, recording }) => ({
+          ...{ id, recording },
+          version: versions.get(id) ?? '',
+        }))}
         shown={picture.id}
         load={card.thumb}
         onShow={card.showPicture}

@@ -5,6 +5,7 @@
 import { cleanName, cleanText, type SayKind } from './answers';
 import { node } from './dom';
 import { metaLine, type MetaStrings } from './meta';
+import type { PlayOptions } from './player';
 import { shotOf, type Shot } from './shots';
 
 /** The most findings a list holds. Pewit stops at the same number. */
@@ -12,14 +13,27 @@ export const MAX_FINDINGS = 500;
 /** The most pictures of a finding beside its first, and the most messages it comes with (D-174). */
 export const MAX_MORE = 5;
 export const MAX_TALK = 6;
+/** The most a recording can be (22J): its pieces, its bytes, and its length with room for the last frame. */
+export const MAX_PARTS = 10;
+export const MAX_VIDEO_BYTES = 8 * 1024 * 1024;
+export const MAX_VIDEO_MS = 31_000;
 
 export type FindingState = 'open' | 'fixed' | 'done';
 export type FindingKind = 'issue' | 'idea' | 'question';
+
+/** A recording of the screen, an MP4 without sound: the files that make it in their order, and what they are together. */
+export interface SharedVideo {
+  parts: string[];
+  bytes: number;
+  ms: number;
+}
 
 export interface SharedPicture {
   file: string;
   width: number;
   height: number;
+  /** The recording this picture is the first frame of. One picture of a finding has it at most. */
+  video?: SharedVideo;
 }
 
 /** One message about a finding: a developer asked or objected, or the tester replied. */
@@ -104,6 +118,16 @@ export interface FindingStrings extends MetaStrings, VoiceStrings {
   pictureAgain: string;
   /** On paper, for a picture that had not been fetched. */
   pictureLater: string;
+  /** A recording: its name in a list, what is said under it, and the names of what plays and saves it. */
+  recording: string;
+  recordingAbout: (length: string, megabytes: string) => string;
+  recordingOf: (title: string) => string;
+  playOf: (title: string) => string;
+  loading: (done: string) => string;
+  recordingGone: string;
+  cannotPlay: string;
+  download: string;
+  downloadOf: (title: string) => string;
   /** The name of the list of messages. */
   talk: string;
 }
@@ -131,6 +155,15 @@ const en: FindingStrings = {
   pictureGone: 'The picture could not be opened.',
   pictureAgain: 'Try again',
   pictureLater: 'The picture was not loaded yet. Use Export, PDF on the page.',
+  recording: 'recording',
+  recordingAbout: (length, megabytes) => `Recording ${length}, ${megabytes} MB, no sound`,
+  recordingOf: (title) => `Recording of “${title}”`,
+  playOf: (title) => `Play the recording: ${title}`,
+  loading: (done) => `Loading ${done}`,
+  recordingGone: 'The recording could not be loaded.',
+  cannotPlay: 'This browser cannot play the recording.',
+  download: 'Download',
+  downloadOf: (title) => `Download the recording: ${title}`,
   talk: 'Messages',
   asked: (name) => `${name || 'Somebody'} asks`,
   intended: (name) => `${name || 'Somebody'} says it’s meant to be like this`,
@@ -159,6 +192,16 @@ const id: FindingStrings = {
   pictureGone: 'Gambar tidak dapat dibuka.',
   pictureAgain: 'Coba lagi',
   pictureLater: 'Gambar belum dimuat. Pakai Ekspor, PDF di halaman ini.',
+  recording: 'rekaman',
+  recordingAbout: (length, megabytes) =>
+    `Rekaman ${length}, ${megabytes.replace('.', ',')} MB, tanpa suara`,
+  recordingOf: (title) => `Rekaman “${title}”`,
+  playOf: (title) => `Putar rekaman: ${title}`,
+  loading: (done) => `Memuat ${done}`,
+  recordingGone: 'Rekaman tidak dapat dimuat.',
+  cannotPlay: 'Browser ini tidak dapat memutar rekaman.',
+  download: 'Unduh',
+  downloadOf: (title) => `Unduh rekaman: ${title}`,
   talk: 'Pesan',
   asked: (name) => `${name || 'Seseorang'} bertanya`,
   intended: (name) => `${name || 'Seseorang'} bilang memang begitu`,
@@ -175,14 +218,27 @@ const isOneOf = <T extends string>(value: unknown, all: readonly T[]): value is 
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value > 0;
 
+/** The recording of a picture. One that is not what Pewit makes is left out, and the picture is shown without it. */
+function readVideo(value: unknown): SharedVideo | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const { parts, bytes, ms } = value as Record<string, unknown>;
+  if (!Array.isArray(parts) || parts.length === 0 || parts.length > MAX_PARTS) return undefined;
+  const files = parts.filter((file): file is string => typeof file === 'string' && FILE.test(file));
+  if (new Set(files).size !== parts.length) return undefined;
+  if (!isCount(bytes) || bytes > MAX_VIDEO_BYTES || !isCount(ms) || ms > MAX_VIDEO_MS)
+    return undefined;
+  return { parts: files, bytes, ms };
+}
+
 /** The picture of a finding, null when it has none, or undefined when it is not what Pewit makes. */
 function readPicture(value: unknown): SharedPicture | null | undefined {
   if (value === undefined) return null;
   if (typeof value !== 'object' || value === null) return undefined;
-  const { file, width, height } = value as Record<string, unknown>;
+  const { file, width, height, video: recorded } = value as Record<string, unknown>;
   if (typeof file !== 'string' || !FILE.test(file) || !isCount(width) || !isCount(height))
     return undefined;
-  return { file, width, height };
+  const video = readVideo(recorded);
+  return { file, width, height, ...(video && { video }) };
 }
 
 const TEXTS = ['expected', 'note', 'project', 'app', 'address', 'page', 'system', 'by'] as const;
@@ -225,6 +281,9 @@ function readFinding(value: unknown): SharedFinding | null {
   const more = readMore(data['more'], picture);
   const talk = data['talk'] ?? [];
   if (more === null || !Array.isArray(talk)) return null;
+  // Only the first recording counts.
+  const recorded = [picture, ...more].filter((one) => one?.video);
+  for (const one of recorded.slice(1)) delete one?.video;
   const texts: Record<(typeof TEXTS)[number], string> = {
     ...{ expected: '', note: '', project: '', app: '', address: '', page: '', system: '', by: '' },
   };
@@ -380,18 +439,21 @@ export function findingsHead(list: SharedFindings, language: string): HTMLElemen
   return head;
 }
 
-/** The header and the cards of a list of findings. `load` gives the address of a picture, by the name in the list. */
+/**
+ * The header and the cards of a list of findings. `load` gives the address of a picture, by the name in the list, and
+ * `play` that of a recording; without `play` a card only says that there is one.
+ */
 export function findingsView(
   list: SharedFindings,
-  options: { language: string; load: (file: string) => Promise<string> },
+  options: { language: string; load: (file: string) => Promise<string>; play?: PlayOptions },
 ): { head: HTMLElement; article: HTMLElement } {
-  const { language, load } = options;
+  const { language, load, play } = options;
   const t = findingStrings(language);
   const article = node('article', 'findings');
   if (list.items.length === 0) article.append(node('p', undefined, t.empty));
   const cards = node('ol');
   list.items.forEach((item, index) => {
-    const shot = shotOf(item.title, picturesOf(item), { t, load });
+    const shot = shotOf(item.title, picturesOf(item), { t, load, ...(play && { play }) });
     cards.append(findingNode(item, index + 1, { t, language, shot }));
   });
   article.append(cards);

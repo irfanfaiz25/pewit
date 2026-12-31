@@ -95,6 +95,7 @@ permissions = [
   "allow-projects-rename",
   "allow-projects-delete",
   "allow-finding-capture",
+  "allow-finding-capture-recording",
   "allow-finding-card-open",
   "allow-finding-add-picture",
   "allow-finding-retake",

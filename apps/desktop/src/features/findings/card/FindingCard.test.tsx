@@ -47,6 +47,10 @@ function makeApi(finding: Finding) {
     picture: vi.fn<FindingCardApi['picture']>(() => Promise.resolve('data:image/png;base64,AA')),
     takePicture: vi.fn<FindingCardApi['takePicture']>(() => Promise.resolve(finding)),
     addPicture: vi.fn<FindingCardApi['addPicture']>(() => Promise.resolve(finding)),
+    takeRecording: vi.fn<FindingCardApi['takeRecording']>(() => Promise.resolve(finding)),
+    recording: vi.fn<FindingCardApi['recording']>(() => Promise.resolve(new Blob(['movie']))),
+    cutRecording: vi.fn<FindingCardApi['cutRecording']>(() => Promise.resolve(finding)),
+    removeRecording: vi.fn<FindingCardApi['removeRecording']>(() => Promise.resolve(finding)),
     projects: vi.fn(() =>
       Promise.resolve([
         aProject('p1', 'New checkout'),
@@ -58,7 +62,9 @@ function makeApi(finding: Finding) {
       Promise.resolve(aProject('p9', name, spaceId)),
     ),
     spaces: vi.fn(() => Promise.resolve([aSpace('work', 'Work'), aSpace('home', 'Home')])),
-    uncovered: vi.fn(() => Promise.resolve<StillShown>({ uncovered: [], removed: false })),
+    uncovered: vi.fn(() =>
+      Promise.resolve<StillShown>({ uncovered: [], removed: false, recording: false }),
+    ),
     updateLinks: vi.fn(() => Promise.resolve()),
     makeRoom: vi.fn<FindingCardApi['makeRoom']>(() => Promise.resolve()),
     zoom: vi.fn<FindingCardApi['zoom']>((_id, _title, _pictures, at) =>
@@ -265,7 +271,7 @@ describe('the card of a finding', () => {
     const api = makeApi(
       draft({ title: 'The total is wrong', pictures: [aPicture({ marks: [cover] })] }),
     );
-    api.uncovered.mockResolvedValue({ uncovered: [1], removed: false });
+    api.uncovered.mockResolvedValue({ uncovered: [1], removed: false, recording: false });
     render(<Harness api={api} />);
     await userEvent.type(await titleField(), '{Enter}');
     expect(
@@ -282,7 +288,7 @@ describe('the card of a finding', () => {
     const api = makeApi(
       draft({ title: 'The total is wrong', pictures: [aPicture({ marks: [cover] })] }),
     );
-    api.uncovered.mockResolvedValue({ uncovered: [1], removed: false });
+    api.uncovered.mockResolvedValue({ uncovered: [1], removed: false, recording: false });
     render(<Harness api={api} />);
     await userEvent.type(await titleField(), '{Enter}');
     await screen.findByRole('button', { name: 'Later' });
@@ -299,7 +305,7 @@ describe('the card of a finding', () => {
     const api = makeApi(
       draft({ title: 'The total is wrong', pictures: [aPicture({ marks: [cover] })] }),
     );
-    api.uncovered.mockResolvedValue({ uncovered: [1], removed: false });
+    api.uncovered.mockResolvedValue({ uncovered: [1], removed: false, recording: false });
     api.updateLinks.mockRejectedValue({ code: 'offline' });
     render(<Harness api={api} />);
     await userEvent.type(await titleField(), '{Enter}');
@@ -1012,14 +1018,17 @@ describe('several pictures', () => {
 
   it.each([
     [
-      { uncovered: [2], removed: false },
+      { uncovered: [2], removed: false, recording: false },
       'Saved. The link still shows picture 2 without this cover.',
     ],
     [
-      { uncovered: [1, 3], removed: true },
+      { uncovered: [1, 3], removed: true, recording: false },
       'Saved. The link still shows pictures 1 and 3 without these covers. It also shows a picture you removed.',
     ],
-    [{ uncovered: [], removed: true }, 'Saved. The link still shows a picture you removed.'],
+    [
+      { uncovered: [], removed: true, recording: false },
+      'Saved. The link still shows a picture you removed.',
+    ],
   ])('says which picture a link still shows: %j', async (still, sentence) => {
     const api = makeApi(aFinding({ pictures: [step(1), step(2, { marks: [cover] }), step(3)] }));
     api.uncovered.mockResolvedValue(still);

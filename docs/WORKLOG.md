@@ -15,6 +15,14 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2027-01-01: A screen recording in a finding (22J, D-214)
+
+- Record an area for up to 30 s without sound, stop in the notch or beside the area, play and cut it on the card, and send it in a link in encrypted parts. Its first frame is an ordinary picture. Migration `0032`; one new dependency, approved before (`objc2-screen-capture-kit`); no new permission or request.
+- An independent review found eleven things, none critical. Ten are mended: a Pewit window that opened meanwhile was in the recording; a stop while macOS was still starting was lost; a link that plays the old recording was not told about on Esc; a cover drawn during the cut was lost; the keyboard had no place after some buttons; and five smaller ones. The eleventh is mended for new findings and stays as KI-074 for saved ones.
+- **Not tried yet: a real recording.** It needs the permission and a person. No automated test records a screen or ends Pewit while it does. The list "Recording" in `TESTING.md` has both.
+- All checks pass, also the tests in WebKit and Chromium of the app and the page.
+- The page changed: it goes to dev and production before the next release of the app. An old page shows the first frame. Next: 22K, hardening and release.
+
 ## 2026-12-31: Ramadan and Jumat (22I, D-213)
 
 - The tab and Home count down to imsak and to Maghrib in Ramadan, after one question about its first day. Two reminders, off at first. On Fridays Dzuhur is Jumat everywhere, with a switch. No migration, dependency, permission or request.

@@ -13,13 +13,17 @@ import { CardPictures } from './CardPictures';
 import { CardTalk } from './CardTalk';
 import { ExpectedField, useExpectedHint } from './ExpectedField';
 import { MarkCanvas } from './MarkCanvas';
-import type { PageOffer } from '../page';
+import type { PageOffer, ShotProblem } from '../page';
 import { PlaceFields } from './PlaceFields';
 import { ProjectChoice } from './ProjectChoice';
 import { MarkTools } from './MarkTools';
 import { QuietButton } from './QuietButton';
+import { RecordingLine, RemoveRecording } from './RecordingLine';
+import { RecordingPanel, RecordingVideo } from './RecordingReview';
+import { MAX_PICTURES, hasCover } from './pictures';
 import type { FindingCard } from './useFindingCard';
 import { useMarking } from './useMarking';
+import { useReview } from './useReview';
 
 const KINDS: readonly FindingKind[] = ['issue', 'idea', 'question'];
 const FIELD =
@@ -28,21 +32,29 @@ const FIELD =
 interface FindingCardViewProps {
   card: FindingCard;
   /** Why there is no picture, when one was asked for. */
-  problem: 'permission' | 'picture' | null;
+  problem: ShotProblem | null;
   /** The browser that may be asked for its page. */
   offer: PageOffer | null;
   api: Pick<FindingCardApi, 'openPermission' | 'browserPage' | 'openAutomation' | 'makeRoom'>;
 }
 
-/** What a link still shows of what was covered or removed here, in one sentence. */
-function stillShown({ uncovered, removed }: StillShown, count: number, t: TFunction, lang: string) {
-  if (uncovered.length === 0) return t('findings.card.stillRemoved');
+/** What a link still shows of what was covered, cut or removed here, in a sentence or two. */
+function stillShown(still: StillShown, count: number, t: TFunction, lang: string) {
+  const { uncovered, removed, recording } = still;
+  const more = (first: string, ...rest: (string | false)[]) =>
+    [first, ...rest].filter(Boolean).join(' ');
+  const alsoPlays = recording && t('findings.card.andRecording');
+  if (uncovered.length === 0) {
+    return removed
+      ? more(t('findings.card.stillRemoved'), alsoPlays)
+      : t('findings.card.stillRecording');
+  }
   const which = new Intl.ListFormat(lang, { type: 'conjunction' }).format(uncovered.map(String));
   const covers =
     count === 1
       ? t('findings.card.uncovered')
       : t('findings.card.uncoveredAt', { count: uncovered.length, which });
-  return removed ? `${covers} ${t('findings.card.andRemoved')}` : covers;
+  return more(covers, removed && t('findings.card.andRemoved'), alsoPlays);
 }
 
 /**
@@ -61,6 +73,7 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
   const undoRemoval = useRef<HTMLButtonElement>(null);
   const focusUndo = useRef(false);
   const root = useRef<HTMLElement>(null);
+  const discard = useRef<HTMLButtonElement>(null);
   const ready = card.phase === 'ready';
   const { save, leave, edit, addPictures, removedAt } = card;
   const marking = useMarking({
@@ -80,6 +93,17 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
     [zoomIn, t],
   );
   const { urgent } = card.form;
+  const { recording } = card;
+  const { reviewing } = recording;
+  const review = useReview(
+    reviewing ? recording.of : null,
+    recording.cut,
+    recording.setCut,
+    recording.load,
+  );
+  const playOrPause = review.toggle;
+  /** Whether the recording may go was asked in the review. */
+  const [discarding, setDiscarding] = useState(false);
 
   useEffect(() => {
     if (ready) title.current?.focus();
@@ -108,12 +132,16 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
       } else if (event.metaKey && event.key.toLowerCase() === 'z' && !inField) {
         // In a field the keys undo the typing, as everywhere.
         event.preventDefault();
+        // Marks nobody sees now.
+        if (reviewing) return;
         if (event.shiftKey) redo();
         else undo();
         node.focus();
       } else if (event.key === ' ' && (target === node || target.closest('.mark'))) {
         event.preventDefault();
-        if (!event.repeat) zoom();
+        if (event.repeat) return;
+        if (reviewing) playOrPause();
+        else zoom();
       } else if (
         event.key.length === 1 &&
         event.key !== ' ' &&
@@ -127,7 +155,7 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
     };
     node.addEventListener('keydown', onKey);
     return () => node.removeEventListener('keydown', onKey);
-  }, [leave, save, undo, redo, edit, urgent, zoom]);
+  }, [leave, save, undo, redo, edit, urgent, zoom, reviewing, playOrPause]);
 
   const count = card.pictures.length;
   const addFiles = useCallback(
@@ -175,6 +203,26 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
   const add = () => {
     void card.takePicture().then(() => title.current?.focus());
   };
+  const record = () => {
+    setDiscarding(false);
+    void recording.take().then(() => title.current?.focus());
+  };
+  const removeRecording = () => {
+    setDiscarding(false);
+    void recording.remove().then(() => title.current?.focus());
+  };
+  const keepRecording = () => {
+    setDiscarding(false);
+    discard.current?.focus();
+  };
+  // These buttons go away with what they were for. The card has the keys then: Space plays, or looks closer.
+  const play = () => {
+    recording.review();
+    root.current?.focus();
+  };
+  const toPicture = () => {
+    void recording.toPicture().then(() => root.current?.focus());
+  };
   const remove = (id: string) => {
     focusUndo.current = true;
     card.removePicture(id);
@@ -195,16 +243,38 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
       aria-label={t('findings.card.label')}
       {...drops}
     >
-      <header data-tauri-drag-region className="flex h-7 shrink-0 items-center gap-1">
-        {picture ? (
+      <header data-tauri-drag-region className="flex h-7 shrink-0 items-center gap-0.5">
+        {reviewing ? (
+          <p data-tauri-drag-region className="text-[13px] font-semibold">
+            {t('findings.recording.title')}
+          </p>
+        ) : picture ? (
           <MarkTools marking={marking} disabled={!drawable} onTold={setTold} />
         ) : (
           <p data-tauri-drag-region className="text-[13px] font-semibold">
             {t('findings.card.label')}
           </p>
         )}
-        <span data-tauri-drag-region className="min-w-3 flex-1 self-stretch" />
-        {picture && (
+        <span data-tauri-drag-region className="min-w-1 flex-1 self-stretch" />
+        {reviewing && (
+          <>
+            <QuietButton disabled={card.adding} onClick={toPicture}>
+              {t('findings.recording.mark')}
+            </QuietButton>
+            <QuietButton disabled={card.adding} onClick={record}>
+              {t('findings.recording.again')}
+            </QuietButton>
+            <QuietButton
+              ref={discard}
+              aria-label={t('findings.recording.discardLong')}
+              disabled={card.adding}
+              onClick={() => setDiscarding(true)}
+            >
+              {t('findings.recording.discard')}
+            </QuietButton>
+          </>
+        )}
+        {picture && !reviewing && (
           <IconButton
             icon="expand"
             label={t('findings.zoom.open')}
@@ -215,12 +285,16 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
           />
         )}
         {/* With a mark chosen the bin beside the tools is for the mark: one thing to remove at a time. */}
-        {count === 1 && picture && selected === null && (
-          <QuietButton onClick={() => remove(picture.id)}>
-            {t('findings.pictures.remove')}
+        {count === 1 && picture && !reviewing && selected === null && (
+          <QuietButton
+            aria-label={t('findings.pictures.remove')}
+            title={t('findings.pictures.remove')}
+            onClick={() => remove(picture.id)}
+          >
+            {t('findings.pictures.removeShort')}
           </QuietButton>
         )}
-        {count < 2 && (
+        {count < 2 && !reviewing && (
           <QuietButton
             aria-label={t('findings.pictures.add')}
             title={t('findings.pictures.addTip')}
@@ -230,6 +304,17 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
           >
             <Icon name="plus" className="h-3.5 w-3.5" />
             {t('findings.pictures.addShort')}
+          </QuietButton>
+        )}
+        {!recording.any && !reviewing && (
+          <QuietButton
+            title={t(count >= MAX_PICTURES ? 'findings.recording.full' : 'findings.recording.tip')}
+            disabled={card.adding || count >= MAX_PICTURES}
+            onClick={record}
+            className="flex items-center gap-1"
+          >
+            <Icon name="record" className="h-3.5 w-3.5" />
+            {t('findings.recording.record')}
           </QuietButton>
         )}
         <IconButton
@@ -254,7 +339,9 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
       <div className="finding-body">
         {picture && (
           <div className="finding-picture">
-            {src === null ? (
+            {reviewing ? (
+              <RecordingVideo review={review} />
+            ) : src === null ? (
               <p className="text-ink-2 text-[13px]">{t('findings.pictureGone')}</p>
             ) : (
               src && (
@@ -271,6 +358,19 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
         )}
 
         <div className="finding-form">
+          {reviewing && discarding && (
+            <RemoveRecording onRemove={removeRecording} onCancel={keepRecording} />
+          )}
+          {reviewing && !discarding && <RecordingPanel review={review} />}
+          {!reviewing && recording.of && (
+            <RecordingLine
+              recording={recording.of}
+              covered={hasCover(card.marks)}
+              disabled={card.adding}
+              onPlay={play}
+              onRemove={removeRecording}
+            />
+          )}
           {count > 1 && <CardPictures card={card} onAdd={add} onRemove={remove} onMove={move} />}
           {removedAt !== null && (
             <p

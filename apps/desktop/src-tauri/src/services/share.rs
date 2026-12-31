@@ -1106,7 +1106,7 @@ pub mod testing {
             let entry = state.stored.get(id).ok_or(TransportError::Gone)?;
             let key = (id.to_owned(), file.to_owned());
             let full = state.files.keys().filter(|(link, _)| link == id).count()
-                >= crate::domain::share_findings::MAX_PICTURES;
+                >= crate::domain::share_findings::MAX_FILES;
             if entry.0 != token || (full && !state.files.contains_key(&key)) {
                 return Err(TransportError::Refused);
             }

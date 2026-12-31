@@ -8,6 +8,7 @@ use crate::domain::findings::state::FindingAction;
 use crate::domain::findings::{Finding, FindingInput, FindingKind, PictureInput, Project};
 use crate::domain::model::NewSpace;
 use crate::domain::share::{DAY_MS, parse_link};
+use crate::native::movie::Movie;
 use crate::native::picture::Format;
 use crate::native::picture::testing::sample;
 use crate::services::share::testing::FakeService;
@@ -60,6 +61,8 @@ pub(in crate::services) struct Seen4 {
     pub(in crate::services) titles: Vec<String>,
     pub(in crate::services) states: Vec<String>,
     pub(in crate::services) pictures: Vec<Vec<u8>>,
+    /// The recordings, each with its pieces joined.
+    pub(in crate::services) recordings: Vec<Vec<u8>>,
     pub(in crate::services) preparing: bool,
     pub(in crate::services) raw: serde_json::Value,
 }
@@ -168,25 +171,38 @@ impl World {
                 .map(|item| item[name].as_str().unwrap().to_owned())
                 .collect::<Vec<_>>()
         };
-        let pictures = items
+        let open = |file: &serde_json::Value| {
+            let file = file.as_str().unwrap();
+            let blob = self
+                .service
+                .file(id, file)
+                .unwrap_or_else(|| panic!("the list names a file that is not there"));
+            share_crypto::open_as(key, &blob, &file_aad(file)).unwrap()
+        };
+        let shown: Vec<_> = items
             .iter()
             .flat_map(|item| {
                 let more = item["more"].as_array().into_iter().flatten();
                 std::iter::once(&item["picture"]).chain(more)
             })
-            .filter_map(|picture| picture["file"].as_str())
-            .map(|file| {
-                let blob = self
-                    .service
-                    .file(id, file)
-                    .unwrap_or_else(|| panic!("the list names a picture that is not there"));
-                share_crypto::open_as(key, &blob, &file_aad(file)).unwrap()
+            .filter(|picture| !picture.is_null())
+            .collect();
+        let pictures = shown.iter().map(|one| open(&one["file"])).collect();
+        let recordings = shown
+            .iter()
+            .filter(|one| !one["video"].is_null())
+            .map(|one| {
+                let parts = one["video"]["parts"].as_array().unwrap();
+                let whole: Vec<u8> = parts.iter().flat_map(open).collect();
+                assert_eq!(Some(whole.len() as u64), one["video"]["bytes"].as_u64());
+                whole
             })
             .collect();
         Seen4 {
             titles: text("title"),
             states: text("state"),
             pictures,
+            recordings,
             preparing: raw["preparing"].as_bool().unwrap_or(false),
             raw,
         }
@@ -847,17 +863,171 @@ fn a_removed_picture_is_told_until_the_link_is_updated_and_then_leaves_the_servi
 fn a_full_link_lets_removed_pictures_go_before_new_ones_come() {
     let w = world();
     let steps = w.steps("Two steps", 2);
-    w.bulk(MAX_PICTURES - 2);
+    w.bulk(MAX_FILES - 2);
     let share = w.create().unwrap();
-    assert_eq!(w.service.file_ids(&share.id).len(), MAX_PICTURES);
+    assert_eq!(w.service.file_ids(&share.id).len(), MAX_FILES);
     let mut pictures = steps.pictures_with(&[]);
     pictures.remove(0);
     w.arrange(&steps, pictures);
     let last = w.finding("The last one");
     w.services.share_update(&share.id).unwrap();
     let seen = w.seen(&share.id).pictures;
-    assert_eq!(seen.len(), MAX_PICTURES);
+    assert_eq!(seen.len(), MAX_FILES);
     assert!(seen.contains(&w.drawn(&last.id)));
+}
+
+/// A recording of so many pieces, each of its own bytes.
+fn movie(parts: usize, byte: u8) -> Movie {
+    let of = |index: usize| vec![byte + index as u8; recording::PART_BYTES];
+    let mut bytes: Vec<u8> = (0..parts).flat_map(of).collect();
+    bytes.truncate(bytes.len() - 1000);
+    Movie {
+        bytes,
+        ms: 12_000,
+        first: sample(64, 40, Format::Png),
+    }
+}
+
+impl World {
+    fn record(&self, finding: &Finding, parts: usize, byte: u8) -> Finding {
+        let movie = movie(parts, byte);
+        self.services
+            .findings_add_recording(&finding.id, movie, &[])
+            .unwrap()
+    }
+}
+
+#[test]
+fn a_recording_goes_in_pieces_and_an_old_one_is_told_until_the_link_is_updated() {
+    let w = world();
+    let one = w.record(&w.finding("Cart empties itself"), 3, 1);
+    let offer = w
+        .services
+        .share_findings_offer(ShareKind::Project, &w.project.id)
+        .unwrap();
+    assert_eq!((offer.pictures, offer.recordings), (2, 1));
+    let share = w.create().unwrap();
+    assert_eq!(w.seen(&share.id).recordings, [movie(3, 1).bytes]);
+    assert_eq!(w.service.file_ids(&share.id).len(), 5);
+    let still = || w.services.share_uncovered(&one.id).unwrap();
+    assert_eq!(still(), StillShown::default());
+
+    // A mark on its first picture sends that, and no piece again.
+    let mut pictures = one.pictures_with(&[]);
+    pictures[1].marks = vec![cover(0.1)];
+    let one = w.arrange(&one, pictures);
+    assert_eq!((still().uncovered, still().recording), (vec![2], false));
+    w.service.forget_calls();
+    w.services.share_update(&share.id).unwrap();
+    let puts = w
+        .service
+        .calls()
+        .iter()
+        .filter(|c| *c == "put_file")
+        .count();
+    assert_eq!((puts, w.service.file_ids(&share.id).len()), (1, 5));
+
+    // Another one: told, and after the update nothing of the old one is left.
+    let one = w.record(&one, 2, 100);
+    assert!(still().recording && w.services.shares_list().unwrap()[0].changed);
+    assert_eq!(w.seen(&share.id).recordings, [movie(3, 1).bytes]);
+    w.services.share_update_finding(&one.id).unwrap();
+    assert_eq!(still(), StillShown::default());
+    assert_eq!(w.seen(&share.id).recordings, [movie(2, 100).bytes]);
+    assert_eq!(w.service.file_ids(&share.id).len(), 4);
+
+    // Removed.
+    let version = one.pictures[1].recording.clone().unwrap().version;
+    w.services
+        .findings_remove_recording(&one.id, &version)
+        .unwrap();
+    assert!(still().recording);
+    w.services.share_update(&share.id).unwrap();
+    assert_eq!(still(), StillShown::default());
+    assert_eq!(w.seen(&share.id).recordings.len(), 0);
+    assert_eq!(w.service.file_ids(&share.id).len(), 2);
+}
+
+#[test]
+fn an_update_with_a_recording_that_fails_at_any_call_leaves_every_recording_whole() {
+    for answer_lost in [false, true] {
+        for call in 0.. {
+            let w = world();
+            let one = w.record(&w.finding("One"), 2, 1);
+            let share = w.create().unwrap();
+            w.record(&one, 3, 50);
+            w.service.forget_calls();
+            w.service.fail_at(call, answer_lost);
+            let updated = w.services.share_update(&share.id);
+            // `seen` joins and counts them.
+            let seen = w.seen(&share.id).recordings;
+            assert!(seen == [movie(2, 1).bytes] || seen == [movie(3, 50).bytes]);
+            if w.service.never_failed() {
+                updated.unwrap();
+                break;
+            }
+            w.pass();
+            w.seen(&share.id);
+            w.services.share_update(&share.id).unwrap();
+            assert_eq!(w.seen(&share.id).recordings, [movie(3, 50).bytes]);
+            assert_eq!(w.service.file_ids(&share.id).len(), 5, "call {call}");
+        }
+    }
+}
+
+#[test]
+fn a_full_link_lets_an_old_recording_go_before_the_new_one_comes() {
+    let w = world();
+    let one = w.record(&w.finding("One"), 3, 1);
+    w.bulk(MAX_FILES - 5);
+    let share = w.create().unwrap();
+    assert_eq!(w.service.file_ids(&share.id).len(), MAX_FILES);
+    w.record(&one, 3, 50);
+    w.services.share_update(&share.id).unwrap();
+    let seen = w.seen(&share.id);
+    assert_eq!(seen.recordings, [movie(3, 50).bytes]);
+    assert_eq!(seen.pictures.len(), MAX_FILES - 3);
+    assert_eq!(w.service.file_ids(&share.id).len(), MAX_FILES);
+    // One piece more is one too many, and says so before anything is sent.
+    w.record(&one, 4, 90);
+    w.service.forget_calls();
+    assert_eq!(
+        w.services.share_update(&share.id),
+        Err(AppError::invalid(Field::Picture, Reason::TooMany))
+    );
+    assert!(!w.service.calls().contains(&"put_file".to_owned()));
+}
+
+#[test]
+fn a_recording_is_sent_again_before_the_bucket_drops_it_and_leaves_when_it_is_gone() {
+    let w = world();
+    let one = w.record(&w.finding("One"), 2, 1);
+    let share = w.create().unwrap();
+    w.later(16);
+    w.pass();
+    w.later(5);
+    w.service.forget_calls();
+    w.pass();
+    assert_eq!(w.service.calls(), ["put_file"; 4]);
+    let version = one.pictures[1].recording.clone().unwrap().version;
+    w.temp.files.remove(&one.id, &version);
+    w.later(11);
+    w.pass();
+    w.later(18);
+    w.pass();
+    let seen = w.seen(&share.id);
+    assert_eq!((seen.pictures.len(), seen.recordings.len()), (2, 0));
+}
+
+#[test]
+fn a_recording_comes_back_after_an_older_backup() {
+    let w = world();
+    w.record(&w.finding("One"), 2, 1);
+    let share = w.create().unwrap();
+    w.services.share_findings_restored().unwrap();
+    w.services.share_update(&share.id).unwrap();
+    assert_eq!(w.seen(&share.id).recordings, [movie(2, 1).bytes]);
+    assert_eq!(w.service.file_ids(&share.id).len(), 4);
 }
 
 #[test]
@@ -917,7 +1087,7 @@ fn why_there_is_no_link_is_said_before_anything_is_sent() {
         Err(AppError::invalid(Field::Link, Reason::Empty))
     );
 
-    w.bulk(MAX_PICTURES + 1);
+    w.bulk(MAX_FILES + 1);
     assert_eq!(problem(), Some(FindingsProblem::TooManyPictures));
     assert_eq!(
         w.create(),
@@ -973,28 +1143,28 @@ impl World {
 #[test]
 fn a_full_link_can_still_be_updated() {
     let w = world();
-    let ids = w.bulk(MAX_PICTURES - 1);
+    let ids = w.bulk(MAX_FILES - 1);
     let share = w.create().unwrap();
     // Everything drawn again and one more, which needs the only room left.
     ids.iter().for_each(|id| w.redraw(id));
     w.finding("The last one");
     w.services.share_update(&share.id).unwrap();
     let seen = w.seen(&share.id);
-    assert_eq!(seen.pictures.len(), MAX_PICTURES);
+    assert_eq!(seen.pictures.len(), MAX_FILES);
     assert_eq!(
         seen.pictures
             .iter()
             .filter(|p| p.as_slice() == b"again")
             .count(),
-        MAX_PICTURES - 1
+        MAX_FILES - 1
     );
-    assert_eq!(w.service.file_ids(&share.id).len(), MAX_PICTURES);
+    assert_eq!(w.service.file_ids(&share.id).len(), MAX_FILES);
 }
 
 #[test]
 fn a_full_link_can_be_updated_after_an_older_backup() {
     let w = world();
-    w.bulk(MAX_PICTURES);
+    w.bulk(MAX_FILES);
     let share = w.create().unwrap();
     // One was published with more pictures: the service may not have those any more either.
     let names = |path: &str| {
@@ -1017,8 +1187,8 @@ fn a_full_link_can_be_updated_after_an_older_backup() {
     w.services.share_findings_restored().unwrap();
     assert_eq!((names("$.picture"), names("$.more")), (0, 0));
     w.services.share_update(&share.id).unwrap();
-    assert_eq!(w.seen(&share.id).pictures.len(), MAX_PICTURES);
-    assert_eq!(w.service.file_ids(&share.id).len(), MAX_PICTURES);
+    assert_eq!(w.seen(&share.id).pictures.len(), MAX_FILES);
+    assert_eq!(w.service.file_ids(&share.id).len(), MAX_FILES);
 }
 
 #[test]

@@ -438,6 +438,12 @@ export function FindingsSection({
                 <PillButton onClick={testing.choose}>{t('findings.testing.start')}</PillButton>
               ))}
             <IconButton
+              icon="record"
+              label={t('findings.recording.new')}
+              tip={`${t('findings.recording.new')} (${t('findings.recording.limit', { seconds: 30 })})`}
+              onClick={state.record}
+            />
+            <IconButton
               icon="image"
               label={t('findings.addPictures')}
               tip={t('findings.addPicturesTip')}

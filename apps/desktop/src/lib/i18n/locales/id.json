@@ -1346,9 +1346,9 @@
       "hint": "Mengambil gambar sebagian layar dan membuka kartu untuk menulis apa yang salah."
     },
     "findingPictures": {
-      "label": "Gambar temuan",
+      "label": "Gambar dan rekaman temuan",
       "hint": "Disimpan di Mac ini. Dihapus 30 hari setelah temuan beres; teksnya tetap ada.",
-      "none": "Belum ada gambar",
+      "none": "Belum ada",
       "size": "{{size}} terpakai"
     },
     "prayer": {
@@ -1937,11 +1937,14 @@
       "problem": {
         "empty": "Semuanya di sini sudah beres, jadi tidak ada yang perlu dibagikan.",
         "too_many": "Satu tautan memuat paling banyak 500 temuan. Bagikan satu proyek saja.",
-        "too_many_pictures": "Satu tautan memuat paling banyak 200 gambar. Bagikan satu proyek saja.",
+        "too_many_pictures": "Satu tautan memuat paling banyak 200 gambar; satu rekaman dihitung beberapa. Bagikan satu proyek saja.",
         "too_large": "Teksnya terlalu banyak untuk satu tautan (1 MB). Bagikan satu proyek saja."
       },
       "syncOff": "Mati. Status terkirim sendiri; perubahan lain hanya saat Anda menekan Perbarui tautan.",
-      "writing": "Developer bisa bertanya dan menulis"
+      "writing": "Developer bisa bertanya dan menulis",
+      "recordings_one": "{{count}} rekaman",
+      "recordings_other": "{{count}} rekaman",
+      "recorded": "Rekaman dikirim utuh: yang Anda blok di gambar pertamanya tetap terlihat di dalamnya."
     },
     "markShort": "Dibagikan"
   },
@@ -2236,7 +2239,8 @@
       "problem": {
         "permission": "Untuk mengambil gambar, macOS harus mengizinkan Pewit melihat layar. Hanya area yang Anda pilih yang diambil. Sekarang Anda bisa menulis tanpa gambar.",
         "picture": "Gambarnya gagal diambil. Temuannya tetap bisa ditulis.",
-        "full": "Satu temuan memuat paling banyak 6 gambar. Sisanya tidak ditambahkan."
+        "full": "Satu temuan memuat paling banyak 6 gambar. Sisanya tidak ditambahkan.",
+        "recording": "Layarnya gagal direkam. Temuannya tetap bisa ditulis."
       },
       "openPermission": "Buka Pengaturan Sistem",
       "gone": "Temuan itu sudah tidak ada.",
@@ -2251,7 +2255,9 @@
       "uncoveredAt_one": "Tersimpan. Tautan masih menampilkan gambar {{which}} tanpa blok ini.",
       "uncoveredAt_other": "Tersimpan. Tautan masih menampilkan gambar {{which}} tanpa blok ini.",
       "stillRemoved": "Tersimpan. Tautan masih menampilkan gambar yang Anda hapus.",
-      "andRemoved": "Gambar yang Anda hapus juga masih tampil."
+      "andRemoved": "Gambar yang Anda hapus juga masih tampil.",
+      "stillRecording": "Tautan masih memutar rekaman yang lama.",
+      "andRecording": "Rekaman yang lama juga masih bisa diputar."
     },
     "untitled": "Belum ada judul",
     "drafts": "Draf",
@@ -2431,7 +2437,8 @@
       "moveRight": "Geser ke kanan",
       "moveTip": "Seret untuk memindah, atau tekan ⌥← dan ⌥→",
       "moved": "Gambar sekarang di urutan {{at}} dari {{count}}",
-      "drop": "Lepaskan gambar untuk ditambahkan ke temuan ini"
+      "drop": "Lepaskan gambar untuk ditambahkan ke temuan ini",
+      "removeShort": "Hapus"
     },
     "zoom": {
       "open": "Perbesar",
@@ -2449,6 +2456,44 @@
       "previous": "Gambar sebelumnya",
       "next": "Gambar berikutnya",
       "close": "Tutup"
+    },
+    "recording": {
+      "record": "Rekam",
+      "tip": "Rekam sebagian layar, paling lama 30 detik dan tanpa suara",
+      "full": "Sudah enam gambar: hapus satu untuk merekam",
+      "new": "Temuan baru dengan rekaman",
+      "title": "Rekaman",
+      "again": "Rekam ulang",
+      "discard": "Buang",
+      "mark": "Tandai gambar pertama",
+      "play": "Putar",
+      "playLong": "Putar rekaman",
+      "pauseLong": "Jeda rekaman",
+      "track": "Potong rekaman",
+      "cutStart": "Awal rekaman",
+      "cutEnd": "Akhir rekaman",
+      "seconds": "{{count}} detik",
+      "warning": "Rekaman tidak bisa ditutup dengan blok. Semua yang terlihat di dalamnya ikut terkirim saat dibagikan.",
+      "coverHere": "Blok hanya menutup gambar ini. Rekamannya tetap memperlihatkan yang di bawahnya.",
+      "info": "Rekaman {{time}}, {{size}}, tanpa suara",
+      "about": "sekitar {{size}}",
+      "remove": "Hapus rekaman",
+      "removeAsk": "Hapus rekaman untuk selamanya?",
+      "removeYes": "Hapus",
+      "cancel": "Batal",
+      "gone": "Rekamannya sudah tidak ada",
+      "cutting": "Memotong rekaman…",
+      "with": "{{place}}, dengan rekaman {{time}}",
+      "area": "Bagian layar yang direkam",
+      "areaKeys": "Seret untuk memilih, atau geser dengan tombol panah dan ubah ukurannya dengan Shift dan tombol panah. Enter memulai, Esc membatalkan.",
+      "areaNone": "Seret untuk memilih yang direkam",
+      "limit": "maks. {{seconds}} dtk, tanpa suara",
+      "start": "Mulai",
+      "stop": "Berhenti",
+      "stopLong": "Berhenti merekam",
+      "discardLong": "Buang rekaman",
+      "bar": "Sedang merekam layar",
+      "finishing": "Menyimpan…"
     }
   },
   "prayer": {

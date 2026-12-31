@@ -109,6 +109,8 @@ fn open_data(
     let vault = std::sync::Arc::clone(&services);
     native::screen_watch::on_away(move || {
         native::camera::stop(&unseen);
+        // Nor what is being recorded: what is there is kept.
+        native::recording::stop(&unseen);
         // The next secret asks for Touch ID again (D-210).
         vault.secrets_close();
         // Secrets that are shown are hidden again (D-200).
@@ -157,6 +159,7 @@ pub fn run() {
         .manage(native::updater::Pending::default())
         .manage(native::finding_card::Retake::default())
         .manage(native::zoom::Zoomed::default())
+        .manage(native::recording::Recordings::default())
         .manage(native::archive::PendingImport::default())
         .manage(native::docs_folder::PendingMove::default())
         .setup(|app| {
@@ -288,10 +291,17 @@ pub fn run() {
             native::shortcut::finding_shortcut_state,
             native::shortcut::finding_shortcut_set,
             native::finding_card::finding_capture,
+            native::finding_card::finding_capture_recording,
             native::finding_card::finding_card_open,
             native::finding_card::finding_add_picture,
             native::finding_card::finding_picture_add,
             native::finding_card::finding_picture_take,
+            native::finding_card::finding_recording_take,
+            native::recording::record_start,
+            native::recording::record_here,
+            native::recording::record_choose,
+            native::recording::record_now,
+            native::recording::record_end,
             native::finding_card::finding_card_room,
             native::finding_card::finding_card_close,
             native::finding_card::finding_retake,
@@ -323,6 +333,9 @@ pub fn run() {
             commands::findings_delete,
             commands::findings_restore,
             commands::findings_picture,
+            commands::findings_recording,
+            commands::findings_cut_recording,
+            commands::findings_remove_recording,
             commands::findings_bytes,
             commands::projects_list,
             commands::projects_create,

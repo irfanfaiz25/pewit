@@ -29,6 +29,11 @@ import type { NotesState } from '@/features/notes/useNotes';
 import { FindingsSection } from '@/features/findings/FindingsSection';
 import { FindingCardView } from '@/features/findings/card/FindingCardView';
 import { useFindingCard } from '@/features/findings/card/useFindingCard';
+import { ChooseArea } from '@/features/findings/recording/ChooseArea';
+import { RecordBar } from '@/features/findings/recording/RecordBar';
+import { RecordStrip } from '@/features/findings/recording/RecordStrip';
+import { useRecordingNow } from '@/features/findings/recording/useRecordingNow';
+import type { ChooseAreaApi, RecordingNowApi } from '@/lib/ipc/record';
 import { ZoomView } from '@/features/findings/zoom/ZoomView';
 import { useFindings } from '@/features/findings/useFindings';
 import { useShares } from '@/features/share/useShares';
@@ -198,6 +203,9 @@ const STEPS = Array.from({ length: Number(ask.get('pictures') ?? 0) }, (_, at) =
   ...{ id: `p${at + 1}`, original: `o${at + 1}`, version: 'v1', path: '', marks: MARKS },
   width: Number(ask.get('wide') ?? 1600),
   height: Number(ask.get('high') ?? 900),
+  // With `recording` the first is of the film the tests of the shared page have.
+  recording:
+    ask.has('recording') && at === 0 ? { version: 'film', ms: 8000, bytes: 1_890_000 } : null,
 }));
 const picture = (id: string) => Promise.resolve(shot(Number(id.slice(1))));
 /** With `expected`: that many lines of it. */
@@ -273,6 +281,7 @@ const sharesApi = {
   enabled: yes,
   onChanged: never,
 } as Partial<ShareApi> as ShareApi;
+const FILM = new URL('../../../../services/share/e2e/fixtures/recording.mp4', import.meta.url).href;
 /** How many lines the card asked room for, as its window would give it (`card::grown`). */
 let onRoom: (moreLines: number) => void = nothing;
 const cardApi = {
@@ -285,12 +294,20 @@ const cardApi = {
     Promise.resolve(
       ask.has('talk')
         ? { ...(WAITING[0] as Finding), ...EXPECTED, pictures: STEPS }
-        : finding('f2', '', { ...EXPECTED, urgent: ask.has('urgent'), pictures: STEPS }),
+        : finding('f2', '', {
+            ...{ ...EXPECTED, urgent: ask.has('urgent'), pictures: STEPS },
+            ...(ask.has('recording') && { state: 'draft' as const }),
+          }),
     ),
   projects: () => Promise.resolve(PROJECTS),
   spaces: () => Promise.resolve(ask.has('testing') ? SPACES : []),
   picture,
-  uncovered: () => Promise.resolve({ uncovered: [3], removed: false }),
+  recording: async () => (await fetch(FILM)).blob(),
+  cutRecording: (id, _version, cut) => {
+    (window as { cut?: unknown }).cut = cut;
+    return cardApi.get(id);
+  },
+  uncovered: () => Promise.resolve({ uncovered: [3], removed: false, recording: false }),
   save: (_id, input) => {
     // What the card asked to store, for the test to read.
     (window as { saved?: unknown }).saved = input;
@@ -333,7 +350,12 @@ function Card() {
   // As high as the window is made (`domain/findings/card.rs`): the form, the details, and the messages or the pictures.
   const [first] = STEPS;
   const ratio = first ? first.height / first.width : 0;
-  const more = 28 + (ask.has('talk') ? 206 : 0) + (STEPS.length > 1 ? 86 : 0) + moreLines * 18;
+  const more =
+    28 +
+    (ask.has('talk') ? 206 : 0) +
+    (STEPS.length > 1 ? 86 : 0) +
+    (ask.has('recording') ? 134 : 0) +
+    moreLines * 18;
   const beside = Math.min((width - 34 - 396) * ratio, 520);
   const height =
     ratio >= 1.2
@@ -756,6 +778,39 @@ function OpenTodo() {
   );
 }
 
+const RECORDING_NOW: RecordingNowApi = {
+  now: () => Promise.resolve({ ms: 4000, maxMs: 30_000, finishing: ask.has('finishing') }),
+  end: () => Promise.resolve(),
+  onChanged: () => Promise.resolve(nothing),
+};
+/** The closed notch while it records, as wide as its body is (`notch.rs`). */
+function NotchRecords() {
+  const now = useRecordingNow(RECORDING_NOW);
+  return (
+    <div style={{ height: 40 }}>
+      {now && <RecordStrip now={now} gap={Number(ask.get('gap') ?? 220)} api={RECORDING_NOW} />}
+    </div>
+  );
+}
+function BarRecords() {
+  return (
+    <div className="[&_.record-bar]:h-10!">
+      <RecordBar api={RECORDING_NOW} />
+    </div>
+  );
+}
+const AREA_API: ChooseAreaApi = {
+  start: () =>
+    Promise.resolve({ area: { x: 200, y: 120, width: 640, height: 360 }, maxMs: 30_000 }),
+  here: () => Promise.resolve(),
+  choose: (area) => {
+    (window as { chosen?: unknown }).chosen = area;
+    return Promise.resolve();
+  },
+  onElsewhere: () => Promise.resolve(nothing),
+};
+const Area = () => <ChooseArea api={AREA_API} />;
+
 const PARTS: Record<string, () => ReactNode> = {
   tabs: Tabs,
   'findings-message': FindingsMessage,
@@ -764,6 +819,9 @@ const PARTS: Record<string, () => ReactNode> = {
   todo: OpenTodo,
   findings: Findings,
   card: Card,
+  'record-notch': NotchRecords,
+  'record-bar': BarRecords,
+  'record-area': Area,
   zoom: Viewer,
   prayer: PrayerPlace,
   'prayer-settings': PrayerSettings,

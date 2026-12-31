@@ -28,13 +28,19 @@ impl Published {
             .and_then(|picture| picture.file.as_deref())
     }
 
-    /// This entry without the pictures whose file `goes`.
+    /// This entry without the pictures whose file `goes`, and without the recordings that lose a piece.
     pub fn without(mut self, goes: impl Fn(&str) -> bool) -> Self {
         let kept = self
             .item
             .pictures()
             .filter(|picture| !goes(&picture.file))
             .cloned()
+            .map(|mut picture| {
+                picture.video = picture
+                    .video
+                    .filter(|video| !video.parts.iter().any(|part| goes(part)));
+                picture
+            })
             .collect();
         self.item = self.item.with_pictures(kept);
         for picture in &mut self.pictures {
@@ -57,11 +63,12 @@ pub struct PublishedPicture {
     pub file: Option<String>,
 }
 
-/// A picture the service may hold.
+/// A picture, or a piece of a recording, that the service may hold.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileRow {
     pub file_id: String,
     pub finding_id: String,
+    /// The file here it was made from, or a piece of one (`recording::part_source`).
     pub source: String,
     /// When it was last known to have arrived.
     pub sent_at: Option<i64>,

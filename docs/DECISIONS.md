@@ -2794,6 +2794,22 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **`NSCalendar` of the Foundation bindings that are in the tree already.** No dependency, permission or request.
 - Alternatives: starting by the calendar and asking afterwards (wrong for a day in the years when it matters); a table of dates in the app (old in a few years); the pins of the day line renamed too (they are the prayers).
 
+## D-214: How a recording behaves (2027-01-01, accepted; details of D-204)
+
+- **Stop is in the notch and beside the area** (the author's choice from the preview). The notch can be on another display or hidden by a full-screen app, and the bar can be under the hand.
+- **It belongs to the picture of its first frame,** so order, removal, covers, export, agents and old pages need no rule of their own.
+- **Seen before it is kept.** The card opens on the recording and says every time that nothing in it can be covered. A saved finding opens on its picture.
+- **A cut is real, and late.** The file is written anew, so what is cut away is in no link, export or backup made after it. It happens on Save or before drawing on the first picture, never on Esc, because it cannot be undone. A new finding is stored first and cut last.
+- **Closing with Esc keeps the draft,** also without a word: a recording costs more to make again than a picture.
+- **Esc does not stop a recording.** It belongs to the app under test.
+- **Pewit is left out as an app,** not window by window, so a reminder that comes meanwhile is not in the recording. Its ordinary windows that are open are in it.
+- **It stops when nobody can see the screen,** and a stop before it runs means that nothing is recorded.
+- **Recorded again, only covers stay:** the other marks were about another picture.
+- **A link that still plays an old recording is told about when the card closes,** also with Esc, because recording, cutting and removing are stored at once.
+- **Share says that recordings are sent whole.** The preview in the app shows the first frame and does not play.
+- `objc2-screen-capture-kit` is the only new dependency, approved with D-204. No new permission; no new request.
+- Alternatives: Stop only in the notch (a Mac without one, or a full-screen app); covers drawn into every frame (later, if it is missed); a cut that keeps the original (then something the person cut away is still in an export).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

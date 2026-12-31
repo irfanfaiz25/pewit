@@ -2,19 +2,19 @@ import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FindingCardView } from '@/features/findings/card/FindingCardView';
 import { useFindingCard } from '@/features/findings/card/useFindingCard';
-import type { PageOffer } from '@/features/findings/page';
+import type { PageOffer, ShotProblem } from '@/features/findings/page';
 import { tauriFindingCardApi, waitingFindingCardApi } from '@/lib/ipc/findings';
 
 interface FindingWindowProps {
   findingId: string;
-  problem: 'permission' | 'picture' | null;
+  problem: ShotProblem | null;
   /** The picture is still being taken; the finding comes in a moment. */
   waiting?: boolean;
   /** The browser that may be asked for its page. */
   offer?: PageOffer | null;
 }
 
-/** The window of one finding (`?w=finding&finding=<id>[&waiting=1][&problem=permission|picture][&browser=dia&access=ask|denied]`, D-155). */
+/** The window of one finding (`?w=finding&finding=<id>[&waiting=1][&problem=permission|picture|recording][&browser=dia&access=ask|denied]`, D-155). */
 export function FindingWindow({
   findingId,
   problem,

@@ -77,7 +77,9 @@ html[data-window='sticky'] body,
 html[data-window='finding'],
 html[data-window='finding'] body,
 html[data-window='zoom'],
-html[data-window='zoom'] body {
+html[data-window='zoom'] body,
+html[data-window='record'],
+html[data-window='record'] body {
   background: transparent;
   overflow: hidden;
   user-select: none;
@@ -156,6 +158,207 @@ html[data-window='zoom'] body {
   padding: 14px 16px;
   container: finding-card / inline-size;
 }
+/* The recording of a finding on its card (D-214). */
+.recording-video {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.recording-video video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.recording-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.recording-play span {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bg-notch) 78%, transparent);
+  color: var(--ink-1);
+}
+/* As high as `RECORDING` in `domain/findings/card.rs`. */
+.recording-panel {
+  display: flex;
+  height: 124px;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+.recording-track {
+  position: relative;
+  height: 40px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--bg-raised);
+  touch-action: none;
+}
+.recording-track canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.recording-off {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--bg-notch) 68%, transparent);
+}
+.recording-keep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border: 2px solid var(--accent-fill);
+  border-radius: 7px;
+  pointer-events: none;
+}
+.recording-end {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  width: 14px;
+  place-items: center;
+  background: var(--accent-fill);
+  cursor: ew-resize;
+  touch-action: none;
+}
+.recording-end::before {
+  width: 2px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--on-accent);
+  content: '';
+}
+.recording-end:focus-visible {
+  outline-offset: -3px;
+  outline-color: var(--on-accent);
+}
+.recording-head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink-1);
+  box-shadow: 0 0 0 1px var(--bg-notch);
+  pointer-events: none;
+}
+
+/* Choosing what is recorded, and the frame around it (D-214). */
+.record-choose {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  outline: none;
+  cursor: crosshair;
+  touch-action: none;
+}
+.record-choose[data-empty] {
+  background: color-mix(in srgb, var(--bg-notch) 36%, transparent);
+}
+.record-area {
+  position: absolute;
+  /* The line is around the area, not on it. */
+  outline: 2px solid var(--accent-fill);
+  outline-offset: 0;
+  border-radius: 2px;
+}
+.record-choose .record-area {
+  /* Nearly clear: macOS lets clicks through where a window has nothing at all. */
+  background: color-mix(in srgb, var(--bg-notch) 2%, transparent);
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--bg-notch) 36%, transparent);
+  cursor: move;
+}
+.record-area[data-started] {
+  position: fixed;
+  outline-width: 3px;
+}
+.record-grip {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+}
+.record-grip[data-x='0'] {
+  height: 12px;
+  cursor: ns-resize;
+}
+.record-grip[data-y='0'] {
+  width: 12px;
+  cursor: ew-resize;
+}
+.record-grip[data-x='-1'] {
+  right: auto;
+  left: -6px;
+}
+.record-grip[data-x='1'] {
+  right: -6px;
+  left: auto;
+}
+.record-grip[data-y='-1'] {
+  top: -6px;
+  bottom: auto;
+}
+.record-grip[data-y='1'] {
+  top: auto;
+  bottom: -6px;
+}
+.record-grip:not([data-x='0'], [data-y='0']) {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--bg-notch);
+  border-radius: 50%;
+  background: var(--accent-fill);
+  cursor: nwse-resize;
+}
+.record-grip:is([data-x='1'][data-y='-1'], [data-x='-1'][data-y='1']) {
+  cursor: nesw-resize;
+}
+.record-pill,
+.record-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  background: var(--bg-notch);
+  color: var(--ink-1);
+  font-size: 13px;
+}
+.record-pill {
+  position: absolute;
+  padding: 0 7px 0 16px;
+  cursor: default;
+}
+.record-bar {
+  height: 100vh;
+  padding: 0 5px 0 14px;
+}
+.record-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+.record-dot[data-on] {
+  background: var(--danger);
+}
+
 /* The viewer of its pictures (D-203). `zoom.ts` puts the picture where it belongs, from the middle of the stage. */
 .zoom-view {
   display: flex;
@@ -306,6 +509,21 @@ html[data-window='zoom'] body {
   padding: 0 5px;
   background: var(--accent-fill);
   color: var(--on-accent);
+}
+.strip-length {
+  position: absolute;
+  bottom: 3px;
+  left: 3px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  border-radius: 8px;
+  padding: 0 5px;
+  background: var(--bg-notch);
+  color: var(--ink-1);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
 }
 .strip-add {
   border: 1px dashed var(--line-strong);

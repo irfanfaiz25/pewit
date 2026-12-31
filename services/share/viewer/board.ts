@@ -32,6 +32,7 @@ import { shotOf, type Shot } from './shots';
 import { agentText, findingsMarkdown } from './findings-text';
 import { LinkError, type FindingsLink, type Mark, type Trouble } from './link';
 import type { Pictures } from './pictures';
+import type { Recordings } from './recordings';
 
 /** What is older than this is read again before an answer is sent. */
 const FRESH_MS = 60_000;
@@ -43,6 +44,7 @@ const FILTERS: Filter[] = ['all', 'open', 'fixed', 'done'];
 export interface BoardOptions {
   link: FindingsLink;
   pictures: Pictures;
+  recordings: Recordings;
   language: string;
   storage: Storage | null;
   /** What is being written, of this link. */
@@ -98,7 +100,7 @@ const troubleOf = (failure: unknown): Trouble =>
   failure instanceof LinkError ? failure.trouble : 'error';
 
 export function buildBoard(first: SharedFindings, options: BoardOptions): Board {
-  const { link, pictures, language, storage, drafts } = options;
+  const { link, pictures, recordings, language, storage, drafts } = options;
   const now = options.now ?? Date.now;
   const t = boardStrings(language);
   const words = findingStrings(language);
@@ -366,6 +368,7 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
         : shotOf(item.title, picturesOf(item), {
             t: words,
             load: pictures.load,
+            play: { load: recordings.load, download: true },
             zoom: {
               label: t.zoom.open,
               labelOf: t.zoom.openOf,
@@ -478,9 +481,9 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
     // A list this page cannot read, or one in the middle of being made, does not replace one it can.
     if (newer === null || newer.preparing) return;
     list = newer;
-    pictures.keep(
-      new Set(list.items.flatMap((item) => picturesOf(item).map((picture) => picture.file))),
-    );
+    const shown = list.items.flatMap(picturesOf);
+    pictures.keep(new Set(shown.map(({ file }) => file)));
+    recordings.keep(new Set(shown.flatMap(({ video }) => video?.parts ?? [])));
     // The row of page options that `main.ts` put in the header is not touched: the focus may be in it.
     for (const part of [...head.children]) if (!part.classList.contains('tools')) part.remove();
     head.prepend(...findingsHead(list, language).childNodes);

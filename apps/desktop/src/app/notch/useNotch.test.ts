@@ -489,4 +489,27 @@ describe('useNotch', () => {
       expect(result.current.visual).toBe('collapsed');
     });
   });
+
+  it('rests as the peek while the screen is recorded, wherever the pointer goes', async () => {
+    const { api, pointer } = fakeApi();
+    const hook = renderHook(({ recording }) => useNotch(api, { recording, pill: true }), {
+      initialProps: { recording: false },
+    });
+    await act(async () => {});
+    await act(async () => vi.advanceTimersByTimeAsync(COLLAPSE_MS * 2));
+    expect(hook.result.current.visual).toBe('pill');
+    hook.rerender({ recording: true });
+    await act(async () => {});
+    expect(hook.result.current.visual).toBe('peek');
+    act(() => pointer(true));
+    act(() => pointer(false));
+    await act(async () => vi.advanceTimersByTimeAsync(PEEK_LEAVE_MS * 2));
+    expect(hook.result.current.visual).toBe('peek');
+    await act(async () => hook.result.current.expand());
+    await act(async () => hook.result.current.collapse());
+    expect(hook.result.current.visual).toBe('peek');
+    hook.rerender({ recording: false });
+    await act(async () => vi.advanceTimersByTimeAsync(COLLAPSE_MS * 2));
+    expect(hook.result.current.visual).toBe('pill');
+  });
 });

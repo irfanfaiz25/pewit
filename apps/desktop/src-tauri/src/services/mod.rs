@@ -22,6 +22,7 @@ mod checkins;
 mod docs;
 mod docs_sync;
 pub mod finding_pictures;
+pub mod finding_recordings;
 mod finding_session;
 mod finding_talk;
 pub mod findings;

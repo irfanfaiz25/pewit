@@ -8,6 +8,7 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use super::Services;
+use super::finding_recordings::recording_of;
 use super::findings::{act, checked, existing};
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::findings::marks::{self, Mark, MarkKind};
@@ -41,7 +42,7 @@ pub(super) fn picture_error(error: PictureError) -> AppError {
     }
 }
 
-fn changed() -> AppError {
+pub(super) fn changed() -> AppError {
     AppError::Conflict {
         entity: Entity::Finding,
     }
@@ -108,6 +109,8 @@ pub(super) fn arranged(
         let row = find(now, &one.id)?;
         Some(PictureRow {
             fresh: false,
+            // Never the one from before: it may have been cut meanwhile.
+            video: row.video.clone(),
             ..find(drawn, &one.id).unwrap_or(row)
         })
     });
@@ -118,7 +121,7 @@ pub(super) fn arranged(
 }
 
 /// What a picture covers. Marks that cannot be read may hold a cover, so then nothing is drawn.
-fn covers_of(picture: Option<&PictureRow>) -> Result<Vec<Mark>, AppError> {
+pub(super) fn covers_of(picture: Option<&PictureRow>) -> Result<Vec<Mark>, AppError> {
     let Some(picture) = picture else {
         return Ok(Vec::new());
     };
@@ -157,6 +160,7 @@ impl Services {
                 .map(|path| short_path(&path))
                 .unwrap_or_default(),
             marks: marks::from_text(&row.marks).unwrap_or_default(),
+            recording: recording_of(&row),
             id: row.id,
             original: row.original,
             version: row.shared,
@@ -179,7 +183,7 @@ impl Services {
     }
 
     /// Draws both copies of a kept picture and writes them under a new name.
-    fn draw_copies(
+    pub(super) fn draw_copies(
         &self,
         finding: &str,
         original: &[u8],
@@ -224,6 +228,7 @@ impl Services {
                 height: kept.height,
                 marks: marks::to_text(list),
                 fresh: false,
+                video: None,
             }),
             Err(error) => {
                 self.pictures.remove(finding, &original);
@@ -233,7 +238,7 @@ impl Services {
     }
 
     /// A name no file of a finding has yet.
-    fn original_name(&self) -> String {
+    pub(super) fn original_name(&self) -> String {
         format!("{}-original", self.ids.new_id())
     }
 
@@ -673,6 +678,7 @@ mod tests {
             height: 1,
             marks: String::new(),
             fresh: false,
+            video: None,
         };
         let wanted: Vec<Wanted> = ["c", "a"]
             .map(|id| Wanted {

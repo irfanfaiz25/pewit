@@ -64,7 +64,10 @@ import { nextDueToday } from '@/features/todos/due';
 import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriFindingsApi } from '@/lib/ipc/findings';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
+import { RecordStrip } from '@/features/findings/recording/RecordStrip';
+import { useRecordingNow } from '@/features/findings/recording/useRecordingNow';
 import { tauriIslandApi } from '@/lib/ipc/island';
+import { tauriRecordingNowApi } from '@/lib/ipc/record';
 import { tauriIslandStatusApi } from '@/lib/ipc/islandStatus';
 import { tauriNotchHoverApi } from '@/lib/ipc/notchHover';
 import { tauriNotchSwipeApi } from '@/lib/ipc/notchSwipe';
@@ -216,7 +219,10 @@ export function NotchPanel() {
     });
   // The mirror (D-170) lies over the body of the open panel until it is closed.
   const mirror = useMirror(tauriCameraApi);
+  // The screen is being recorded for a finding (D-214): the closed notch says how long, and has Stop.
+  const recording = useRecordingNow(tauriRecordingNowApi);
   const notch = useNotch(tauriNotchApi, {
+    recording: recording !== null,
     // The viewer of a finding's pictures has the keyboard while it is open, and gives it back (D-203). So has macOS while
     // it asks for Touch ID (D-210).
     holdOpen: mirror.asking || session.findings.check.zooming || session.notes.secrets.asking,
@@ -734,7 +740,8 @@ export function NotchPanel() {
             transition={reducedMotion ? 'none' : `transform ${motion}`}
           />
         )}
-        {!expanded && !islandShown && (
+        {/* While it records nothing here opens the panel: a click beside Stop would. */}
+        {!expanded && !islandShown && !recording && (
           <button
             type="button"
             aria-label={
@@ -860,7 +867,7 @@ export function NotchPanel() {
 
         <div
           aria-hidden={!peek}
-          className="pointer-events-none absolute top-0 left-1/2 text-[12px]"
+          className={`absolute top-0 left-1/2 text-[12px] ${recording ? '' : 'pointer-events-none'}`}
           style={{
             width: bodyWidth(layout, 'peek'),
             height: layout.peek.height,
@@ -869,23 +876,27 @@ export function NotchPanel() {
           }}
           data-paused={peek ? undefined : 'true'}
         >
-          <PeekStrip
-            shown={peek}
-            reducedMotion={reducedMotion}
-            gap={layout.collapsed.width}
-            middleSeen={middleSeen}
-            mood={mascot.mood}
-            bird={mascot.on}
-            urgent={urgent}
-            ticks={ticks}
-            fiveHour={mascot.fiveHour}
-            worker={worker ?? null}
-            dueToday={dueToday}
-            nextTime={nextDue?.dueTime ?? null}
-            prayer={prayerInPill}
-            track={musicInPill ? music.track : null}
-            art={music.art}
-          />
+          {recording ? (
+            <RecordStrip now={recording} gap={layout.collapsed.width} api={tauriRecordingNowApi} />
+          ) : (
+            <PeekStrip
+              shown={peek}
+              reducedMotion={reducedMotion}
+              gap={layout.collapsed.width}
+              middleSeen={middleSeen}
+              mood={mascot.mood}
+              bird={mascot.on}
+              urgent={urgent}
+              ticks={ticks}
+              fiveHour={mascot.fiveHour}
+              worker={worker ?? null}
+              dueToday={dueToday}
+              nextTime={nextDue?.dueTime ?? null}
+              prayer={prayerInPill}
+              track={musicInPill ? music.track : null}
+              art={music.art}
+            />
+          )}
         </div>
 
         {/* The island: a message growing out of the notch (D-073) */}

@@ -58,6 +58,8 @@ pub enum Field {
     Timer,
     /// The picture of a finding (D-156).
     Picture,
+    /// The recording of a finding (D-204).
+    Recording,
     /// What is drawn on that picture.
     Marks,
     /// What a finding is asked to do next (D-155).

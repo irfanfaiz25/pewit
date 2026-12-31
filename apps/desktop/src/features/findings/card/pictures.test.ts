@@ -5,6 +5,7 @@ import {
   movedTo,
   picturesToKeep,
   picturesToSave,
+  recordedOf,
   show,
   startPictures,
   withStored,
@@ -45,6 +46,21 @@ describe('the pictures of a card', () => {
     expect([two.shown, ids(picturesToKeep(two)), two.gone]).toEqual(['a', 'ac', ['b', 'c']]);
     const none = without(two, 'a');
     expect([none.shown, none.list]).toEqual([null, []]);
+  });
+
+  it('takes the new file of a recording to the picture it has, with its marks', () => {
+    const recording = { version: 'a.mp4', ms: 3000, bytes: 9 };
+    const mark = { kind: 'box' as const, x1: 0, y1: 0, x2: 1, y2: 1 };
+    const [a, b] = [aPicture({ id: 'a', marks: [mark] }), aPicture({ id: 'b' })];
+    const now = show(startPictures([a, b]), 'b');
+    const after = withStored(now, [{ ...a, marks: [], original: 'new.jpg', recording }, b]);
+    expect(after.shown).toBe('a');
+    expect(after.list[0]).toMatchObject({ original: 'new.jpg', recording });
+    expect(after.list[0]?.history.now).toEqual([mark]);
+    expect(recordedOf(after.list)?.id).toBe('a');
+    // Removed again: nothing else comes on show.
+    const less = withStored(show(after, 'b'), [{ ...a, original: 'new.jpg' }, b]);
+    expect([less.shown, recordedOf(less.list)]).toEqual(['b', null]);
   });
 
   it('takes over what is new, but not what was removed here', () => {

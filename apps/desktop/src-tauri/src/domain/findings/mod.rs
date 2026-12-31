@@ -6,6 +6,7 @@ pub mod marks;
 pub mod news;
 pub mod page;
 pub mod pins;
+pub mod recording;
 pub mod session;
 pub mod state;
 pub mod talk;
@@ -15,6 +16,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use self::marks::Mark;
+use self::recording::Recording;
 use self::state::FindingState;
 use self::talk::Message;
 
@@ -68,6 +70,8 @@ pub struct FindingPicture {
     pub version: String,
     /// The drawn copy on this Mac, for an agent that can read files here. Starts with `~` where it can.
     pub path: String,
+    /// What it is the first frame of (D-204); at most one picture of a finding has one.
+    pub recording: Option<Recording>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]

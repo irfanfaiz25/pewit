@@ -160,6 +160,7 @@ const DATA = [
   'testing_close',
   ...['list', 'create', 'rename', 'delete'].map((c) => `projects_${c}`),
   'finding_capture',
+  'finding_capture_recording',
   'finding_card_open',
   'finding_add_picture',
   'search',
@@ -371,6 +372,8 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'usage_summary',
       'usage_sessions',
       'usage_status',
+      'record_now',
+      'record_end',
       'timer_get',
       'timer_act',
       // Prayer times: read, another try, and the answer to a question. What is chosen is chosen in Settings.
@@ -453,6 +456,10 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'findings_picture',
       'finding_picture_add',
       'finding_picture_take',
+      'finding_recording_take',
+      'findings_recording',
+      'findings_cut_recording',
+      'findings_remove_recording',
       'share_uncovered',
       'share_update_finding',
       'finding_card_room',
@@ -467,6 +474,14 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'open_screen_recording_settings',
     ],
     core: [...EVENTS, 'core:window:allow-start-dragging'],
+  },
+  // Choosing what is recorded, and the bar beside it (D-214).
+  'record-*': {
+    commands: [
+      'appearance_get',
+      ...['start', 'here', 'choose', 'now', 'end'].map((c) => `record_${c}`),
+    ],
+    core: EVENTS,
   },
   // The viewer (D-203): what it was opened with, and nothing by its id.
   'zoom-*': {

@@ -109,6 +109,7 @@ window stays in sync without polling.
   `domain/findings/card.rs`), so the app under test stays the active one. A web view needs about 0.4 s to start, so the card is made hidden
   while the person still selects the area, with the id the draft will get, and reads its finding on `finding://stored`.
 - **zoom** (`native/zoom.rs`, D-203): a panel like the card's, over the visible screen and above the open notch, for the pictures of one finding. Each has its own label (`zoom-<n>`), so the page of one that is closing cannot read or end the next. The command that opens it answers when it is closed; until then what is drawn there goes to the card over a channel (D-206).
+- **record** (`native/recording.rs`, D-214): clear panels (`record-<display>`) to choose what is recorded, one of which stays as the frame, and `record-bar`. They have a capability of their own that reads nothing of the person's data.
 - **settings / onboarding**: normal windows, created lazily and destroyed on close to save memory.
 
 Displays without a notch (external monitor, older Macs) fall back to sticky automatically.
@@ -247,6 +248,8 @@ Findings take their picture the same way (`capture::picture`), one at a time wit
 - A number and a text are laid out by one rule in two languages (D-189): `domain/findings/pins.rs` for the file, `card/pins.ts` for the card. Change both, then write the cases again with `PEWIT_WRITE_PINS=1 cargo test --lib the_shared_cases_have`.
 - Files are in `findings/<id>/` of the data folder, for each picture: the original, a copy with the marks drawn in, and a small one. A changed copy gets a new name, so
   the row always names a complete file. The page gets bytes from `findings_picture` and shows them as `data:`.
+- A recording (D-204, D-214): `domain/findings/recording/` has the limits, cuts, parts, the area and what is read from or taken out of an MP4 (pure); `native/recording.rs` the flow from choosing to stopping, `native/recorder.rs` ScreenCaptureKit, `native/movie.rs` writing, cutting and the first frame with AVFoundation;
+  `services/finding_recordings.rs` stores, cuts and removes (migration 0032). The page gets the bytes from `findings_recording` and plays them as `blob:`. `record://state` tells the notch and the bar how it goes. In the page: `features/findings/recording/` (area, bar) and `card/{useReview,RecordingReview,RecordingLine}`.
 - Where it was seen (D-160): `native/front.rs` reads the app, its window title and the display; `native/browser.rs` the permission and the page, with Apple Events;
   `domain/findings/page.rs` has the browsers, their scripts and the cleaning of an address (pure). It runs while the area is chosen, off the main thread.
 - For a link: `domain/share_findings.rs` has payload version 4, what binds pictures and answers, and the mark token (pure; sending it is 19F). What was added after beta.20

@@ -56,6 +56,7 @@ export const aPicture = (patch: Partial<FindingPicture> = {}): FindingPicture =>
   original: 'original.png',
   version: 'v1',
   path: '~/Pewit/findings/f1/shared.jpg',
+  recording: null,
   ...patch,
 });
 
@@ -125,6 +126,7 @@ export const aFindingsApi = <T extends Partial<FindingsApi>>(over: T) => ({
   renameProject: vi.fn((id: string, name: string) => Promise.resolve(aProject(id, name))),
   removeProject: vi.fn(() => Promise.resolve()),
   capture: vi.fn(() => Promise.resolve()),
+  record: vi.fn(() => Promise.resolve()),
   openCard: vi.fn(() => Promise.resolve()),
   addPicture: vi.fn(() => Promise.resolve(aFinding({ id: 'new', state: 'draft' }))),
   reply: vi.fn(() => Promise.resolve(aFinding())),

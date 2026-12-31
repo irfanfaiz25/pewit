@@ -74,6 +74,9 @@ pub struct PictureRecord {
     pub file: String,
     /// The stored text of `findings::marks`.
     pub marks: String,
+    /// The file of the recording it is the first frame of (D-204).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub video: Option<String>,
 }
 
 /// A finding as stored, drafts too.
@@ -399,11 +402,11 @@ fn finding(mut finding: FindingRecord) -> Option<(String, FindingRecord)> {
         .pictures()
         .filter_map(|picture| {
             let list = marks::cleaned(marks::from_text(&picture.marks)?).ok()?;
-            (is_plain_component(&picture.file) && !picture.file.starts_with('.')).then(|| {
-                PictureRecord {
-                    file: picture.file.clone(),
-                    marks: marks::to_text(&list),
-                }
+            let is_file = |file: &String| is_plain_component(file) && !file.starts_with('.');
+            is_file(&picture.file).then(|| PictureRecord {
+                file: picture.file.clone(),
+                marks: marks::to_text(&list),
+                video: picture.video.clone().filter(is_file),
             })
         })
         .take(MAX_PICTURES)

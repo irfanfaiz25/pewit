@@ -14,6 +14,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 use crate::app_state::AppState;
 use crate::domain::placement::{PrimaryPanel, primary_panel};
+use crate::native::finding_card::Taking;
 use crate::native::perf::Latency;
 use crate::native::{finding_card, note_window, sticky};
 use crate::store::prefs::{
@@ -144,7 +145,7 @@ pub fn plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
                 Some(Action::Panel) => on_shortcut(app),
                 Some(Action::Capture) => on_capture_shortcut(app),
                 Some(Action::NewNote) => note_window::new_out(app),
-                Some(Action::Finding) => finding_card::start(app),
+                Some(Action::Finding) => finding_card::start(app, Taking::Picture),
                 None => {}
             }
         })

@@ -34,3 +34,11 @@ export const shortAddress = (address: string) =>
 /** The title of the page and the system on one line; empty when there is neither. */
 export const detailsOf = (seen: Pick<Finding, 'pageTitle' | 'system'>) =>
   [seen.pageTitle, seen.system].filter(Boolean).join(' · ');
+
+/** Why a card opens without the picture that was asked for. */
+export type ShotProblem = 'permission' | 'picture' | 'recording';
+const PROBLEMS: readonly string[] = ['permission', 'picture', 'recording'] satisfies ShotProblem[];
+const isProblem = (word: string): word is ShotProblem => PROBLEMS.includes(word);
+
+export const problemFrom = (word: string | null): ShotProblem | null =>
+  word !== null && isProblem(word) ? word : null;

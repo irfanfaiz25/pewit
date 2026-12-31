@@ -1,4 +1,4 @@
-import type { FindingPicture, Mark } from '@/lib/ipc/findings';
+import type { FindingPicture, Mark, Recording } from '@/lib/ipc/findings';
 import type { PictureInput } from '@/lib/ipc/generated/PictureInput';
 import { startHistory, type History } from './marks';
 
@@ -14,6 +14,8 @@ export interface CardPicture {
   height: number;
   /** Its own marks, with their own way back. */
   history: History;
+  /** The recording it is the first picture of. */
+  recording: Recording | null;
 }
 
 export interface Pictures {
@@ -28,12 +30,24 @@ export interface Pictures {
 
 export const NO_PICTURES: Pictures = { list: [], shown: null, removed: null, gone: [] };
 
-const cardPicture = ({ id, original, width, height, marks }: FindingPicture): CardPicture => ({
+const cardPicture = ({ marks, ...one }: FindingPicture): CardPicture => ({
+  ...fileOf(one),
+  history: startHistory(marks),
+});
+
+/** What a recording that comes, is cut or goes changes about a picture. */
+const fileOf = ({
   id,
   original,
   width,
   height,
-  history: startHistory(marks),
+  recording,
+}: Omit<FindingPicture, 'marks'>): Omit<CardPicture, 'history'> => ({
+  id,
+  original,
+  width,
+  height,
+  recording,
 });
 
 export const startPictures = (stored: readonly FindingPicture[]): Pictures => ({
@@ -95,15 +109,36 @@ export function broughtBack(now: Pictures): Pictures {
 /** Takes over what was just stored for the finding, and shows it. One that had to make room cannot be brought back any more. */
 export function withStored(now: Pictures, stored: readonly FindingPicture[]): Pictures {
   const known = new Set([...now.list.map((one) => one.id), ...now.gone]);
+  const files = new Map(stored.map((one) => [one.id, one]));
+  /** One that is here already keeps its marks; its file may be another one. */
+  const updated = (one: CardPicture): CardPicture => {
+    const file = files.get(one.id);
+    return file ? { ...one, ...fileOf(file) } : one;
+  };
   const added = stored.filter((one) => !known.has(one.id)).map(cardPicture);
-  const kept = stored.some((one) => one.id === now.removed?.picture.id);
+  const list = now.list.map(updated);
+  const recorded = list.find(
+    ({ recording }, at) => recording && recording.version !== now.list[at]?.recording?.version,
+  );
+  const { removed } = now;
   return {
     ...now,
-    list: [...now.list, ...added],
-    shown: added.at(-1)?.id ?? now.shown,
-    removed: kept ? now.removed : null,
+    list: [...list, ...added],
+    shown: (added.at(-1) ?? recorded)?.id ?? now.shown,
+    removed:
+      removed && files.has(removed.picture.id)
+        ? { ...removed, picture: updated(removed.picture) }
+        : null,
   };
 }
+
+/** A picture that was taken anew keeps only what was covered: the other marks were about the one before. */
+export const coversOnly = (now: Pictures, id: string): Pictures =>
+  withMarks(
+    now,
+    (history) => startHistory(history.now.filter((mark) => mark.kind === 'cover')),
+    id,
+  );
 
 const inputOf = ({ id, original, history }: CardPicture): PictureInput => ({
   id,
@@ -117,5 +152,9 @@ export const picturesToSave = (now: Pictures): PictureInput[] => now.list.map(in
 /** What a draft keeps while the person goes on: also the one that can still be brought back. */
 export const picturesToKeep = (now: Pictures): PictureInput[] =>
   (now.removed ? broughtBack(now).list : now.list).map(inputOf);
+
+/** The picture that has the recording; a finding has one at most. */
+export const recordedOf = (list: readonly CardPicture[]) =>
+  list.find((one) => one.recording !== null) ?? null;
 
 export const hasCover = (marks: readonly Mark[]) => marks.some((mark) => mark.kind === 'cover');

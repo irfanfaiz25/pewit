@@ -92,6 +92,19 @@ Files in `findings/` in the app's data folder (folder `0700`, files `0600`), one
 - A done finding keeps its text; its pictures go 30 days after it was done. The end of a check says so. Reopening before that
   keeps them, and any change to it, such as one more picture, starts the 30 days again.
 
+### A recording
+
+One per finding, of at most 30 s and without sound (D-204, D-214). It belongs to the picture made from its first frame:
+
+- Migration `0032_recordings.sql` gives `finding_pictures` the name, length and size of the file. The file stands beside the three of the picture, and goes when they go: with the picture, or 30 days after the finding is done.
+- H.264 in MP4, at most 1,600 px on the long side, 30 frames and about 2 Mbit a second, 8 MiB at most. One that is larger is written again with fewer bits; if that does not help, it is refused with a sentence.
+  When and with what it was made is taken out (`domain/findings/recording/mp4.rs`).
+- Its first frame is an ordinary picture with marks. The list, print, PDF, AI agents, an old page and an old Pewit show that.
+- **Cutting writes the file anew,** so what is cut away is gone. The first frame of what is left takes the place of the picture, with the marks where they were. A cut is made when the finding is saved, or when the person goes on to "Mark first picture"; never by Esc.
+- Recording again takes the place of the one before and keeps only its covers. "Take again" in a return makes a picture without a recording.
+- Whenever the recording changes, the `shared` copy of its picture gets a new name, so a link notices like with any other change.
+- A half-written file is in the system's temporary folder and is swept like a picture's.
+
 ### A closer look
 
 Zoom (D-203), from the card (its button, or Space outside a field) and from the check (a click on a picture):
@@ -138,6 +151,16 @@ Difference from the preview: there the marks are drawn on the live screen and th
 rectangle was chosen, and our own overlay would need a window per display. So marks are drawn on the picture in the card.
 
 The card is made hidden while the area is chosen, because a web view needs 0.4 s to start.
+
+### Recording the screen
+
+"Record" on the card, the record button in the tab, or "Finding with a recording" in the menu bar (`native/recording.rs`, D-214).
+
+1. Every display gets a clear panel. An area stands around the window in front already: drag for another one, move it or pull its edges; the arrows move it, ⇧ with an arrow resizes. Enter starts, Esc cancels.
+2. While it records there is a frame around the area that lets clicks through, and a bar beside it with the seconds, Discard and Stop. The closed notch has the seconds and Stop too. The shortcut and the menu bar stop it as well. Esc does nothing then: it belongs to the app under test.
+3. `native/recorder.rs` records with ScreenCaptureKit, which ends with Pewit. macOS sends a frame only when something changes; the last one is held to the end. Clicks are shown from macOS 15 on. Pewit is left out as an app, so a message or card that opens meanwhile is not in it either; its ordinary windows that are open at the start are (Settings, a doc), since a finding can be about them.
+4. Nobody can see the screen any more (locked, dark, asleep, another user), the display is gone, or macOS ends it: it stops, and what is there is kept. A stop while macOS still asks for the permission means that nothing is recorded.
+5. The card plays it before anything is saved, with an end to drag on both sides, and says that nothing in it can be covered.
 
 ### Where it was seen
 
@@ -227,17 +250,21 @@ A new link holds everything that is not done, without drafts. A finding that bec
 
 What is sent, and when:
 
-| Change                                       | Sent                                                           |
-| -------------------------------------------- | -------------------------------------------------------------- |
-| New finding, edited text, picture or marks   | When the person clicks "Update link" (or D-089's switch is on) |
-| Done, Returned with its note, Reopened       | At once: pressing the button is the wish to tell the developer |
-| A reply                                      | At once, for the same reason                                   |
-| Marked as urgent, or not any more            | At once, and the order of the list with it                     |
-| Finding deleted                              | At once, with its pictures                                     |
-| A picture added, moved or removed            | "Update link"                                                  |
-| Cover added to a picture that is in the link | "Update link" is offered in the same place, in plain words     |
+| Change                                        | Sent                                                                  |
+| --------------------------------------------- | --------------------------------------------------------------------- |
+| New finding, edited text, picture or marks    | When the person clicks "Update link" (or D-089's switch is on)        |
+| Done, Returned with its note, Reopened        | At once: pressing the button is the wish to tell the developer        |
+| A reply                                       | At once, for the same reason                                          |
+| Marked as urgent, or not any more             | At once, and the order of the list with it                            |
+| Finding deleted                               | At once, with its pictures                                            |
+| A picture added, moved or removed             | "Update link"                                                         |
+| Cover added to a picture that is in the link  | "Update link" is offered in the same place, in plain words            |
+| A recording added, cut, taken anew or removed | The same, also when the card is closed with Esc: it is stored already |
 
 The card and the tab name what a link still shows: "picture 3 without this cover", or a picture that was removed. When a link is full (200), the pictures that were removed leave it first, then the new ones are sent.
+
+**A recording** goes in encrypted parts of 900 KiB, ten at most, each bound to its place in it. To the service they are files like the pictures, and they count toward its 200. The list has one more field, `video`, with the names of the parts, the size and the length.
+Parts that did not change are not sent again. When some are gone at the service, or are about to be, the recording leaves the list and the picture stays.
 
 To send a state without unpublished edits, `share_findings` keeps the copy that was last published, and only the state, round, note, name and urgent in it change. A finding may be in a project's link
 and in its Space's link; both are updated.
@@ -317,8 +344,9 @@ Built in 19G (D-163). `findings-page.ts` opens it, `board.ts` runs it, `findings
 - Several pictures: one large with "2 of 4" and a button on each side, all of them small under it. On paper all are there, two in a row. Markdown and the text for an agent say how many there are.
 - An address is a link only for `http` and `https`; it opens in a new tab without a referrer.
 - The state is the list's state with the answers on top, by the same round rule. Colour is never the only sign.
-- Pictures are decrypted when they come near the screen and shown through `blob:` addresses. The CSP gains only `blob:` for images. The bytes must
+- Pictures are decrypted when they come near the screen and shown through `blob:` addresses. The CSP gains only `blob:`, for images and for recordings. The bytes must
   start like a PNG or JPEG; anything else is "The picture could not be opened".
+- A recording is fetched only when it is played (`recordings.ts`, `player.ts`): three parts at a time, each asked for three times at most, and what arrived stays for the next try. Joined, it must have the size the list says and start like an MP4. Where a browser cannot play it there is "Download".
 - Everything is built from DOM nodes and `textContent`, like shared todos (D-091). Two people at once: a `409` loads the answers again and
   shows what the other did.
 - "Copy for an AI agent" copies text and says the pictures are on the page. The link and its key are never in it.
@@ -385,6 +413,16 @@ https://…
 | Shortcut or "Add picture" while one is taken        | One capture at a time; the card comes back as it was                                                    |
 | Enter or Esc while a picture is on its way          | Nothing happens until it is there, so it is never lost or removed                                       |
 | More files than there is room for                   | The first ones are added, and the card says that a finding holds 6                                      |
+| **Recording**                                       |                                                                                                         |
+| A click without a drag while choosing               | The area stays as it is, also the one on another display                                                |
+| Locked or asleep before it runs                     | Nothing is recorded                                                                                     |
+| Locked, asleep or the display unplugged meanwhile   | It stops; the card has what is there                                                                    |
+| Pewit quits or crashes meanwhile                    | The recording ends with it and is lost; what was written is swept                                       |
+| The finding has 6 pictures and no recording         | "Record" is off and says why, unless one was removed on the card                                        |
+| Esc on the card of a new recording                  | A draft, never discarded: it costs more to make again than a picture. It is not cut                     |
+| Saving fails after an end was moved                 | A new finding is stored first and cut last, so nothing is lost. See KI-074 for one saved before         |
+| A cover on the first picture                        | The card says that it hides the picture only                                                            |
+| The page cannot get a part                          | "Try again" goes on with what is missing                                                                |
 | **List**                                            |                                                                                                         |
 | Active Space is "All"                               | The Space used last; it is always named on the card                                                     |
 | Project name exists already                         | The existing one is chosen, not a second one                                                            |
@@ -432,5 +470,5 @@ https://…
 
 ## Not in the first version
 
-Video, assigning people, the browser's console and network requests (need an extension),
+Sound, a second recording in one finding, covers on a recording, assigning people, the browser's console and network requests (need an extension),
 sending to Jira or Linear, MCP tools, projects for todos. A finding's list can hold these later without changing the tables above.

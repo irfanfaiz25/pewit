@@ -362,6 +362,133 @@ for (const lang of ['en', 'id']) {
     ]);
   });
 
+  for (const shape of [
+    { width: '560' } as Record<string, string>,
+    { width: '560', pictures: '6' },
+    { width: '676', wide: '1179', high: '2556' },
+  ]) {
+    const name = `${shape.width} px with ${shape.pictures ?? '1'}`;
+    test(`a recording on the card, ${name}, ${lang}: it plays, is cut, and nothing touches (D-214)`, async ({
+      page,
+    }, info) => {
+      const id = lang === 'id';
+      const place = page.getByTestId('place');
+      const button = (words: string) => place.getByRole('button', { name: words, exact: true });
+      const fits = async () => {
+        expect(await faults(place)).toEqual([]);
+        const [box, save] = [
+          await rect(place.locator('.finding-card')),
+          await rect(button(id ? 'Simpan' : 'Save')),
+        ];
+        expect(save.y + save.height).toBeLessThanOrEqual(box.y + box.height - 14);
+        const cut = await place
+          .locator('.finding-card .truncate')
+          .evaluateAll((all) => all.filter((node) => node.scrollWidth > node.clientWidth).length);
+        expect(cut).toBe(0);
+      };
+      await open(page, { show: 'card', lang, pictures: '1', recording: '1', ...shape });
+      const play = button(id ? 'Putar rekaman' : 'Play the recording');
+      const end = place.getByRole('slider', { name: id ? 'Akhir rekaman' : 'Where it ends' });
+      await expect(end).toBeVisible();
+      const warning = place.locator('.recording-panel p').last();
+      expect(await warning.evaluate((node) => node.scrollHeight - node.clientHeight)).toBe(0);
+      await fits();
+      const video = place.locator('video');
+      await expect
+        .poll(() => video.evaluate((one: HTMLVideoElement) => one.readyState))
+        .toBeGreaterThan(1);
+      // Its pictures stand in the track.
+      const last = () =>
+        place.locator('.recording-track canvas').evaluate((node: HTMLCanvasElement) => {
+          const pen = node.getContext('2d');
+          return pen?.getImageData(node.width - 8, node.height / 2, 1, 1).data[3];
+        });
+      await expect.poll(last).toBe(255);
+      await page.screenshot({ path: info.outputPath('review.png') });
+
+      const track = await rect(place.locator('.recording-track'));
+      const y = track.y + track.height / 2;
+      await page.mouse.move(track.x + track.width - 6, y);
+      await page.mouse.down();
+      await page.mouse.move(track.x + track.width / 4, y, { steps: 4 });
+      await page.mouse.up();
+      const at = Number(await end.getAttribute('aria-valuenow'));
+      expect(Math.abs(at - 2000)).toBeLessThan(40);
+      await play.click();
+      await expect(button(id ? 'Jeda rekaman' : 'Pause the recording')).toBeVisible();
+      // It stops where it is cut, and is back at its start.
+      await expect(play).toBeVisible({ timeout: 6000 });
+      const now = await video.evaluate((one: HTMLVideoElement) => one.currentTime);
+      expect(now).toBeLessThan(0.1);
+      await fits();
+      await page.screenshot({ path: info.outputPath('cut.png') });
+
+      await button(id ? 'Buang rekaman' : 'Discard the recording').click();
+      await fits();
+      await page.screenshot({ path: info.outputPath('discard.png') });
+      await button(id ? 'Batal' : 'Cancel').click();
+      await button(id ? 'Tandai gambar pertama' : 'Mark first picture').click();
+      await expect(place.locator('.mark-canvas image')).toBeVisible();
+      expect(await page.evaluate(() => (window as { cut?: unknown }).cut)).toEqual({
+        fromMs: 0,
+        toMs: at,
+      });
+      await fits();
+      await page.screenshot({ path: info.outputPath('picture.png') });
+      await button(id ? 'Hapus rekaman' : 'Remove recording').click();
+      await fits();
+    });
+  }
+
+  test(`the notch, the bar and the area while recording, ${lang}: nothing touches or is cut (D-214)`, async ({
+    page,
+  }, info) => {
+    const place = page.getByTestId('place');
+    const whole = async (inside = place) => {
+      expect(await faults(inside)).toEqual([]);
+      const cut = await place
+        .locator('.truncate')
+        .evaluateAll((all) => all.filter((node) => node.scrollWidth > node.clientWidth).length);
+      expect(cut).toBe(0);
+    };
+    const stop = place.getByRole('button', {
+      name: lang === 'id' ? 'Berhenti merekam' : 'Stop recording',
+    });
+    // The narrowest notch a Mac has, and the wings beside it are always as wide.
+    for (const more of [{}, { finishing: '1' }] as Record<string, string>[]) {
+      await open(page, { show: 'record-notch', width: '420', lang, ...more });
+      await expect(stop).toHaveCount(more['finishing'] ? 0 : 1);
+      await whole();
+      await page.screenshot({ path: info.outputPath(`notch${more['finishing'] ?? ''}.png`) });
+    }
+    await open(page, { show: 'record-bar', width: '280', lang });
+    await expect(stop).toBeEnabled();
+    await whole();
+    await page.screenshot({ path: info.outputPath('bar.png') });
+
+    await page.setViewportSize({ width: 1200, height: 700 });
+    await open(page, { show: 'record-area', lang });
+    await expect(place.getByText('640 × 360')).toBeVisible();
+    await whole(place.locator('.record-choose'));
+    await page.screenshot({ path: info.outputPath('area.png') });
+    // The corner, then the middle of it.
+    for (const [x, y, toX, toY] of [
+      [840, 480, 740, 420],
+      [400, 300, 420, 330],
+    ] as const) {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(toX, toY, { steps: 3 });
+      await page.mouse.up();
+    }
+    await expect(place.getByText('540 × 300')).toBeVisible();
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => (window as { chosen?: unknown }).chosen)).toEqual({
+      ...{ x: 220, y: 150, width: 540, height: 300 },
+    });
+    await page.screenshot({ path: info.outputPath('frame.png') });
+  });
+
   test(`the card with a tall picture, ${lang}: it can be read beside the form, and nothing touches`, async ({
     page,
   }, info) => {

@@ -22,6 +22,8 @@ const NOTICE: f64 = 80.0;
 const TALK: f64 = 196.0;
 /// The other pictures, and the line that says which one is shown (`PictureStrip.tsx` has the same height).
 const STRIP: f64 = 76.0;
+/// The controls of a recording under its picture (`.recording-panel`).
+const RECORDING: f64 = 124.0;
 /// A line of "Expected" after its first, and how many of them it shows before it scrolls (`ExpectedField.tsx`).
 const LINE: f64 = 18.0;
 const MORE_LINES: u32 = 5;
@@ -53,6 +55,8 @@ pub struct Lines {
     pub talk: bool,
     /// More than one picture.
     pub strip: bool,
+    /// A recording.
+    pub recording: bool,
     /// How many lines "Expected" has after its first.
     pub expected: u32,
 }
@@ -100,6 +104,7 @@ impl Shape {
         let form = line(lines.details, DETAILS)
             + line(lines.talk, TALK + GAP)
             + line(lines.strip, STRIP + GAP)
+            + line(lines.recording, RECORDING + GAP)
             + f64::from(lines.expected.min(MORE_LINES)) * LINE;
         let notice = line(lines.notice, NOTICE);
         match self {
@@ -193,6 +198,7 @@ mod tests {
         details: false,
         talk: false,
         strip: false,
+        recording: false,
         expected: 0,
     };
     const MAIN: ScreenRect = ScreenRect {
@@ -237,6 +243,14 @@ mod tests {
             grown(more, picture, false, NONE, &[MAIN]),
             more,
             "never smaller"
+        );
+        let recording = Lines {
+            recording: true,
+            ..NONE
+        };
+        assert_eq!(
+            grown(open, picture, false, recording, &[MAIN]).height,
+            open.height + RECORDING + GAP
         );
         let low = Placement { y: 320.0, ..open };
         let more = grown(low, picture, false, strip, &[MAIN]);
@@ -334,6 +348,7 @@ mod tests {
             details: true,
             talk: true,
             strip: true,
+            recording: true,
             expected: 9,
             notice: false,
         };

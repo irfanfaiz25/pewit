@@ -17,16 +17,30 @@ pub struct PictureRow {
     pub marks: String,
     /// Added to the finding, but not saved with it yet: a cover may still come (D-212).
     pub fresh: bool,
+    /// The recording it is the first frame of (D-204).
+    pub video: Option<VideoRow>,
+}
+
+/// The file of a recording, in the finding's folder.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VideoRow {
+    pub file: String,
+    pub ms: u32,
+    pub bytes: u32,
 }
 
 impl PictureRow {
-    pub fn files(&self) -> [&str; 3] {
+    pub fn files(&self) -> impl Iterator<Item = &str> {
         [&self.original, &self.shared, &self.thumb]
+            .into_iter()
+            .chain(self.video.as_ref().map(|video| &video.file))
+            .map(String::as_str)
     }
 }
 
 const COLUMNS: &str =
-    "p.id, p.original, p.shared, p.thumb, p.width, p.height, p.marks, p.finding_id, p.fresh";
+    "p.id, p.original, p.shared, p.thumb, p.width, p.height, p.marks, p.finding_id, p.fresh,
+    p.video, p.video_ms, p.video_bytes";
 
 fn from_row(row: &Row<'_>) -> rusqlite::Result<PictureRow> {
     Ok(PictureRow {
@@ -38,6 +52,14 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<PictureRow> {
         height: row.get(5)?,
         marks: row.get(6)?,
         fresh: row.get(8)?,
+        video: match row.get(9)? {
+            Some(file) => Some(VideoRow {
+                file,
+                ms: row.get(10)?,
+                bytes: row.get(11)?,
+            }),
+            None => None,
+        },
     })
 }
 
@@ -90,9 +112,11 @@ pub fn set(conn: &Connection, finding_id: &str, pictures: &[PictureRow]) -> rusq
         [finding_id],
     )?;
     for (index, picture) in pictures.iter().enumerate() {
+        let video = picture.video.as_ref();
         conn.execute(
-            "INSERT INTO finding_pictures (id, finding_id, position, original, shared, thumb, width, height, marks, fresh)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+            "INSERT INTO finding_pictures (id, finding_id, position, original, shared, thumb, width, height, marks, fresh,
+                                           video, video_ms, video_bytes)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
             params![
                 picture.id,
                 finding_id,
@@ -103,7 +127,10 @@ pub fn set(conn: &Connection, finding_id: &str, pictures: &[PictureRow]) -> rusq
                 picture.width,
                 picture.height,
                 picture.marks,
-                picture.fresh
+                picture.fresh,
+                video.map(|video| &video.file),
+                video.map_or(0, |video| video.ms),
+                video.map_or(0, |video| video.bytes)
             ],
         )?;
     }

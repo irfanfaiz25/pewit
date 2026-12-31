@@ -2268,16 +2268,17 @@ Exit: a false clock runs from two days before Ramadan to two days after, in both
 
 Spike 2 said go (D-204). It records with ScreenCaptureKit; the author approved `objc2-screen-capture-kit`. **A preview first.**
 
-- [ ] **Take one:** "Record" beside the picture on the card and in the menu; choose an area (Pewit's own choice, since macOS offers none for this), a border shows what is recorded, and the notch shows the seconds with Stop. At most 30 s, without sound, with clicks shown. Esc throws it away.
-- [ ] It is seen before it is kept: the card plays it, with "Cut" for the start and the end. **Covers cannot be put on a recording,** and the card says so before it is saved, because someone who relies on them must not be surprised.
-- [ ] One recording per finding, beside its pictures. Its first frame is an ordinary picture with marks, so the list, print, PDF and old pages show that.
-- [ ] Stored as H.264 in MP4, at most 1,600 px wide, 30 frames and about 2 Mbit a second, and 8 MB, without data about the Mac or the time it was made. At 1,280 px small text was blurred, for the same size of file. Made smaller with AVFoundation, whose bindings are in the tree already. One that is too large is made smaller, and otherwise refused with a sentence. The original goes once the finding is saved.
-- [ ] **In a link:** cut into encrypted parts of at most 900 KB, each bound to its place in the recording. So the limits and routes of the service stay as they are; the parts count toward the 200 files of a link.
-- [ ] The list gets one more field, `video`, which an old page does not know and ignores. `media-src blob:` is added to the rules of the page and of the app, and nothing else.
-- [ ] On the page it loads only when it is played, with its size beside the button, and a part that fails is asked for again. Where the browser cannot play it: "Download".
-- [ ] It goes 30 days after the finding is done, as pictures do; it is in export and backup as pictures are, and Settings says how much room recordings take.
-- [ ] A stop at any point (quitting, sleep, a full disk, a display unplugged) leaves a draft with what is there, or none, never a process that goes on recording. A test ends Pewit while it records.
-- [ ] Permission: Screen Recording as today. No microphone.
+- [x] **Take one:** "Record" beside the picture on the card and in the menu; choose an area (Pewit's own choice, since macOS offers none for this), a border shows what is recorded, and the notch shows the seconds with Stop. At most 30 s, without sound, with clicks shown. Esc throws it away.
+- [x] It is seen before it is kept: the card plays it, with "Cut" for the start and the end. **Covers cannot be put on a recording,** and the card says so before it is saved, because someone who relies on them must not be surprised.
+- [x] One recording per finding, beside its pictures. Its first frame is an ordinary picture with marks, so the list, print, PDF and old pages show that.
+- [x] Stored as H.264 in MP4, at most 1,600 px wide, 30 frames and about 2 Mbit a second, and 8 MB, without data about the Mac or the time it was made. At 1,280 px small text was blurred, for the same size of file. Made smaller with AVFoundation, whose bindings are in the tree already. One that is too large is made smaller, and otherwise refused with a sentence. The original goes once the finding is saved.
+- [x] **In a link:** cut into encrypted parts of at most 900 KB, each bound to its place in the recording. So the limits and routes of the service stay as they are; the parts count toward the 200 files of a link.
+- [x] The list gets one more field, `video`, which an old page does not know and ignores. `media-src blob:` is added to the rules of the page and of the app, and nothing else.
+- [x] On the page it loads only when it is played, with its size beside the button, and a part that fails is asked for again. Where the browser cannot play it: "Download".
+- [x] It goes 30 days after the finding is done, as pictures do; it is in export and backup as pictures are, and Settings says how much room recordings take.
+- [x] A stop at any point (quitting, sleep, a full disk, a display unplugged) leaves a draft with what is there, or none, never a process that goes on recording.
+- [ ] Pewit is ended while it records, by hand (`TESTING.md`, Recording): no test can record a screen without the permission.
+- [x] Permission: Screen Recording as today. No microphone.
 
 Exit: 30 s of a checkout on a 5K display reach a developer over a slow connection and can be read; an old page and an old Pewit show the first frame.
 

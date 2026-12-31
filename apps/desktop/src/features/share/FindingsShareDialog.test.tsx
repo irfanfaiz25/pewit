@@ -31,7 +31,14 @@ function fakeApi(links: Share[] = [], offer: Partial<FindingsOffer> = {}) {
     enabled: vi.fn(() => Promise.resolve(true)),
     onChanged: vi.fn(() => Promise.resolve(() => {})),
     findingsOffer: vi.fn(() =>
-      Promise.resolve({ findings: 3, pictures: 2, places: true, problem: null, ...offer }),
+      Promise.resolve({
+        findings: 3,
+        pictures: 2,
+        recordings: 0,
+        places: true,
+        problem: null,
+        ...offer,
+      }),
     ),
     createFindings: vi.fn<ShareApi['createFindings']>((_kind, _item, chosen) =>
       Promise.resolve(link({ answers: chosen.answers, untilDone: chosen.days === null })),
@@ -79,6 +86,12 @@ describe('sharing findings', () => {
     ]);
     expect(await dialog.findByText('Works until everything is done.')).toBeInTheDocument();
     expect(api.copyLink).toHaveBeenCalledWith('s1');
+  });
+
+  it('says that a recording is sent whole', async () => {
+    const dialog = await openDialog(fakeApi([], { recordings: 1 }));
+    expect(await dialog.findByText('3 findings, 2 pictures, 1 recording')).toBeInTheDocument();
+    expect(dialog.getByText(/^A recording is sent whole/)).toBeInTheDocument();
   });
 
   it('takes a number of days and leaves answers off', async () => {

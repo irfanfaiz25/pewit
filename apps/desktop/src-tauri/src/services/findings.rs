@@ -4,7 +4,8 @@
 
 use rusqlite::Connection;
 
-use super::finding_pictures::{arranged, picture_error, same_pictures, wanted_pictures};
+use super::finding_pictures::{arranged, same_pictures, wanted_pictures};
+use super::finding_recordings::Shot;
 use super::finding_session::place_for_new;
 use super::{Moment, Services};
 use crate::domain::error::{AppError, Entity, Field, Reason};
@@ -14,7 +15,6 @@ use crate::domain::findings::talk::waits;
 use crate::domain::findings::{Finding, FindingInput, FindingKind, Project};
 use crate::domain::share::ShareKind;
 use crate::domain::validation;
-use crate::native::picture;
 use crate::store::findings::{self as store, FindingRow};
 use crate::store::{finding_pictures as pictures, projects, spaces};
 
@@ -148,7 +148,7 @@ impl Services {
         seen: Seen,
         bytes: Option<Vec<u8>>,
     ) -> Result<Finding, AppError> {
-        self.findings_draft_as(self.findings_new_id(), space, seen, bytes)
+        self.findings_draft_as(self.findings_new_id(), space, seen, bytes.map(Shot::from))
     }
 
     /// The id of a draft that comes later: its card is made ready while the picture is still being taken.
@@ -162,16 +162,12 @@ impl Services {
         id: String,
         space: Option<&str>,
         seen: Seen,
-        bytes: Option<Vec<u8>>,
+        shot: Option<Shot>,
     ) -> Result<Finding, AppError> {
-        let pictures = match bytes {
+        let pictures = match shot {
             None => Vec::new(),
-            Some(bytes) => {
-                let kept = picture::take_in(bytes).map_err(picture_error)?;
-                // The first one has the id of its finding, like those from before there were several.
-                let made = self.store_picture(&id, id.clone(), "original", &kept, &[])?;
-                vec![made]
-            }
+            // The first one has the id of its finding, like those from before there were several.
+            Some(shot) => vec![self.store_shot(&id, id.clone(), "original", shot, &[])?],
         };
         // Nothing here is worth losing a picture for: what is too long is left out.
         let line = |text: &str| validation::finding_text(text).unwrap_or_default();

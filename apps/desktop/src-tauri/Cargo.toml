@@ -59,7 +59,7 @@ objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSAlert", "NSScreen", "NSResponder", "NSPasteboard", "NSSavePanel", "NSOpenPanel", "NSPanel", "NSWindow", "NSApplication", "NSPrintInfo", "NSPrintOperation", "NSView", "NSGraphics", "NSVisualEffectView", "NSTextField", "NSControl", "NSText", "NSImageView", "NSImage", "NSColor", "NSFont", "NSEvent", "NSAnimationContext", "NSAppearance", "NSAccessibility", "NSAccessibilityConstants", "NSWorkspace", "NSRunningApplication", "NSImageCell", "NSTrackingArea", "NSBezierPath", "NSAttributedString", "NSFontDescriptor", "NSGraphicsContext", "NSStringDrawing", "objc2-core-graphics"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSGeometry", "NSNotification", "NSArray", "NSDictionary", "NSString", "NSURL", "NSError", "NSValue", "NSObject", "NSLocale", "NSProcessInfo", "NSDistributedNotificationCenter", "NSDate", "NSCalendar", "NSPredicate", "NSTimeZone", "NSObjCRuntime", "NSAttributedString", "NSBundle", "NSUserNotification"] }
 # Screen capture permission check (CGPreflightScreenCaptureAccess), and drawing marks into the picture of a finding (D-156).
-objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGWindow", "CGBitmapContext", "CGContext", "CGImage", "CGPath", "CGColorSpace"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGWindow", "CGDirectDisplay", "CGError", "CGGeometry", "CGBitmapContext", "CGContext", "CGImage", "CGPath", "CGColorSpace"] }
 # Reading and writing those pictures (PNG, JPEG, HEIC). Both were already in the tree through Tauri.
 objc2-image-io = { version = "0.3", default-features = false, features = ["std", "CGImageSource", "CGImageDestination", "CGImageProperties", "objc2-core-graphics"] }
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFArray", "CFCGTypes", "CFData", "CFDictionary", "CFError", "CFString", "CFNumber"] }
@@ -71,6 +71,13 @@ tauri-plugin-updater = { version = "2", default-features = false, features = ["r
 qrcode = { version = "0.15.0", default-features = false }
 objc2-event-kit = { version = "0.3", default-features = false, features = ["std", "block2", "EKEventStore", "EKEvent", "EKCalendarItem", "EKObject", "EKTypes", "EKCalendar", "EKAlarm", "EKParticipant"] }
 block2 = "0.6"
+# A screen recording in a finding (D-204, D-214): ScreenCaptureKit records the part of the screen that was chosen, and
+# AVFoundation writes and cuts the file. All but the first were already in the tree through `objc2-vision`.
+objc2-screen-capture-kit = { version = "0.3", default-features = false, features = ["std", "block2", "dispatch2", "libc", "SCShareableContent", "SCStream", "objc2-core-foundation", "objc2-core-graphics", "objc2-core-media"] }
+objc2-av-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "AVAsset", "AVAssetImageGenerator", "AVAssetReader", "AVAssetReaderOutput", "AVAssetTrack", "AVAssetWriter", "AVAssetWriterInput", "AVMediaFormat", "AVVideoSettings", "objc2-core-foundation", "objc2-core-graphics", "objc2-core-media", "objc2-core-video"] }
+objc2-core-media = { version = "0.3", default-features = false, features = ["std", "CMFormatDescription", "CMSampleBuffer", "CMTime", "objc2", "objc2-core-video"] }
+objc2-core-video = { version = "0.3", default-features = false, features = ["std", "CVBase", "CVBuffer", "CVImageBuffer", "CVPixelBuffer", "CVReturn", "objc2"] }
+dispatch2 = { version = "0.3", default-features = false, features = ["std", "objc2"] }
 
 [lints.rust]
 unsafe_code = "deny" # native macOS code will opt in per module in `native/`

@@ -245,6 +245,11 @@ pub fn take_in(bytes: Vec<u8>) -> Result<Picture, PictureError> {
     })
 }
 
+/// An image of the system as a PNG.
+pub fn png_of(image: &CGImage) -> Result<Vec<u8>, PictureError> {
+    encode(image, Format::Png, 1.0)
+}
+
 /// A bitmap to draw on, with the picture already on it.
 fn canvas(image: &CGImage, width: u32, height: u32) -> Result<CFRetained<CGContext>, PictureError> {
     // SAFETY: a constant exported by CoreGraphics.

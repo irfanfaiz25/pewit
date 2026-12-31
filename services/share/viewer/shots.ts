@@ -3,6 +3,7 @@
 
 import { node, whenNear } from './dom';
 import type { FindingStrings, SharedPicture } from './findings';
+import { playerOf, PLAY_SIGN, type PlayOptions } from './player';
 
 /** What a card shows of its pictures. `show` fetches all of them now, and settles when each is there or could not be opened. */
 export interface Shot {
@@ -19,6 +20,8 @@ interface ShotOptions {
   load: (file: string) => Promise<string>;
   /** Opens a picture of these to look at it closely (`lightbox.ts`); not in Pewit's preview. */
   zoom?: ZoomIn;
+  /** Plays the recording a picture is the first frame of. Without it a card only says that there is one. */
+  play?: PlayOptions;
 }
 
 /** The pictures with their names, the one to begin with, and what to do when it is closed at one of them. */
@@ -42,7 +45,7 @@ export function shotOf(
   if (!only) return null;
   if (second) return stepsShot(title, pictures, options);
   const name = options.t.picture(title);
-  const shot = pictureShot(only, name, options, {
+  const shot = pictureShot(only, { name, title }, options, {
     look: () =>
       options.zoom?.open([{ load: () => options.load(only.file), name }], 0, () => shot.focus()),
   });
@@ -52,6 +55,8 @@ export function shotOf(
 /** One picture on the page, and its button for a closer look, which gets the focus back. */
 interface PictureShot extends Shot {
   focus: () => void;
+  /** Stops its recording. */
+  rest: () => void;
 }
 
 function stepsShot(title: string, pictures: readonly SharedPicture[], options: ShotOptions): Shot {
@@ -69,8 +74,10 @@ function stepsShot(title: string, pictures: readonly SharedPicture[], options: S
     const name = `${t.pictureAt(at + 1, count)}, ${title}`;
     const small = node('button');
     small.type = 'button';
-    small.setAttribute('aria-label', t.pictureAt(at + 1, count));
-    small.append(node('span', undefined, String(at + 1)));
+    const recorded = picture.video !== undefined;
+    const label = t.pictureAt(at + 1, count);
+    small.setAttribute('aria-label', recorded ? `${label}, ${t.recording}` : label);
+    small.append(node('span', undefined, recorded ? `${at + 1} ${PLAY_SIGN}` : String(at + 1)));
     small.addEventListener('click', () => {
       choose(at);
       // Safari does not focus what is clicked, and the arrow keys go on from here.
@@ -86,7 +93,7 @@ function stepsShot(title: string, pictures: readonly SharedPicture[], options: S
     const line = node('li');
     line.append(small);
     strip.append(line);
-    const shot = pictureShot(picture, name, options, {
+    const shot = pictureShot(picture, { name, title }, options, {
       ready: (address) => {
         const image = node('img');
         image.alt = '';
@@ -105,8 +112,9 @@ function stepsShot(title: string, pictures: readonly SharedPicture[], options: S
   /** Shows another one; after the last comes the first. */
   function choose(at: number): void {
     now = (at + count) % count;
-    steps.forEach(({ step, small }, index) => {
+    steps.forEach(({ step, small, shot }, index) => {
       step.classList.toggle('now', index === now);
+      if (index !== now) shot.rest();
       if (index === now) small.setAttribute('aria-current', 'true');
       else small.removeAttribute('aria-current');
     });
@@ -145,11 +153,11 @@ function stepsShot(title: string, pictures: readonly SharedPicture[], options: S
   return { figure, show };
 }
 
-/** One picture. `name` says what it is of, `ready` hears its address once it is there, and `look` opens it closely. */
+/** One picture. `name` says what it is of, `title` is the finding's, `ready` hears its address once it is there, and `look` opens it closely. */
 function pictureShot(
   picture: SharedPicture,
-  name: string,
-  { t, load, zoom }: ShotOptions,
+  { name, title }: { name: string; title: string },
+  { t, load, zoom, play }: ShotOptions,
   { ready, look }: { ready?: (address: string) => void; look: () => void },
 ): PictureShot {
   const figure = node('figure', picture.height >= picture.width * TALL ? 'shot tall' : 'shot');
@@ -167,7 +175,13 @@ function pictureShot(
     figure.classList.add('can-zoom');
     for (const part of [image, closer]) part.addEventListener('click', look);
   }
-  const parts = zoom ? [image, closer, later] : [image, later];
+  // A recording is played where the picture is, so that has a frame of its own; the words about it are under it.
+  const frame = picture.video ? node('div', 'frame') : figure;
+  const player = picture.video && playerOf(title, picture.video, { figure, frame }, { t, play });
+  /** What plays the recording, also while it does: that goes on whatever becomes of the picture. */
+  const playing = () =>
+    [player?.button, frame.querySelector('video')].filter((part) => part instanceof HTMLElement);
+  const parts = [image, ...(zoom ? [closer] : []), later];
   let shown: Promise<void> | null = null;
 
   const fail = () => {
@@ -176,11 +190,12 @@ function pictureShot(
     const again = node('button', 'again', t.pictureAgain);
     again.type = 'button';
     again.addEventListener('click', () => void show());
-    figure.replaceChildren(node('p', 'gone', t.pictureGone), again);
+    // The recording may still play.
+    frame.replaceChildren(node('p', 'gone', t.pictureGone), again, ...playing());
   };
   const show = (): Promise<void> => {
     shown ??= (async () => {
-      figure.replaceChildren(...parts);
+      frame.replaceChildren(...parts, ...playing());
       try {
         const address = await load(picture.file);
         image.src = address;
@@ -195,7 +210,13 @@ function pictureShot(
     return shown;
   };
   image.addEventListener('error', fail);
-  figure.append(...parts);
+  frame.append(...parts, ...playing());
+  if (player) figure.append(frame, player.about);
   whenNear(figure, () => void show());
-  return { figure, show, focus: () => closer.focus({ preventScroll: true }) };
+  return {
+    figure,
+    show,
+    focus: () => closer.focus({ preventScroll: true }),
+    rest: () => player?.rest(),
+  };
 }

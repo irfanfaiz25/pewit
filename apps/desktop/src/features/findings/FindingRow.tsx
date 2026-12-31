@@ -7,6 +7,7 @@ import { usePanelSize } from '@/features/panel/panelSize';
 import type { Finding, FindingAction } from '@/lib/ipc/findings';
 import { isUrgent } from './groups';
 import { canOpen, shortAddress } from './page';
+import { lengthOf } from './recording/time';
 import { Waiting } from './talk/Waiting';
 import { usePicture } from './usePicture';
 
@@ -80,11 +81,13 @@ export function FindingRow({
   const title = finding.title || t('findings.untitled');
   const urgent = isUrgent(finding);
   const returned = state === 'open' && finding.round > 1;
+  const recording = finding.pictures.find((one) => one.recording)?.recording;
   const details = [
     project,
     returned && t('findings.returned'),
     t(`findings.kind.${finding.kind}`),
     new Intl.DateTimeFormat(i18n.language, DAY).format(finding.createdAt),
+    recording && `▶ ${lengthOf(recording.ms)}`,
     finding.app,
     !finding.waiting &&
       finding.talk.length > 0 &&

@@ -14,7 +14,7 @@ use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
 
-use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString};
+use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString, NSRunningApplication};
 use objc2_core_graphics::{CGPreflightScreenCaptureAccess, CGRequestScreenCaptureAccess};
 use objc2_foundation::NSString;
 use serde::Serialize;
@@ -93,10 +93,23 @@ pub fn turn() -> Option<Turn> {
         .map(|_| Turn(()))
 }
 
-/// A temporary file that is deleted when dropped, whatever happens in between.
-struct TempFile(PathBuf);
+/// A temporary file in the private folder that is deleted when dropped, whatever happens in between.
+pub struct Draft(PathBuf);
 
-impl Drop for TempFile {
+impl Draft {
+    /// The place for one; nothing is there yet.
+    pub fn new(extension: &str) -> Result<Self, CaptureError> {
+        let dir = private_dir()?;
+        sweep_stale(&dir);
+        Ok(Self(dir.join(unique_name(extension))))
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for Draft {
     fn drop(&mut self) {
         let _ = fs::remove_file(&self.0);
     }
@@ -115,7 +128,20 @@ fn private_dir() -> Result<PathBuf, CaptureError> {
     Ok(dir)
 }
 
-/// Removes captures left behind by a crash.
+/// Whether the Pewit that made a file (`unique_name`) is gone, so nobody will remove it.
+fn is_orphan(name: &str) -> bool {
+    let pid = name
+        .strip_prefix("capture-")
+        .and_then(|rest| rest.split('-').next())
+        .and_then(|pid| pid.parse::<i32>().ok());
+    pid.is_none_or(|pid| {
+        u32::try_from(pid).ok() != Some(std::process::id())
+            && NSRunningApplication::runningApplicationWithProcessIdentifier(pid).is_none()
+    })
+}
+
+/// Removes captures left behind by a crash: those of a Pewit that is gone at once, others when they are old. A recording
+/// can take a while to be written, so its age alone says little.
 fn sweep_stale(dir: &Path) {
     let Ok(entries) = fs::read_dir(dir) else {
         return;
@@ -127,17 +153,18 @@ fn sweep_stale(dir: &Path) {
             .ok()
             .and_then(|time| SystemTime::now().duration_since(time).ok())
             .is_some_and(|age| age > STALE_AFTER);
-        if old {
+        if old || entry.file_name().to_str().is_some_and(is_orphan) {
             let _ = fs::remove_file(entry.path());
         }
     }
 }
 
-fn unique_name() -> String {
-    let nanos = SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .map_or(0, |elapsed| elapsed.as_nanos());
-    format!("capture-{}-{nanos}.png", std::process::id())
+fn unique_name(extension: &str) -> String {
+    format!(
+        "capture-{}-{}.{extension}",
+        std::process::id(),
+        uuid::Uuid::now_v7()
+    )
 }
 
 /// Lets the user draw a region with the system crosshair and stores it as a PNG at `path`.
@@ -174,17 +201,20 @@ pub fn sweep_on_start() {
     }
 }
 
+/// Whether the screen may be read. macOS asks the first time; the person must allow it and may need to start Pewit again.
+pub fn allowed(_turn: &Turn) -> Result<(), CaptureError> {
+    if CGPreflightScreenCaptureAccess() {
+        return Ok(());
+    }
+    CGRequestScreenCaptureAccess();
+    Err(CaptureError::PermissionDenied)
+}
+
 /// Lets the person choose a part of the screen. The picture is in a private file that goes when it is dropped. Blocks
 /// until it is chosen or cancelled, so run it off the main thread.
-fn select(_turn: &Turn) -> Result<TempFile, CaptureError> {
-    if !CGPreflightScreenCaptureAccess() {
-        // Shows the system prompt the first time; the user must allow and may need to relaunch.
-        CGRequestScreenCaptureAccess();
-        return Err(CaptureError::PermissionDenied);
-    }
-    let dir = private_dir()?;
-    sweep_stale(&dir);
-    let file = TempFile(dir.join(unique_name()));
+fn select(turn: &Turn) -> Result<Draft, CaptureError> {
+    allowed(turn)?;
+    let file = Draft::new("png")?;
     capture_region(&file.0)?;
     Ok(file)
 }
@@ -326,10 +356,10 @@ mod tests {
     #[test]
     fn temp_file_is_removed_on_drop() {
         let dir = private_dir().unwrap();
-        let path = dir.join(unique_name());
+        let path = dir.join(unique_name("png"));
         fs::write(&path, b"x").unwrap();
         {
-            let _guard = TempFile(path.clone());
+            let _guard = Draft(path.clone());
             assert!(path.exists());
         }
         assert!(!path.exists());
@@ -337,12 +367,16 @@ mod tests {
 
     #[test]
     fn stale_captures_are_swept_but_fresh_ones_stay() {
-        let dir = std::env::temp_dir().join(format!("pewit-sweep-{}", unique_name()));
+        let dir = std::env::temp_dir().join(format!("pewit-sweep-{}", unique_name("png")));
         fs::create_dir_all(&dir).unwrap();
-        let fresh = dir.join("fresh.png");
-        fs::write(&fresh, b"x").unwrap();
+        let fresh = dir.join(unique_name("png"));
+        // A process number nobody has: the Pewit that recorded this was ended.
+        let orphan = dir.join("capture-99999999-x.mp4");
+        for path in [&fresh, &orphan] {
+            fs::write(path, b"x").unwrap();
+        }
         sweep_stale(&dir);
-        assert!(fresh.exists());
+        assert!(fresh.exists() && !orphan.exists());
         fs::remove_dir_all(&dir).unwrap();
     }
 

@@ -70,6 +70,7 @@ class Service implements FindingsLink {
 }
 
 let clock = 0;
+const recordings = { load: vi.fn(() => Promise.resolve('blob:recording')), keep: vi.fn() };
 const storage = (name = 'Budi') => {
   const kept = new Map(name ? [['pewit.share.name', name]] : []);
   return {
@@ -83,6 +84,7 @@ async function open(service: Service, kept: Storage | null = storage(), language
   const board = buildBoard(service.shown, {
     link: service,
     pictures: { load: () => new Promise(() => undefined), keep: vi.fn() },
+    recordings,
     language,
     storage: kept,
     drafts: draftsOf(kept, 'link'),
@@ -493,6 +495,35 @@ describe('the page of a list of findings', () => {
     expect(document.querySelector('.turn span')?.textContent).toBe('2 of 3');
     expect(document.activeElement).toBe(small()[1]);
     expect(board.markdown()).toContain('- Pictures: 3');
+  });
+
+  it('keeps a recording that plays, and lets go of one that left the list', async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+    vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockReturnValue('maybe');
+    const video = { parts: ['p1', 'p2'], bytes: 9, ms: 1000 };
+    const picture = { file: 'f1', width: 4, height: 2, video };
+    const service = new Service(listOf([finding(A, { picture }), finding(B)]));
+    const board = await open(service);
+    card(A).querySelector<HTMLButtonElement>('.play')?.click();
+    await vi.waitFor(() => expect(card(A).querySelector('video')).not.toBeNull());
+    const screen = card(A).querySelector('video');
+    expect(screen?.src).toBe('blob:recording');
+
+    // An answer comes in, and the list is read again.
+    service.put(A, { v: 1, round: 1, state: 'fixed', by: 'Budi', at: 1 } as Answer);
+    clock += 10 * 60_000;
+    board.lookedAt();
+    await vi.waitFor(() => expect(state(A)).toBe('Fixed by Budi'));
+    expect(card(A).querySelector('video')).toBe(screen);
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(recordings.keep).toHaveBeenLastCalledWith(new Set(['p1', 'p2']));
+
+    service.shown = listOf([finding(B)]);
+    clock += 10 * 60_000;
+    board.lookedAt();
+    await vi.waitFor(() => expect(card(A)).toBeNull());
+    expect(recordings.keep).toHaveBeenLastCalledWith(new Set());
+    vi.restoreAllMocks();
   });
 
   it('speaks Indonesian', async () => {
