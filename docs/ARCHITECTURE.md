@@ -143,8 +143,14 @@ more than the text in the ranking.
   transaction; it returns the todos as they were, which the UI turns into one undo. Sorting happens in the UI
   (`features/todos/sort.ts`, locale-aware); the chosen sort per Space and view is kept in the `todo_sorts` setting.
 - Steps (D-068): `services/steps.rs` + `commands/steps.rs` (`steps_*`); each change is saved at once and announced as
-  a change of its todo. The row's "2/3" comes from `steps_counts` per Space, loaded with the todos. The editor's
-  checklist is `features/todos/StepsEditor.tsx` with `useSteps.ts`.
+  a change of its todo. The row's "2/3" comes from `steps_counts` per Space, loaded with the todos. The checklist
+  of an open todo is `features/todos/StepsEditor.tsx` with `useSteps.ts`, and `useStepWords.ts` saves its fields while they are typed.
+- An open todo (D-198, D-207): `features/todos/open/`. `useTodoDraft.ts` holds the words, saves them (800 ms after the last key, and at
+  once on leaving, on blur and on ⌘) and takes in changes from outside; `TodoView.tsx` is the view, with `DueButton`,
+  `ReminderButton` and `RepeatButton`. Undo is `services/todo_edit.rs`: `todos_snapshot` reads a todo with its series, steps
+  and reminder, `todos_restore_edit` puts all of it back in one transaction. Which todo is open is in the panel's session
+  (`openTodo`); `features/panel/Behind.tsx` keeps what was there mounted and out of sight, so the list, a search and the
+  scroll position are as they were.
 - Island (D-073): `domain/island.rs` (the queue and the island-or-notification rule), `native/island.rs` (posting from
   the notifier, the updater and `island_show`; routing to the notch page through `island://show`, or to
   `native/island_panel.rs`, a native panel without a web view; timers, hover, click), and `native/screen_watch.rs`
@@ -157,8 +163,8 @@ more than the text in the ranking.
 - Repeat series (D-072): `domain/series.rs` (pure date logic: the dates of a rule, next after a date, index and
   total); `services/series.rs` makes the next occurrence on completion (`advance`), removes it on undo (`retract`) and
   keeps a series' deletion in step with its open todo (`follow_delete`), called from the todo services in the same
-  transaction; `commands/series.rs` (`series_get`, `series_badges`, `todos_set_repeat`, `todos_skip`, `todos_unskip`,
-  `todos_update_series`). The editor's Repeat row is `features/todos/repeat/` (`RepeatField`, `DatesCalendar`,
+  transaction; `commands/series.rs` (`series_badges`, `todos_set_repeat`, `todos_skip`, `todos_unskip`,
+  `todos_update_series`). What the open todo shows of it is `features/todos/repeat/` (`RepeatField`, `DatesCalendar`,
   `repeatDraft.ts`).
 - Smart paste (D-067): `domain/paste.rs` splits a pasted list (markers, checkboxes, indents as steps); `todos_parse_paste`
   reads each line with the quick-add parser for the preview; `todos_create_many` makes the tasks and steps in one

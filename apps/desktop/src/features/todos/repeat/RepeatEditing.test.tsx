@@ -1,9 +1,10 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { useState } from 'react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DataApi, SeriesBadge, SeriesRule, Todo } from '@/lib/ipc/data';
+import type { SeriesBadge, SeriesRule, Todo } from '@/lib/ipc/data';
 import i18n from '@/lib/i18n';
-import type { TodoFields } from '../TodoEditor';
+import { RepeatButton } from '../open/RepeatButton';
 import { TodoRow } from '../TodoRow';
 import { DatesCalendar } from './DatesCalendar';
 
@@ -27,39 +28,10 @@ const todo = (patch: Partial<Todo> = {}): Todo => ({
 });
 const now = { date: '2026-12-16', time: '08:00' };
 
-function api(rule: SeriesRule | null = null) {
-  return {
-    seriesGet: vi.fn(() =>
-      rule
-        ? Promise.resolve({
-            id: 'r1',
-            spaceId: 's1',
-            title: 'Water the plants',
-            notes: '',
-            dueTime: null,
-            rule,
-            createdAt: 0,
-            updatedAt: 0,
-          })
-        : Promise.reject(new Error('none')),
-    ),
-    stepsList: vi.fn(() => Promise.resolve([])),
-    onChanged: vi.fn(() => Promise.resolve(() => {})),
-  } as unknown as DataApi;
-}
-
 function row(
   item: Todo,
-  options: {
-    rule?: SeriesRule | null;
-    badge?: SeriesBadge;
-    onSkip?: () => void;
-    onDelete?: () => void;
-  } = {},
+  options: { badge?: SeriesBadge; onSkip?: () => void; onDelete?: () => void } = {},
 ) {
-  const onSave = vi.fn<(fields: TodoFields, reminder: unknown) => Promise<boolean>>(() =>
-    Promise.resolve(true),
-  );
   render(
     <ul>
       <TodoRow
@@ -67,14 +39,42 @@ function row(
         now={now}
         onToggle={() => {}}
         onDelete={options.onDelete ?? (() => {})}
-        onSave={onSave}
-        api={api(options.rule ?? null)}
+        onOpen={() => {}}
         repeat={options.badge}
         onSkip={options.onSkip}
       />
     </ul>,
   );
-  return onSave;
+}
+
+/** The repeat of a todo that is due on Monday the 21st, as the open todo has it. */
+function Repeats({
+  start,
+  onChange,
+}: {
+  start: SeriesRule | null;
+  onChange: (rule: SeriesRule | null) => void;
+}) {
+  const [rule, setRule] = useState(start);
+  return (
+    <RepeatButton
+      rule={rule}
+      date="2026-12-21"
+      today="2026-12-16"
+      onChange={(next) => {
+        setRule(next);
+        onChange(next);
+      }}
+    />
+  );
+}
+
+async function openRepeat(start: SeriesRule | null = null) {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<Repeats start={start} onChange={onChange} />);
+  await user.click(screen.getByRole('button', { name: /^Repeat/ }));
+  return { user, onChange };
 }
 
 const chosen: SeriesRule = {
@@ -82,64 +82,40 @@ const chosen: SeriesRule = {
   dates: ['2026-12-18', '2026-12-21', '2026-12-25'],
 };
 
-describe('repeat in the todo editor', () => {
+describe('the repeat of an open todo', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('en');
   });
 
-  it('makes a todo repeat every week on its own weekday', async () => {
-    const user = userEvent.setup();
-    const onSave = row(todo());
-    await user.click(screen.getByRole('button', { name: 'Edit Water the plants' }));
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Repeat' }), 'weekly');
+  it('makes a todo repeat every week on its own weekday, stored with every choice', async () => {
+    const { user, onChange } = await openRepeat();
+    await user.click(screen.getByRole('button', { name: 'Every week' }));
+    const weekly = { kind: 'weekly', days: 1, start: '2026-12-21', end: null };
+    expect(onChange).toHaveBeenLastCalledWith(weekly);
     expect(screen.getByRole('button', { name: 'Monday' })).toHaveAttribute('aria-pressed', 'true');
     await user.click(screen.getByRole('button', { name: 'Thursday' }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...weekly, days: 1 | 8 });
     await user.selectOptions(screen.getByRole('combobox', { name: 'Ends' }), 'after');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(onSave).toHaveBeenCalledWith(
-      expect.objectContaining({
-        repeat: { kind: 'weekly', days: 1 | 8, start: '2026-12-21', end: { after: 3 } },
-      }),
-      null,
-    );
+    expect(onChange).toHaveBeenLastCalledWith({ ...weekly, days: 1 | 8, end: { after: 3 } });
   });
 
-  it('cannot be saved with a weekly repeat without a day', async () => {
-    const user = userEvent.setup();
-    row(todo());
-    await user.click(screen.getByRole('button', { name: 'Edit Water the plants' }));
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Repeat' }), 'weekly');
+  it('does not store a weekly repeat without a day, and says what is missing', async () => {
+    const { user, onChange } = await openRepeat();
+    await user.click(screen.getByRole('button', { name: 'Every week' }));
+    onChange.mockClear();
     await user.click(screen.getByRole('button', { name: 'Monday' }));
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toBeInTheDocument();
   });
 
-  it('asks whether an edit is for this one or the next ones too, and hands the answer back', async () => {
-    const user = userEvent.setup();
-    const onSave = row(todo({ seriesId: 'r1' }), { rule: chosen });
-    await user.click(screen.getByRole('button', { name: 'Edit Water the plants' }));
-    expect(await screen.findByRole('combobox', { name: 'Repeat' })).toHaveValue('dates');
-    await user.type(screen.getByRole('textbox', { name: 'Title' }), ' well');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(onSave).not.toHaveBeenCalled();
-    const ask = screen.getByRole('group', { name: /Change only this one/ });
-    expect(within(ask).getByRole('button', { name: 'This and the next ones' })).toHaveFocus();
-    await user.click(within(ask).getByRole('button', { name: 'This one' }));
-    expect(onSave).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Water the plants well', scope: 'one' }),
-      null,
+  it('shows how it repeats, and stops it with "Does not repeat"', async () => {
+    const { user, onChange } = await openRepeat(chosen);
+    expect(screen.getByRole('button', { name: 'On chosen dates' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
     );
-    expect(onSave.mock.calls[0]?.[0]).not.toHaveProperty('repeat');
-  });
-
-  it('does not ask when only the repeat changes, and stops it with "Does not repeat"', async () => {
-    const user = userEvent.setup();
-    const onSave = row(todo({ seriesId: 'r1' }), { rule: chosen });
-    await user.click(screen.getByRole('button', { name: 'Edit Water the plants' }));
-    await user.selectOptions(await screen.findByRole('combobox', { name: 'Repeat' }), 'none');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() =>
-      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ repeat: null }), null),
-    );
+    await user.click(screen.getByRole('button', { name: 'Does not repeat' }));
+    expect(onChange).toHaveBeenLastCalledWith(null);
   });
 });
 

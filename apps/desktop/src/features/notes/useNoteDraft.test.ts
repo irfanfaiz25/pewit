@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Note } from '@/lib/ipc/data';
-import { SAVE_AFTER_MS, useNoteDraft, type NoteFields } from './useNoteDraft';
+import { SAVE_AFTER_MS } from '@/features/data/saving';
+import { useNoteDraft, type NoteFields } from './useNoteDraft';
 
 const note = { title: 'Plan', body: 'one' } as Note;
 const setup = (

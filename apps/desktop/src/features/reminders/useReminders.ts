@@ -10,7 +10,7 @@ import {
   type TargetKind,
   type UiError,
 } from '@/lib/ipc/data';
-import { draftOf, sameDraft, type ReminderDraft } from './draft';
+import { storeReminder, type ReminderDraft } from './draft';
 
 export interface RemindersState {
   /** Open reminders (all Spaces and standalone), soonest first. */
@@ -107,22 +107,8 @@ export function useReminders(api: DataApi): RemindersState {
   );
 
   const saveFor = useCallback(
-    async (target: ReminderTarget, draft: ReminderDraft | null) => {
-      // Read the truth, not the list on screen: it may be a moment behind.
-      let current: Reminder | undefined;
-      try {
-        current = (await api.remindersList(target))[0];
-      } catch (failure) {
-        setError(toUiError(failure));
-        return false;
-      }
-      if (!draft) {
-        return current ? attempt(() => api.remindersDelete(current.id)) : true;
-      }
-      if (!current) return attempt(() => api.remindersCreate({ target, ...draft }));
-      if (sameDraft(draftOf(current), draft)) return true;
-      return attempt(() => api.remindersUpdate(current.id, draft));
-    },
+    (target: ReminderTarget, draft: ReminderDraft | null) =>
+      attempt(() => storeReminder(api, target, draft)),
     [api, attempt],
   );
 

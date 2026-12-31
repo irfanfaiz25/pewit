@@ -24,6 +24,8 @@ import { useFindings } from '@/features/findings/useFindings';
 import { useShares } from '@/features/share/useShares';
 import { PanelSizeContext, sizeFor } from '@/features/panel/panelSize';
 import type { RemindersState } from '@/features/reminders/useReminders';
+import { aSnapshot, aStep, aTodo, todoStore } from '@/features/todos/open/testing';
+import { TodoView } from '@/features/todos/open/TodoView';
 import type { Note } from '@/lib/ipc/data';
 import type {
   Finding,
@@ -434,6 +436,7 @@ function MeetingHome() {
       ]}
       api={{} as never}
       onOpenTab={nothing}
+      onOpenTodo={nothing}
       onFindings={nothing}
       onOpenAgents={nothing}
       onJoin={nothing}
@@ -513,6 +516,7 @@ function TodosHome() {
       moments={[]}
       api={{} as never}
       onOpenTab={nothing}
+      onOpenTodo={nothing}
       onFindings={nothing}
       onOpenAgents={nothing}
       onJoin={nothing}
@@ -556,11 +560,76 @@ const Viewer = () => (
   </div>
 );
 
+/**
+ * An open todo with `steps` steps, in a panel as high as the notch's. Long words with `long`, nothing but a title with
+ * `bare`, done with `done`. What was stored is in `window.todoCalls`.
+ */
+const [TITLE, STEP] =
+  ask.get('lang') === 'id'
+    ? ['Kirim penawaran', 'Cek harga ke tim keuangan']
+    : ['Send the offer', 'Check the prices with finance'];
+const bare = ask.has('bare');
+const openTodo = todoStore(
+  aSnapshot({
+    todo: aTodo({
+      title: ask.has('long') ? `${TITLE} `.repeat(9).trim() : TITLE,
+      notes: bare ? '' : 'Harga **final** ada di doc.\n\n- satu\n- dua',
+      doneAt: ask.has('done') ? 1 : null,
+      dueDate: bare ? null : '2027-01-04',
+      dueTime: bare ? null : '10:00',
+      seriesId: ask.has('series') ? 'series' : null,
+    }),
+    series: ask.has('series')
+      ? {
+          ...{ id: 'series', spaceId: 's1', title: TITLE, notes: '', dueTime: '10:00' },
+          ...{ createdAt: 0, updatedAt: 0 },
+          rule: { kind: 'weekly', days: 1, start: '2027-01-04', end: null },
+        }
+      : null,
+    reminder: bare
+      ? null
+      : {
+          ...{ id: 'r1', target: { kind: 'todo', id: 't1' }, title: '', spaceId: 's1', dueAt: 0 },
+          ...{ date: '2027-01-04', time: '09:30', repeat: 'none', repeatDays: 0 },
+          ...{ state: 'scheduled', createdAt: 0, updatedAt: 0 },
+        },
+    steps: Array.from({ length: Number(ask.get('steps') ?? 0) }, (_, at) =>
+      aStep(`s${at}`, at === 1 ? `${STEP} `.repeat(6).trim() : STEP, at === 0),
+    ),
+  }),
+);
+(window as { todoCalls?: unknown[] }).todoCalls = openTodo.calls;
+function OpenTodo() {
+  const [shown, setShown] = useState(true);
+  return (
+    <div
+      className="text-ink flex flex-col px-5 py-2"
+      style={{ height: Number(ask.get('room') ?? 440) }}
+    >
+      {shown ? (
+        <TodoView
+          id="t1"
+          from="todos"
+          api={openTodo.api}
+          now={{ date: '2026-12-31', time: '08:00' }}
+          workspace={{
+            ...{ stepsToTasks: yes, offerEdit: nothing, lastUndo: null, undo: nothing, spaces: [] },
+          }}
+          onClose={() => setShown(false)}
+        />
+      ) : (
+        <p>closed</p>
+      )}
+    </div>
+  );
+}
+
 const PARTS: Record<string, () => ReactNode> = {
   tabs: Tabs,
   'findings-message': FindingsMessage,
   'todos-home': TodosHome,
   note: Notes,
+  todo: OpenTodo,
   findings: Findings,
   card: Card,
   zoom: Viewer,

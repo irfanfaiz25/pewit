@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { SAVE_AFTER_MS } from '@/features/data/saving';
 import type { Note } from '@/lib/ipc/data';
-
-/** How long after the last key an open note is saved. */
-export const SAVE_AFTER_MS = 800;
+import { useSaveMoments } from '@/lib/useSaveMoments';
 
 export interface NoteFields {
   title: string;
@@ -66,20 +65,8 @@ export function useNoteDraft(
     [flush],
   );
 
-  useEffect(() => {
-    const onBlur = () => void flush();
-    // ⌘ comes just before the Q of ⌘Q, which ends the app without asking the page.
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Meta') void flush();
-    };
-    window.addEventListener('blur', onBlur);
-    window.addEventListener('keydown', onKey, true);
-    return () => {
-      window.removeEventListener('blur', onBlur);
-      window.removeEventListener('keydown', onKey, true);
-      clearTimeout(timer.current);
-    };
-  }, [flush]);
+  useSaveMoments(flush);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   return {
     ...fields,

@@ -2708,6 +2708,19 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **Space held down moves the picture while a tool is chosen;** with the hand it closes the viewer as before.
 - Alternatives: marks sent once when it closes (lost when that goes wrong); the whole history with every change (grows with each); a second drawing for the viewer (two that drift apart).
 
+## D-207: How an open todo saves, and what Undo brings back (2026-12-31, accepted; details of D-198)
+
+- **Undo is one snapshot and one transaction.** The todo as it was opened, with its series, steps and reminder. It leaves alone what is not an edit: done, the Space, the star. Steps that somebody else added meanwhile stay, and a step made a task does not come back twice.
+- **Offered twice:** in the head while the todo is open, and under the list after it was left.
+- **A change from outside** (an agent, another window) shows in every part that is not being written. In the part that is, the person's words win and a line says that something changed. Only the parts that changed are sent, so nobody overwrites the rest.
+- **What is not whole is not stored:** an empty title, a weekly repeat without a day. The old one stays and the view says so. What could not be saved keeps the todo open.
+- **"30 min before" is stored as a time,** so it does not move when the due time does. Only a reminder at the time itself follows, as before. A reminder that would ring at once cannot be chosen by its name.
+- **The question about a repeat comes for title, note and time,** not for the day, a reminder or a step. A repeat made while the todo is open takes later words without a question.
+- **Enter in the title and ⌘Enter close it,** as they saved the form. Esc saves too; what Cancel did is Undo now.
+- **What was there stays mounted** behind the todo, only out of sight, so a search and the scroll position are not built again.
+- **A popover of our own,** since a menu holds no fields. No library: placing and layers are those of the menus.
+- Alternatives: a row of calls for Undo (a stop in between leaves half); reminders relative to the due time (a new column and a new rule for the scheduler; worth it when somebody asks).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

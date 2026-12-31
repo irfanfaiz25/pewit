@@ -20,6 +20,7 @@ fn no_date() -> AppError {
     AppError::invalid(Field::Repeat, Reason::Invalid)
 }
 
+#[cfg(test)]
 fn live_series(conn: &rusqlite::Connection, id: &str) -> Result<TodoSeries, AppError> {
     store::get(conn, id)?.ok_or_else(|| AppError::not_found(Entity::Todo))
 }
@@ -138,7 +139,8 @@ pub(super) fn follow_delete(
 }
 
 impl Services {
-    /// One live series (the editor shows its rule).
+    /// One live series.
+    #[cfg(test)]
     pub fn series_get(&self, id: &str) -> Result<TodoSeries, AppError> {
         self.read(|conn, _| live_series(conn, id))
     }
@@ -263,12 +265,11 @@ impl Services {
     /// "This and the next ones": the edit of this occurrence, and its title, notes and time for
     /// the series (the date stays this occurrence's own; the rule decides the next ones).
     pub fn todos_update_series(&self, id: &str, patch: TodoPatch) -> Result<Todo, AppError> {
-        let todo = self.todos_update(id, patch)?;
-        let Some(series_id) = todo.series_id.clone() else {
-            return Ok(todo);
-        };
-        self.write(|tx, moment, _| {
-            if let Some(mut series) = store::get(tx, &series_id)? {
+        self.write(|tx, moment, ids| {
+            let todo = self.update_todo_tx(tx, moment, ids, id, &patch, None)?;
+            if let Some(series_id) = &todo.series_id
+                && let Some(mut series) = store::get(tx, series_id)?
+            {
                 series.title = todo.title.clone();
                 series.notes = todo.notes.clone();
                 series.due_time = todo.due_time.clone();

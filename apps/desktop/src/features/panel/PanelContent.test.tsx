@@ -1,7 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { fakeReminders, reminder } from '@/features/reminders/testing';
+import { aSnapshot, todoStore } from '@/features/todos/open/testing';
 import type { CaptureController } from '@/features/capture/useCapture';
 import type { DataApi } from '@/lib/ipc/data';
 import { PanelContent } from './PanelContent';
@@ -121,5 +123,37 @@ describe('PanelContent', () => {
     );
     expect(screen.queryByRole('search')).toBeNull();
     expect(screen.queryByRole('tabpanel')).toBeNull();
+  });
+
+  it.each([
+    [{}, undefined, 'All todos'],
+    [{ searching: true }, undefined, 'Search'],
+    [{ tab: 'notes' as const }, undefined, 'Back'],
+    [{}, 'home' as const, 'Home'],
+  ])('opens a todo over what is shown, which stays behind it (%o)', async (what, homeKey, back) => {
+    await i18n.changeLanguage('en');
+    const store = todoStore(aSnapshot());
+    const closeTodo = vi.fn();
+    const view = (openTodo: string | null) => (
+      <PanelContent
+        session={session({ ...what, openTodo, closeTodo })}
+        capture={idle}
+        api={{ ...api, ...store.api }}
+        home={homeKey && <p>own tab</p>}
+        homeKey={homeKey}
+      />
+    );
+    const { container, rerender } = render(view(null));
+    const behind = container.firstElementChild;
+    const shown = behind?.firstElementChild;
+    rerender(view('t1'));
+    expect(await screen.findByRole('textbox', { name: 'Title' })).toHaveValue('Water the plants');
+    expect(behind).toHaveClass('hidden');
+    expect(behind?.firstElementChild).toBe(shown);
+    await userEvent.click(screen.getByRole('button', { name: back }));
+    await waitFor(() => expect(closeTodo).toHaveBeenCalled());
+    rerender(view(null));
+    expect(behind).not.toHaveClass('hidden');
+    expect(screen.queryByRole('textbox', { name: 'Title' })).toBeNull();
   });
 });

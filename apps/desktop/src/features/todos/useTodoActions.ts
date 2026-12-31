@@ -7,11 +7,11 @@ import {
   type Postpone,
   type Todo,
   type TodoBulk,
+  type TodoSnapshot,
   type TodoStep,
   type UiError,
 } from '@/lib/ipc/data';
 import { placesInOrder, reordered } from './reorder';
-import type { TodoFields } from './TodoEditor';
 
 interface TodoActionsDeps {
   api: DataApi;
@@ -37,6 +37,7 @@ export type BulkChange =
 export interface TodoUndo {
   kind:
     | 'added'
+    | 'edited'
     | 'deleted'
     | 'deletedSeries'
     | 'skipped'
@@ -70,11 +71,8 @@ export interface TodoActions {
   postpone: (todo: Todo, preset: Postpone) => void;
   /** Moves the overdue todos of the active Space to today; resolves to how many moved. */
   carryOver: () => Promise<number>;
-  /**
-   * Saves the edited fields of a todo (for this occurrence and the next ones when `fields.scope`
-   * says so) and its new repeat rule, if any; resolves true when it was saved.
-   */
-  update: (todo: Todo, fields: TodoFields) => Promise<boolean>;
+  /** An open todo was left with other content than it had: offers to bring that back (D-198). */
+  offerEdit: (before: TodoSnapshot) => void;
   /** "Skip this one" for an occurrence of a repeat series, with an undo (D-072). */
   skip: (todo: Todo) => void;
   /** Puts a todo right after another one (`null` = first); only the Open view can be reordered. */
@@ -278,30 +276,15 @@ export function useTodoActions({
     }
   }, [api, activeSpaceId, setError]);
 
-  const update = useCallback(
-    async (todo: Todo, fields: TodoFields) => {
-      try {
-        const dueDate = fields.dueDate || null;
-        const patch = {
-          title: fields.title,
-          notes: fields.notes,
-          clearDue: dueDate === null,
-          dueDate,
-          dueTime: dueDate ? fields.dueTime || null : null,
-        };
-        await (fields.scope === 'series'
-          ? api.todosUpdateSeries(todo.id, patch)
-          : api.todosUpdate(todo.id, patch));
-        // After the fields: a new rule moves the todo to the rule's first date.
-        if (fields.repeat !== undefined) await api.todosSetRepeat(todo.id, fields.repeat);
-        setError(null);
-        return true;
-      } catch (failure) {
-        setError(toUiError(failure));
-        return false;
-      }
-    },
-    [api, setError],
+  const offerEdit = useCallback(
+    (before: TodoSnapshot) =>
+      undoOffer.offer({
+        kind: 'edited',
+        count: 1,
+        title: before.todo.title,
+        revert: () => api.todosRestoreEdit(before),
+      }),
+    [api, undoOffer],
   );
 
   const move = useCallback(
@@ -446,7 +429,7 @@ export function useTodoActions({
     setFlag,
     postpone,
     carryOver,
-    update,
+    offerEdit,
     move,
     arrange,
     remove,

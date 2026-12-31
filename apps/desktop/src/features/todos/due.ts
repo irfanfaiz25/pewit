@@ -113,6 +113,15 @@ export function formatDue(
   return { text, overdue };
 }
 
+/** The day a word like "Tomorrow" stands for, short: "Fri" when it is close, else "4 Jan". */
+export function dayHint(date: string, now: LocalNow, language: string): string {
+  const [year = 0, month = 1, day = 1] = date.split('-').map(Number);
+  const near = daysBetween(now.date, date) < 3;
+  return dateFormat(language, near ? 'weekday' : 'day').format(
+    new Date(Date.UTC(year, month - 1, day)),
+  );
+}
+
 /** A time of day (`HH:MM`) in the user's language: "9:00 AM" or "09.00". */
 export function formatTime(time: string, language: string): string {
   const [hour = 0, minute = 0] = time.split(':').map(Number);

@@ -289,10 +289,18 @@ export function NotchPanel() {
   // Music or prayer times were turned off while their tab was open.
   if ((own === 'music' && musicOff) || (own === 'prayer' && prayerOff)) setOwn('home');
 
+  // Another tab, whoever chose it, takes the place of an open todo.
+  const [lastOwn, setLastOwn] = useState(own);
+  if (own !== lastOwn) {
+    setLastOwn(own);
+    session.closeTodo();
+  }
+
   // The update card takes Home's place; choosing another tab (or search) leaves it.
   const [updateCard, setUpdateCard] = useState(false);
   if (updateCard && !home) setUpdateCard(false);
   const openUpdateCard = () => {
+    session.closeTodo();
     setHome(true);
     setUpdateCard(true);
   };
@@ -340,7 +348,7 @@ export function NotchPanel() {
   // with every item. The window never changes size: only the shape and the pointer zone follow.
   const headerHeight = layout ? layout.collapsed.height + 2 : 0;
   const fullBody = layout ? layout.expanded.height - layout.gap : 0;
-  const showsList = own === null || session.searching;
+  const showsList = own === null || session.searching || session.openTodo !== null;
   const [measureBody, contentBody] = usePanelHeight(headerHeight, fullBody);
   // A dialog can be higher than the content, so the panel has its full height while one is open (D-166).
   const { host: modalHost, ref: setModalNode, open: modalOpen } = useModalHost();
@@ -494,12 +502,26 @@ export function NotchPanel() {
     openTab('findings');
     session.showAnswered(where);
   };
+  /** The todo a reminder is about, if it is about one. */
+  const todoOfReminder = (id: string) => {
+    const target = session.reminders.reminders.find((one) => one.id === id)?.target;
+    return target?.kind === 'todo' ? target.id : null;
+  };
+  /** Opens a todo over what the panel shows. */
+  const showTodo = (id: string) => {
+    mirror.setOpen(false);
+    session.showTodo(id);
+  };
   // A click on the island opens what it is about: the panel for a reminder or a check-in (they
   // wait there), Settings for an update or an agent's change.
   const openIsland = () => {
     const shown = island.message;
     if (!shown) return;
     if (shown.kind === 'timer') setOwn('timer');
+    if (shown.kind === 'reminder' && shown.reminderId) {
+      const todo = todoOfReminder(shown.reminderId);
+      if (todo) showTodo(todo);
+    }
     if (shown.kind === 'track') setOwn('music');
     if (shown.kind === 'prayer' || shown.kind === 'prayer_ask') setOwn('prayer');
     // The meeting leads there, with Join.
@@ -566,6 +588,7 @@ export function NotchPanel() {
 
   /** Choosing a tab, Home included, leaves the update card, the search and a scan's result. */
   const openTab = (next: NotchTab) => {
+    session.closeTodo();
     setUpdateCard(false);
     setSearching(false);
     capture.dismiss();
@@ -1041,6 +1064,8 @@ export function NotchPanel() {
                         api={tauriDataApi}
                         focusable={expanded}
                         onOpenTab={openTab}
+                        onOpenTodo={showTodo}
+                        todoOfReminder={todoOfReminder}
                         onFindings={(spaceId, filter) => showAnswered({ spaceId, filter })}
                         onOpenAgents={() => void tauriSettingsWindowApi.open()}
                         onJoin={(id) => void calendar.join(id)}

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DataApi, SearchHit } from '@/lib/ipc/data';
 import type { FindingsApi } from '@/lib/ipc/findings';
 import { aFinding, aFindingsApi } from '@/test/findings';
-import { usePanelSession } from './usePanelSession';
+import { usePanelSession, type PanelSession } from './usePanelSession';
 
 const space = (id: string) => ({
   id,
@@ -85,12 +85,37 @@ describe('usePanelSession', () => {
     expect(result.current.incomingTasks).toBeNull();
   });
 
-  it('opening a todo result goes back to the todos tab', async () => {
+  it('opening a todo result opens it over the search, which stays', async () => {
     const { result } = renderHook(() => usePanelSession(fakeApi()));
     await waitFor(() => expect(result.current.workspace.loading).toBe(false));
-    act(() => result.current.setTab('notes'));
-    act(() => result.current.openHit(hit('todo', 'a')));
-    expect(result.current.tab).toBe('todos');
+    act(() => {
+      result.current.setTab('notes');
+      result.current.setSearching(true);
+    });
+    act(() => result.current.openHit(hit('todo', 'b')));
+    expect(result.current.openTodo).toBe('x');
+    expect(result.current.searching).toBe(true);
+    expect(result.current.tab).toBe('notes');
+    // It is of another Space, which is not a reason to go there.
+    expect(result.current.workspace.activeSpace?.id).toBe('a');
+    act(() => result.current.closeTodo());
+    expect(result.current.searching).toBe(true);
+  });
+
+  it.each<[string, (session: PanelSession) => void]>([
+    ['another tab', (session) => session.setTab('notes')],
+    ['the search', (session) => session.setSearching(true)],
+    ['another Space', (session) => session.workspace.selectSpace('b')],
+    ['Make tasks', (session) => session.makeTasks('a')],
+    ['findings', (session) => session.showAnswered({ spaceId: 'a' })],
+    ['a note found by the search', (session) => session.openHit(hit('note', 'a'))],
+  ])('%s takes the place of an open todo', async (_, happens) => {
+    const { result } = renderHook(() => usePanelSession(fakeApi()));
+    await waitFor(() => expect(result.current.workspace.activeSpace?.id).toBe('a'));
+    act(() => result.current.showTodo('t1'));
+    expect(result.current.openTodo).toBe('t1');
+    act(() => happens(result.current));
+    expect(result.current.openTodo).toBeNull();
   });
 
   it('opening a doc result goes to its Space, shows the Docs tab and opens the editor', async () => {

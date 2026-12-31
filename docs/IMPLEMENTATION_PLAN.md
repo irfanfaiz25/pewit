@@ -2157,19 +2157,21 @@ Left for a build by hand: the window itself, the keyboard going back to the card
 
 The author chose B from the preview (D-198): the todo takes the whole panel, like an open note.
 
-- [ ] A click on a todo, Enter on its row, and "Edit" open it: back, title, then date, reminder and repeat as small buttons, the steps, and the note. What is empty is one button and no field. "Close", not "Done", because Done could mean the todo.
-- [ ] **It saves by itself,** a moment after typing and at once when it is left: Esc, Close, another tab, the panel folding, quitting. "Saved" has Undo, which brings back the todo as it was when it was opened, with its reminder, repeat and steps. An empty title is not saved: the old one stays, and the field says why.
-- [ ] Undo is one command in Rust and one transaction (`todo_restore_edit`), not a row of calls from the page, so a stop in between leaves the todo old or new and never half.
-- [ ] **A repeating todo.** What is typed counts for this one. On leaving, when title, note or time changed, the question from before is asked: "This one" or "This and the next ones". Folding or quitting without an answer means this one.
-- [ ] **The date:** Today, Tomorrow, Next Monday, In a week, a date, a time, No date. The words come from the same function as the quick add, in the city of the Mac, over midnight and the turn of the year.
-- [ ] **Reminder:** at the time, 30 minutes or 1 hour before, the day before, or its own date and time. All that the form can do today stays: repeat on weekdays and chosen dates, an end, steps by drag, "Make it a task".
-- [ ] The note uses the editor of notes, with the same keys. It is stored as the text it is today, so search, check-in and shared lists do not change.
-- [ ] **From everywhere:** Home, search, a reminder, the island and the sticky panel open the same view and go back to where the person came from, with the list at the same place and the row focused.
-- [ ] A change from outside (an agent, another window) shows when the field is not being typed in; otherwise the person's text wins and the row says that something changed.
-- [ ] `TodoEditor.tsx` goes. What stays is split: `TodoView`, `DueButton`, `ReminderButton`, `RepeatButton`, `useTodoDraft` (the saving, tested alone).
-- [ ] WebKit tests at 260, 320 and 640 px, both languages, 0 to 20 steps. `DESIGN.md` has the new section and loses the old one.
+- [x] A click on a todo, Enter on its row, and "Edit" open it: back, title, then date, reminder and repeat as small buttons, the steps, and the note. What is empty is one button and no field. "Close", not "Done", because Done could mean the todo.
+- [x] **It saves by itself,** a moment after typing and at once when it is left: Esc, Close, another tab, the panel folding, quitting. "Saved" has Undo, which brings back the todo as it was when it was opened, with its reminder, repeat and steps. An empty title is not saved: the old one stays, and the field says why.
+- [x] Undo is one command in Rust and one transaction (`todos_restore_edit`), not a row of calls from the page, so a stop in between leaves the todo old or new and never half.
+- [x] **A repeating todo.** What is typed counts for this one. On leaving, when title, note or time changed, the question from before is asked: "This one" or "This and the next ones". Folding or quitting without an answer means this one.
+- [x] **The date:** Today, Tomorrow, Next Monday, In a week, a date, a time, No date. The words come from the same function as the quick add, in the city of the Mac, over midnight and the turn of the year.
+- [x] **Reminder:** at the time, 30 minutes or 1 hour before, the day before, or its own date and time. All that the form can do today stays: repeat on weekdays and chosen dates, an end, steps by drag, "Make it a task".
+- [x] The note uses the editor of notes, with the same keys. It is stored as the text it is today, so search, check-in and shared lists do not change.
+- [x] **From everywhere:** Home, search, a reminder, the island and the sticky panel open the same view and go back to where the person came from, with the list at the same place and the row focused.
+- [x] A change from outside (an agent, another window) shows when the field is not being typed in; otherwise the person's text wins and the row says that something changed.
+- [x] `TodoEditor.tsx` goes. What stays is split: `TodoView`, `DueButton`, `ReminderButton`, `RepeatButton`, `useTodoDraft` (the saving, tested alone).
+- [x] WebKit tests at 260, 320 and 640 px, both languages, 0 to 20 steps. `DESIGN.md` has the new section and loses the old one.
 
 Exit: every row of today's form can be done in the new view (a table in the test), with the keyboard alone too; pulling the plug between any two keys loses at most the last second.
+
+Left for a build by hand: the panel folding and quitting while typing, the focus going back to the row, and VoiceOver (`TESTING.md`).
 
 #### 22E: Private notes and secret text
 

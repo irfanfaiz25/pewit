@@ -30,6 +30,9 @@ interface HomeViewProps {
   runsUntil?: number | null;
   api: Pick<DataApi, 'todosSetDone' | 'todosPostpone' | 'remindersDone'>;
   onOpenTab: (tab: NotchTab) => void;
+  onOpenTodo: (id: string) => void;
+  /** The todo a reminder is about, if it is about one. */
+  todoOfReminder?: (reminderId: string) => string | null;
   /** Shows what is ready to check in a Space. */
   onFindings: (spaceId: string | null, filter: Filter) => void;
   /** Opens Settings → AI access (a request's "Review"). */
@@ -57,6 +60,8 @@ interface HomeViewProps {
   elapsedMs?: (row: NowRow) => number | null;
 }
 
+const noTodo = () => null;
+
 /** What the headline says: one thing, one line about it, and what can be done. */
 interface Headline {
   title: string;
@@ -64,6 +69,8 @@ interface Headline {
   /** A second line: the prayers in a meeting. */
   also?: string;
   agent?: string | null;
+  /** The todo it is about: the title opens it. */
+  todo?: string | null;
   actions: ReactNode;
 }
 
@@ -79,6 +86,8 @@ export function HomeView({
   runsUntil,
   api,
   onOpenTab,
+  onOpenTodo,
+  todoOfReminder = noTodo,
   onFindings,
   onOpenAgents,
   onJoin,
@@ -143,6 +152,12 @@ export function HomeView({
   const showFindings = (row: NowRow) =>
     onFindings(row.spaceId, row.kind === 'findings_ready' ? 'fixed' : 'open');
   const prayed = (row: NowRow) => act(row.id, onPrayed(row.id as Prayer));
+  const todoOf = (row: NowRow): string | null =>
+    row.kind === 'overdue' || row.kind === 'due_today'
+      ? row.id
+      : row.kind === 'reminder'
+        ? todoOfReminder(row.id)
+        : null;
   const titleOf = (row: NowRow): string =>
     row.kind === 'prayer_ask'
       ? t('prayer.ask.title', { name: t(`prayer.names.${row.id}`) })
@@ -215,7 +230,11 @@ export function HomeView({
       ?.map(({ prayer, time }) => `${t(`prayer.names.${prayer}`)} ${time}`)
       .join(', ');
     const actions = {
-      todo: () => open('todos', t('home.day.open')),
+      todo: () => (
+        <PillButton tabIndex={tab} onClick={() => onOpenTodo(moment.id)}>
+          {t('home.day.open')}
+        </PillButton>
+      ),
       usage: () => open('code', t('home.day.view')),
       prayer: () => open('prayer', t('home.day.view')),
       checkin: () => open('checkin', t('home.day.fill')),
@@ -256,6 +275,12 @@ export function HomeView({
       title,
       detail: when.join(', '),
       also: prayers && t('home.day.over', { prayers }),
+      todo:
+        moment.kind === 'todo'
+          ? moment.id
+          : moment.kind === 'reminder'
+            ? todoOfReminder(moment.id)
+            : null,
       actions,
     };
   };
@@ -334,6 +359,7 @@ export function HomeView({
       title: titleOf(row) || t('home.day.untitledReminder'),
       detail: row.kind === 'overdue' ? `${t('home.now.overdue')}, ${detail}` : detail,
       agent,
+      todo: todoOf(row),
       actions,
     };
   };
@@ -382,7 +408,19 @@ export function HomeView({
       <div className="home-lead my-4 flex min-h-[50px] shrink-0 items-center gap-2">
         <div className="mr-2 min-w-0 flex-1">
           <p className="truncate text-[21px] leading-[27px] font-semibold" title={headline.title}>
-            {headline.title}
+            {headline.todo ? (
+              <button
+                type="button"
+                tabIndex={tab}
+                data-open-todo={headline.todo}
+                onClick={() => onOpenTodo(headline.todo ?? '')}
+                className="ring-inset block w-full cursor-default truncate rounded-sm text-left"
+              >
+                {headline.title}
+              </button>
+            ) : (
+              headline.title
+            )}
           </p>
           {headline.detail && (
             <p className="text-ink-2 flex items-center gap-1.5 text-[13px]">
@@ -421,6 +459,8 @@ export function HomeView({
                 onReview={onOpenAgents}
                 onFindings={showFindings}
                 onPrayed={prayed}
+                todoOf={todoOf}
+                onOpenTodo={onOpenTodo}
               />
             ) : (
               <p className="text-ink-2 py-2 text-[13px]">{t('home.now.nothingElse')}</p>

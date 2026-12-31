@@ -10,6 +10,8 @@ import { aPrayerState, ASHAR, OFF } from '@/test/prayer';
 import type { PrayerState } from '@/lib/ipc/prayer';
 import { dateThere } from '@/features/prayer/times';
 import type { MusicState } from '@/lib/ipc/music';
+import { reminder } from '@/features/reminders/testing';
+import { aSnapshot } from '@/features/todos/open/testing';
 import { NotchPanel } from './NotchPanel';
 
 /** Events the page listens to, so a test can send one. */
@@ -33,6 +35,7 @@ let glass = false;
 /** Whether there is any finding (the Findings tab shows from the first one on). */
 let findings = false;
 let waiting: object[] = [];
+let reminders: object[] = [];
 
 const layout = {
   hasNotch: true,
@@ -62,6 +65,10 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
     case 'findings_list':
     case 'projects_list':
       return Promise.resolve([]);
+    case 'reminders_list':
+      return Promise.resolve(reminders);
+    case 'todos_snapshot':
+      return Promise.resolve(aSnapshot());
     case 'timer_get':
       return Promise.resolve(timer);
     case 'notch_layout':
@@ -98,7 +105,6 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
     case 'series_badges':
     case 'notes_list':
     case 'docs_list':
-    case 'reminders_list':
     case 'checkin_templates_list':
       return Promise.resolve([]);
     default:
@@ -138,6 +144,7 @@ describe('NotchPanel (the open panel)', () => {
     invoke.mockClear();
     overdue = 0;
     waiting = [];
+    reminders = [];
     urgent = 0;
     mascot = 'off';
     timer = null;
@@ -230,6 +237,46 @@ describe('NotchPanel (the open panel)', () => {
       'aria-selected',
       'true',
     );
+  });
+
+  it('opens the todo from the message of its reminder', async () => {
+    reminders = [reminder({ target: { kind: 'todo', id: 't1' }, state: 'notified' })];
+    render(<NotchPanel />);
+    await act(async () => {});
+    await act(async () =>
+      handlers.get('island://show')?.({
+        payload: {
+          ...{ id: 8, kind: 'reminder', title: 'Water the plants', detail: '', stayMs: 6000 },
+          ...{ reminderId: 'r1', agent: null },
+        },
+      }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /^Open the reminder/ }));
+    expect(await screen.findByRole('textbox', { name: 'Title' })).toHaveValue('Water the plants');
+  });
+
+  it('opens a todo over Home and goes back to it; another tab takes its place', async () => {
+    waiting = [{ kind: 'overdue', id: 't1', title: 'Water the plants', date: '2026-12-18' }];
+    const user = userEvent.setup();
+    await openPanel();
+    const row = () => screen.findByRole('button', { name: 'Water the plants' });
+    await user.click(await row());
+    expect(await screen.findByRole('textbox', { name: 'Title' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Title' })).toBeNull());
+    // Esc closed the todo, not the panel, and the row has the focus again.
+    expect(screen.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
+    expect(await row()).toHaveFocus();
+    await user.click(await row());
+    await screen.findByRole('textbox', { name: 'Title' });
+    await user.click(screen.getByRole('tab', { name: /^Todos/ }));
+    expect(screen.queryByRole('textbox', { name: 'Title' })).toBeNull();
+    // Home is the tab it was opened from; choosing that one closes it too.
+    await user.click(screen.getByRole('tab', { name: 'Home' }));
+    await user.click(await row());
+    await screen.findByRole('textbox', { name: 'Title' });
+    await user.click(screen.getByRole('tab', { name: 'Home' }));
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Title' })).toBeNull());
   });
 
   it('takes the pointer in the whole window while a menu is open, which may hang under it (KI-063)', async () => {

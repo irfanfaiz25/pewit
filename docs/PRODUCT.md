@@ -130,51 +130,51 @@ part of life they belong to. Light enough to never think about, private enough t
 Also shown to the user in Settings > Shortcuts (`features/settings/keyList.ts` is the one list; this
 table copies it). The four global shortcuts are set in the same tab.
 
-| Keys                      | Where               | Does                                           |
-| ------------------------- | ------------------- | ---------------------------------------------- |
-| Control+Option+Space      | Anywhere (settable) | Open or close the panel                        |
-| Control+Option+C          | Anywhere (settable) | Read text or a QR code from the screen         |
-| Control+Option+N          | Anywhere (settable) | Open a new note in its own window (can be off) |
-| Control+Option+B          | Anywhere (settable) | Take a finding (can be off)                    |
-| Esc                       | Panel               | Close search or a menu first, then the panel   |
-| Cmd+1 to Cmd+9            | Panel               | Switch to the Space in that place              |
-| Left, Right, Home, End    | Section tabs        | Switch between Todos, Notes and Docs           |
-| Tab, Shift+Tab            | Everywhere          | Move through controls in reading order         |
-| Enter                     | Quick add, a title  | Add the todo, or save the title                |
-| Cmd+Enter                 | Todo or note editor | Save the edit                                  |
-| Esc                       | Todo editor         | Give up the edit                               |
-| Esc                       | Note editor         | Save the note and close it                     |
-| Option+Up, Option+Down    | A todo              | Move the todo up or down (All Tasks only)      |
-| Cmd+Shift+H               | Todos               | Show or hide completed todos in this view      |
-| Enter, Esc                | A pasted list       | Add the tasks, or paste it as one line         |
-| Enter, Option+Up/Down     | A step              | Next step, or move the step                    |
-| Backspace                 | An empty step       | Delete the step                                |
-| Cmd+click                 | Todo or note text   | Open a link                                    |
-| Cmd+Enter                 | Doc editor          | Tick or untick the task on the line            |
-| Cmd+click                 | Doc editor          | Open a link                                    |
-| Cmd+Shift+P               | Note row or editor  | Pop the note out into its own window           |
-| Cmd+N                     | A popped-out note   | A new note beside it                           |
-| Cmd+F, Cmd+G, Shift+Cmd+G | Doc window          | Find in the doc, next and previous match       |
-| Cmd+B / Cmd+I / Cmd+K     | Note or doc editor  | Bold, italic, link (also on the toolbar)       |
-| Cmd+Shift+7 / 8 / 9       | Note or doc editor  | Numbered, bulleted or task list                |
-| Tab, Shift+Tab            | Note or doc editor  | Move a list item or code in and out            |
-| Option+Shift+Up/Down      | Note or doc editor  | Move the block up or down                      |
-| Shift+Cmd+V               | Note or doc editor  | Paste as plain text                            |
-| Esc, then Tab             | Doc editor          | Leave the text                                 |
-| Enter, Esc                | Doc title           | Save the title, or give it up                  |
-| Enter, Cmd+Enter          | A finding's card    | Save                                           |
-| Esc                       | A finding's card    | Close; what was written stays as a draft       |
-| Cmd+Z, Shift+Cmd+Z        | A finding's card    | Undo or redo a mark                            |
-| Cmd+U                     | A finding's card    | Urgent, or not any more                        |
-| Arrows, Shift+arrows      | A mark              | Move it, or resize it                          |
-| Enter, double click       | A text on a picture | Change it; Enter keeps it, Esc gives it up     |
-| Backspace                 | A mark              | Remove it                                      |
-| Left, Right               | A small picture     | Show the one before or after                   |
-| Option+Left, Option+Right | A small picture     | Move it                                        |
-| Backspace                 | A small picture     | Remove it; Undo brings it back                 |
-| Up, Down, Home, End, Esc  | Menus               | Move through the items, close the menu         |
-| Cmd+F                     | Settings            | Search the settings                            |
-| Up, Down, Home, End       | Settings sections   | Switch between the sections                    |
+| Keys                      | Where                | Does                                           |
+| ------------------------- | -------------------- | ---------------------------------------------- |
+| Control+Option+Space      | Anywhere (settable)  | Open or close the panel                        |
+| Control+Option+C          | Anywhere (settable)  | Read text or a QR code from the screen         |
+| Control+Option+N          | Anywhere (settable)  | Open a new note in its own window (can be off) |
+| Control+Option+B          | Anywhere (settable)  | Take a finding (can be off)                    |
+| Esc                       | Panel                | Close search or a menu first, then the panel   |
+| Cmd+1 to Cmd+9            | Panel                | Switch to the Space in that place              |
+| Left, Right, Home, End    | Section tabs         | Switch between Todos, Notes and Docs           |
+| Tab, Shift+Tab            | Everywhere           | Move through controls in reading order         |
+| Enter                     | Quick add, a title   | Add the todo, or save the title and close      |
+| Cmd+Enter                 | An open todo, a note | Save it and close it                           |
+| Esc                       | An open todo         | Save it and go back to where it was opened     |
+| Esc                       | Note editor          | Save the note and close it                     |
+| Option+Up, Option+Down    | A todo               | Move the todo up or down (All Tasks only)      |
+| Cmd+Shift+H               | Todos                | Show or hide completed todos in this view      |
+| Enter, Esc                | A pasted list        | Add the tasks, or paste it as one line         |
+| Enter, Option+Up/Down     | A step               | Next step, or move the step                    |
+| Backspace                 | An empty step        | Delete the step                                |
+| Cmd+click                 | Todo or note text    | Open a link                                    |
+| Cmd+Enter                 | Doc editor           | Tick or untick the task on the line            |
+| Cmd+click                 | Doc editor           | Open a link                                    |
+| Cmd+Shift+P               | Note row or editor   | Pop the note out into its own window           |
+| Cmd+N                     | A popped-out note    | A new note beside it                           |
+| Cmd+F, Cmd+G, Shift+Cmd+G | Doc window           | Find in the doc, next and previous match       |
+| Cmd+B / Cmd+I / Cmd+K     | Note or doc editor   | Bold, italic, link (also on the toolbar)       |
+| Cmd+Shift+7 / 8 / 9       | Note or doc editor   | Numbered, bulleted or task list                |
+| Tab, Shift+Tab            | Note or doc editor   | Move a list item or code in and out            |
+| Option+Shift+Up/Down      | Note or doc editor   | Move the block up or down                      |
+| Shift+Cmd+V               | Note or doc editor   | Paste as plain text                            |
+| Esc, then Tab             | Doc editor           | Leave the text                                 |
+| Enter, Esc                | Doc title            | Save the title, or give it up                  |
+| Enter, Cmd+Enter          | A finding's card     | Save                                           |
+| Esc                       | A finding's card     | Close; what was written stays as a draft       |
+| Cmd+Z, Shift+Cmd+Z        | A finding's card     | Undo or redo a mark                            |
+| Cmd+U                     | A finding's card     | Urgent, or not any more                        |
+| Arrows, Shift+arrows      | A mark               | Move it, or resize it                          |
+| Enter, double click       | A text on a picture  | Change it; Enter keeps it, Esc gives it up     |
+| Backspace                 | A mark               | Remove it                                      |
+| Left, Right               | A small picture      | Show the one before or after                   |
+| Option+Left, Option+Right | A small picture      | Move it                                        |
+| Backspace                 | A small picture      | Remove it; Undo brings it back                 |
+| Up, Down, Home, End, Esc  | Menus                | Move through the items, close the menu         |
+| Cmd+F                     | Settings             | Search the settings                            |
+| Up, Down, Home, End       | Settings sections    | Switch between the sections                    |
 
 Every pointer action has a keyboard path. Icon-only buttons have an accessible name and a tooltip;
 lists are named; a todo move is announced ("Moved X to 2 of 5").

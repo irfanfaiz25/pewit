@@ -61,7 +61,7 @@ fn views(zone: &dyn Zone, rows: &[Stored]) -> Vec<Reminder> {
     reminders
 }
 
-fn shown(zone: &dyn Zone, stored: &Stored) -> Result<Reminder, AppError> {
+pub(super) fn shown(zone: &dyn Zone, stored: &Stored) -> Result<Reminder, AppError> {
     view(zone, stored).ok_or_else(|| AppError::invalid(Field::Due, Reason::Invalid))
 }
 

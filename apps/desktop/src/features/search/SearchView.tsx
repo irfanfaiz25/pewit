@@ -12,7 +12,7 @@ interface SearchViewProps {
   onClose: () => void;
 }
 
-/** Search over todos and notes in every Space. Choosing a result opens its Space and tab. */
+/** Search over todos and notes in every Space. Choosing a result opens its Space and tab, or the todo itself. */
 export function SearchView({ api, spaces, onOpen, onClose }: SearchViewProps) {
   const { t } = useTranslation();
   const search = useSearch(api);
@@ -66,6 +66,7 @@ export function SearchView({ api, spaces, onOpen, onClose }: SearchViewProps) {
             <button
               type="button"
               onClick={() => onOpen(hit)}
+              data-open-todo={hit.kind === 'todo' ? hit.id : undefined}
               className="ring-inset bg-card border-line hover:bg-sunken flex w-full flex-col gap-0.5 rounded-lg border px-3 py-2 text-left"
             >
               <span className="flex items-center gap-2">

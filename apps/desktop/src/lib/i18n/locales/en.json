@@ -129,15 +129,10 @@
     "edit": {
       "title": "Title",
       "notes": "Notes",
-      "notesPlaceholder": "Notes (optional)",
       "date": "Due date",
       "time": "Due time",
-      "clearDue": "Clear due date",
-      "hint": "Enter saves, Esc cancels",
-      "cancel": "Cancel",
-      "save": "Save",
       "open": "Edit {{title}}",
-      "openTip": "Edit"
+      "openTip": "Open"
     },
     "moved": "Moved {{title}} to {{position}} of {{total}}",
     "addPlaceholderShort": "Add a todo",
@@ -231,7 +226,8 @@
       "addedMany_one": "{{count}} todo added",
       "addedMany_other": "{{count}} todos added",
       "deletedSeries": "Deleted “{{title}}” and its repeats",
-      "skipped": "Skipped “{{title}}”"
+      "skipped": "Skipped “{{title}}”",
+      "edited": "Saved “{{title}}”"
     },
     "hiddenDone_one": "{{count}} completed · Show",
     "hiddenDone_other": "{{count}} completed · Show",
@@ -287,13 +283,63 @@
         "one": "This one",
         "series": "This and the next ones"
       },
-      "preview": "repeats every {{days}}"
+      "preview": "repeats every {{days}}",
+      "unfinished": "Choose what is missing. Until then nothing changes."
     },
     "more_one": "Show {{count}} more todo",
     "more_other": "Show {{count}} more todos",
     "added": "Added: {{title}}",
     "anytime": "Anytime",
-    "completedAt": "Completed {{when}}"
+    "completedAt": "Completed {{when}}",
+    "open": {
+      "label": "Todo: {{title}}",
+      "from": {
+        "todos": "All todos",
+        "home": "Home",
+        "search": "Search",
+        "back": "Back"
+      },
+      "autosave": "Saves by itself",
+      "saved": "Saved",
+      "close": "Close",
+      "titleEmpty": "A todo needs a title. The old one stays until you write another.",
+      "outside": "This todo was also changed somewhere else. What you typed stays.",
+      "gone": "This todo was deleted.",
+      "date": {
+        "title": "Date",
+        "add": "Add a date",
+        "set": "Due {{when}}",
+        "late": "Due {{when}}, overdue",
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "nextMonday": "Next Monday",
+        "inAWeek": "In a week",
+        "time": "Time",
+        "none": "No date"
+      },
+      "reminder": {
+        "title": "Reminder",
+        "add": "Add a reminder",
+        "set": "Reminder: {{when}}",
+        "atTime": "At the time",
+        "halfHour": "30 min before",
+        "hour": "1 hour before",
+        "dayBefore": "The day before",
+        "onTheDay": "On the day",
+        "own": "Another time",
+        "none": "No reminder",
+        "unfinished": "Choose at least one day."
+      },
+      "repeat": {
+        "title": "Repeat",
+        "add": "Repeat this todo",
+        "set": "Repeats: {{how}}"
+      },
+      "note": {
+        "add": "Add a note",
+        "placeholder": "Write a note"
+      }
+    }
   },
   "spaces": {
     "title": "Spaces",
@@ -1496,7 +1542,7 @@
   "steps": {
     "label": "Steps",
     "title": "Steps",
-    "titleCount": "Steps · {{done}}/{{total}}",
+    "titleCount": "Steps, {{done}} of {{total}}",
     "list": "Steps of “{{title}}”",
     "field": "Step {{n}}",
     "add": "Add a step",

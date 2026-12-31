@@ -104,8 +104,9 @@ const DATA = [
     'skip',
     'unskip',
     'update_series',
+    'snapshot',
+    'restore_edit',
   ].map((c) => `todos_${c}`),
-  'series_get',
   'series_badges',
   ...[
     'list',

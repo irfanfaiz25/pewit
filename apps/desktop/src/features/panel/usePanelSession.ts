@@ -34,7 +34,14 @@ export interface PanelSession {
   setTab: (tab: PanelTab) => void;
   searching: boolean;
   setSearching: (searching: boolean) => void;
-  /** Opens a search result: its Space and its tab, and leaves the search. A doc opens in the editor. */
+  /** The todo that is open in place of what the panel shows (D-198). */
+  openTodo: string | null;
+  showTodo: (id: string) => void;
+  closeTodo: () => void;
+  /**
+   * Opens a search result: its Space and its tab, and leaves the search. A doc opens in the editor. A todo opens over the
+   * search, which is there again afterwards.
+   */
   openHit: (hit: SearchHit) => void;
   /** Shows findings that wait for the person: those of a Space, or the list a finding is in. */
   showAnswered: (where: Answered) => void;
@@ -72,24 +79,46 @@ export function usePanelSession(
   const notes = useNotes(api, workspace.activeSpace?.id ?? null);
   const docs = useDocs(api, workspace.activeSpace?.id ?? null);
   const checkins = useCheckins(api, useTranslation().i18n.language);
-  const [tab, setTab] = useState<PanelTab>('todos');
+  const [tab, putTab] = useState<PanelTab>('todos');
+  const [openTodo, showTodo] = useState<string | null>(null);
+  const closeTodo = useCallback(() => showTodo(null), []);
+  // Whatever else the panel is asked to show takes the place of an open todo, which saves itself when it goes.
+  const setTab = useCallback((next: PanelTab) => {
+    showTodo(null);
+    putTab(next);
+  }, []);
   const findings = useFindings(findingsApi, workspace.activeSpace?.id ?? null, tab === 'findings');
-  const [searching, setSearching] = useState(false);
+  const [searching, putSearching] = useState(false);
+  const setSearching = useCallback((on: boolean) => {
+    showTodo(null);
+    putSearching(on);
+  }, []);
   const [called, setCalled] = useState(0);
   const [incomingTasks, setIncomingTasks] = useState<string | null>(null);
   useSpaceHotkeys(workspace.spaces, workspace.selectSpace);
+
+  // Another Space: the todo belongs to the one before.
+  const [lastSpace, setLastSpace] = useState(shownSpace);
+  if (shownSpace !== lastSpace) {
+    setLastSpace(shownSpace);
+    if (lastSpace !== undefined && openTodo !== null) showTodo(null);
+  }
 
   const { selectSpace } = workspace;
   const { open: openDoc } = docs;
   const openHit = useCallback(
     (hit: SearchHit) => {
+      if (hit.kind === 'todo') {
+        showTodo(hit.id);
+        return;
+      }
       selectSpace(hit.spaceId);
       setTab(TAB_OF_KIND[hit.kind]);
       setSearching(false);
       // The editor is a window of its own; the Docs tab behind it shows a failure to open it.
       if (hit.kind === 'doc') openDoc({ id: hit.id });
     },
-    [selectSpace, openDoc],
+    [selectSpace, setTab, setSearching, openDoc],
   );
 
   const { setFilter, setSpot } = findings;
@@ -111,7 +140,7 @@ export function usePanelSession(
         () => undefined,
       );
     },
-    [findingsApi, selectSpace, setFilter, setSpot],
+    [findingsApi, selectSpace, setTab, setSearching, setFilter, setSpot],
   );
   const { choose } = findings.testing;
   useEffect(() => {
@@ -142,14 +171,17 @@ export function usePanelSession(
       gone = true;
       offs.forEach((stop) => stop());
     };
-  }, [findingsApi, showAnswered, choose]);
+  }, [findingsApi, showAnswered, setTab, setSearching, choose]);
 
-  const makeTasks = useCallback((text: string) => {
-    if (!text.trim()) return;
-    setSearching(false);
-    setTab('todos');
-    setIncomingTasks(text);
-  }, []);
+  const makeTasks = useCallback(
+    (text: string) => {
+      if (!text.trim()) return;
+      setSearching(false);
+      setTab('todos');
+      setIncomingTasks(text);
+    },
+    [setTab, setSearching],
+  );
   const takeIncomingTasks = useCallback(() => setIncomingTasks(null), []);
 
   return {
@@ -164,6 +196,9 @@ export function usePanelSession(
     setTab,
     searching,
     setSearching,
+    openTodo,
+    showTodo,
+    closeTodo,
     openHit,
     showAnswered,
     called,

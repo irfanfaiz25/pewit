@@ -1,6 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { UNDO_MS } from '@/features/data/undo';
 import type { RemindersState } from '@/features/reminders/useReminders';
 import { ShareMenu } from '@/features/share/ShareMenu';
 import type { SharesControl } from '@/features/share/useShares';
@@ -23,7 +22,8 @@ import { SelectionBar } from './SelectionBar';
 import { SortMenu } from './SortMenu';
 import { TodoRow, type RowReorder, type RowSelection } from './TodoRow';
 import { TodoViews } from './TodoViews';
-import type { BulkChange, TodoUndo } from './useTodoActions';
+import { UndoLine } from './UndoLine';
+import type { BulkChange } from './useTodoActions';
 import { canHideDone } from './todoListing';
 import type { Workspace } from './useWorkspace';
 
@@ -32,6 +32,8 @@ interface TodoSectionProps {
   reminders: RemindersState;
   api: DataApi;
   now: LocalNow;
+  /** Opens a todo in place of the list. */
+  onOpenTodo: (id: string) => void;
   /**
    * Lets a panel animate each part in (`index` is its place in the stagger). The default shows the
    * part as it is.
@@ -64,6 +66,7 @@ export function TodoSection({
   reminders,
   api,
   now,
+  onOpenTodo,
   reveal = plain,
   incoming,
   onIncomingTaken,
@@ -71,7 +74,7 @@ export function TodoSection({
   bird = false,
 }: TodoSectionProps) {
   const { t } = useTranslation();
-  const { todos, counts, lastUndo } = workspace;
+  const { todos, counts } = workspace;
   const list = useRef<HTMLUListElement>(null);
   // A long list mounts its rows a page at a time (10J, docs/PERFORMANCE.md).
   const paged = usePagedList(
@@ -84,14 +87,6 @@ export function TodoSection({
   const [landedId, setLandedId] = useState<string | null>(null);
   // Said to screen readers after a move, since the row itself keeps its label.
   const [moved, setMoved] = useState('');
-  // Every step of this todo was just ticked: offer to complete it too (a toast, no dialog).
-  const [completeOffer, setCompleteOffer] = useState<Todo | null>(null);
-  useEffect(() => {
-    if (!completeOffer) return;
-    const timer = setTimeout(() => setCompleteOffer(null), UNDO_MS);
-    return () => clearTimeout(timer);
-  }, [completeOffer]);
-
   // Only the whole Open list has the person's own order. In another sort a move makes what is shown that order (D-150).
   const canReorder = workspace.view === 'open' && !workspace.starredOnly;
 
@@ -124,8 +119,8 @@ export function TodoSection({
     },
   });
 
-  // ⌘A selects every todo on screen, from any row. In a field (a todo being edited, its notes and
-  // steps, the quick add line) it selects the text there, as everywhere on the Mac (U-027). A listener, because the list itself is not interactive; the keys come from its rows.
+  // ⌘A selects every todo on screen, from any row. In a field (the quick add line)
+  // it selects the text there, as everywhere on the Mac (U-027). A listener, because the list itself is not interactive; the keys come from its rows.
   const allIds = todos.map((todo) => todo.id).join(' ');
   useEffect(() => {
     const element = list.current;
@@ -162,13 +157,6 @@ export function TodoSection({
     const next = todos[index + 1] ?? todos[index - 1];
     workspace.remove(todo);
     if (next) focusTitle(list.current, next.id);
-  };
-
-  const undoText = (undo: TodoUndo) => {
-    const space = workspace.spaces.find((item) => item.id === undo.spaceId)?.name ?? '';
-    return undo.count === 1
-      ? t(`todos.undoable.${undo.kind}`, { title: undo.title, space })
-      : t(`todos.undoable.${undo.kind}Many`, { count: undo.count, space });
   };
 
   const moveTo = useCallback(
@@ -307,17 +295,11 @@ export function TodoSection({
                   spaces={workspace.spaces}
                   onMoveTo={(spaceId) => void workspace.bulk([todo], { kind: 'move', spaceId })}
                   selection={selectionFor(todo, index)}
-                  onSave={async (fields, draft) =>
-                    (await workspace.update(todo, fields)) &&
-                    (await reminders.saveFor({ kind: 'todo', id: todo.id }, draft))
-                  }
+                  onOpen={() => onOpenTodo(todo.id)}
                   reorder={reorderFor(todo, index)}
                   steps={workspace.stepCounts.get(todo.id)}
                   repeat={workspace.repeatBadges.get(todo.id)}
                   onSkip={() => workspace.skip(todo)}
-                  api={api}
-                  onAllStepsDone={() => setCompleteOffer(todo)}
-                  onStepsToTasks={workspace.stepsToTasks}
                 />,
               )}
             </Fragment>
@@ -350,27 +332,7 @@ export function TodoSection({
         {moved}
       </div>
 
-      {completeOffer && (
-        <ActionLine
-          actions={[
-            {
-              label: t('steps.completeTask'),
-              onSelect: () => {
-                workspace.setDone(completeOffer, true);
-                setCompleteOffer(null);
-              },
-            },
-          ]}
-        >
-          {t('steps.allDone', { title: completeOffer.title })}
-        </ActionLine>
-      )}
-
-      {lastUndo && (
-        <ActionLine actions={[{ label: t('todos.undo'), onSelect: workspace.undo }]}>
-          {undoText(lastUndo)}
-        </ActionLine>
-      )}
+      <UndoLine workspace={workspace} />
 
       <div className="mt-auto shrink-0 pt-3">
         {selected.length > 0 ? (

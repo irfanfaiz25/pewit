@@ -354,12 +354,20 @@ field, a press that moves drags the window), a mono `ink-3` save state, the pin 
 editor's compact look with 16 pt side padding; the toolbar at the foot. In the panel a popped note's
 row shows a small `ink-3` pop-out mark.
 
-**Steps (D-068):** in the todo editor under the notes: a mono `ink-2` heading "Steps · 2/3", one
-row a step (a `⠿` drag handle in `ink-3`, Checkbox, an inline field struck through when ticked, and
-on hover "make it a task" → and delete ✕), then a quiet "Add a step" field indented to the titles.
-"Make all steps tasks" is a small text button at the heading's end. On the row, "2/3" is a mono
-11 px label after the due pill (`clay-text` when all are ticked). "Complete it too?" uses the undo
-toast's look.
+**An open todo (D-198, D-207):** takes the panel's whole body, in the notch, on Home and in the sticky panel. From the top:
+
+- One row of 32 pt that never scrolls: back with the name of the place it came from (13px `ink-2`), "Saves by itself" (from 320 pt of width) or "Saved" with Undo (`clay-text`), and Close, a filled pill as in a note.
+- The checkbox and the title: 20px semibold on as many lines as it needs. Its ring is that of a box (`.field`).
+- Three small buttons of 30 pt, `sm` icon and 13px: date, reminder, repeat. Empty: `ink-2` with its name. Set: `ink` with what it is ("30 min before", "Every week"). The date is `clay-text` on a soft clay ground, as on the row. They wrap; from 400 pt on they line up with the title.
+- Steps, then the note in the editor of notes on `bg.card` with a 12 pt radius. An empty note is one quiet line, "Add a note", under "Add a step".
+
+What is empty is a button or a line, never an empty field. Messages stand under the scrolling part: changed elsewhere, not saved and why, "Complete it too?", and the question about a repeat with "This and the next ones" focused.
+
+**Popover:** 250 pt on `bg.raised` with a 12 pt radius, for choices and fields that a menu cannot hold. Choices are rows of 32 pt, the chosen one on `ink` at 10% in semibold, what they stand for at the end in 12px `ink-2` ("Tomorrow", "Fri"). A date or a time is a row of 36 pt with its name before the field. Arrows go through the choices, Tab goes around, Esc gives the focus back to the button.
+
+**Steps (D-068):** in an open todo: "Steps, 2 of 3" in 12px `ink-2`, one row a step (a `⠿` drag handle in `ink-3` in the margin, Checkbox, an inline field struck through when ticked, and
+on hover "make it a task" → and delete ✕), then a quiet "Add a step" line. "Make all steps tasks" is a small text button at the heading's end. On the row of the list, "2/3" is a mono
+11 px label after the due pill (`clay-text` when all are ticked).
 
 **Island (D-073):** the notch grows into a black pill (always black, like the notch, in both themes):
 at least as wide as the peek strip, with one 52 pt row under the notch and a 20 px bottom radius. The row
@@ -389,13 +397,11 @@ On the notch it is always Ink (black); the floating pill (no notch) and the stic
   rows, the limits' dial (130 pt), the music and the timer side by side, and the line to add a todo.
 - **Empty and quiet:** "Nothing needs you" in `ink-2` with one small action ("Add a todo"); no illustration.
 
-**Repeat (D-072):** a "Repeat" row in the todo editor above the reminder: a select (Does not repeat,
-Every week, Every month, On chosen dates), then the weekday buttons (the reminder's), a days field, or
+**Repeat (D-072, D-207):** in the popover of its button on an open todo: four choices (Does not repeat, Every week, Every month, On chosen dates), and under them the weekday buttons (the reminder's), a days field, or
 a month calendar: 24 px round days, chosen ones `clay` with white text, today `clay-text`, past days at
 30 % and not reachable, chevron buttons around the month name, a mono "N dates chosen". An "Ends" select
-follows (never, on a date, after N times). On the row, a repeat mark with "2/3" in mono 11 px `ink-3`
-after the steps chip (the mark alone when the repeat has no end). The scope question replaces the editor's
-buttons: the question in `ink-2`, then "This one" and "This and the next ones" (primary, focused).
+follows (never, on a date, after N times). What misses something is not stored and says so in 12px `ink-2`. On the row of the list, a repeat mark with "2/3" in mono 11 px `ink-3`
+after the steps chip (the mark alone when the repeat has no end).
 
 **Paste preview (D-067):** replaces the quick add line while open: a `raised` card with "N lines
 pasted", a SegmentedControl "N tasks" / "1 task with N steps", one row a line (Checkbox, an inline

@@ -21,6 +21,9 @@ interface HomeRowsProps {
   onReview: () => void;
   onFindings: (row: NowRow) => void;
   onPrayed: (row: NowRow) => void;
+  /** The todo a row is about, if it is about one. */
+  todoOf: (row: NowRow) => string | null;
+  onOpenTodo: (id: string) => void;
 }
 
 /** The rows under Home's headline (D-148): one line each. A todo is ticked off here, or moved to tomorrow. */
@@ -36,6 +39,8 @@ export function HomeRows({
   onReview,
   onFindings,
   onPrayed,
+  todoOf,
+  onOpenTodo,
 }: HomeRowsProps) {
   const { t } = useTranslation();
   const tab = focusable ? 0 : -1;
@@ -44,6 +49,7 @@ export function HomeRows({
       {rows.map((row) => {
         const todo = row.kind === 'overdue' || row.kind === 'due_today';
         const late = row.kind === 'overdue';
+        const todoId = todoOf(row);
         return (
           <li
             key={`${row.kind}-${row.id}`}
@@ -66,7 +72,19 @@ export function HomeRows({
                 <span aria-hidden="true" className="state-dot" data-kind={row.kind} />
               )}
             </span>
-            <span className="min-w-0 flex-1 truncate">{titleOf(row)}</span>
+            {todoId === null ? (
+              <span className="min-w-0 flex-1 truncate">{titleOf(row)}</span>
+            ) : (
+              <button
+                type="button"
+                tabIndex={tab}
+                data-open-todo={todoId}
+                onClick={() => onOpenTodo(todoId)}
+                className="ring-inset min-w-0 flex-1 cursor-default truncate rounded-sm text-left leading-[38px]"
+              >
+                {titleOf(row)}
+              </button>
+            )}
             {/* A todo's date and its button share one place, as wide as the wider: nothing moves or overlaps. */}
             <span className="grid max-w-[60%] shrink-0 items-center justify-items-end">
               <span

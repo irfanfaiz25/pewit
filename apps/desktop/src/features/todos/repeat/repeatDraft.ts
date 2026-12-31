@@ -1,7 +1,7 @@
 import type { SeriesRule } from '@/lib/ipc/data';
 
 /**
- * The Repeat row of the todo editor while it is being changed (D-072): one shape for every kind,
+ * How an open todo repeats, while it is being changed (D-072): one shape for every kind,
  * so switching kinds keeps what was chosen in the others. `ruleOf` turns it into the rule the
  * backend checks again.
  */

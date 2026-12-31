@@ -1,4 +1,4 @@
-import type { Reminder, RepeatKind } from '@/lib/ipc/data';
+import type { DataApi, Reminder, ReminderTarget, RepeatKind } from '@/lib/ipc/data';
 import type { LocalNow } from '@/features/todos/due';
 
 /** What the user edits about a reminder: when it fires and how it repeats. */
@@ -56,6 +56,20 @@ export function isComplete(draft: ReminderDraft): boolean {
 
 export const sameDraft = (a: ReminderDraft, b: ReminderDraft): boolean =>
   a.date === b.date && a.time === b.time && a.repeat === b.repeat && a.repeatDays === b.repeatDays;
+
+/** Makes the reminder of a todo or note match the draft (`null` = none). */
+export async function storeReminder(
+  api: DataApi,
+  target: ReminderTarget,
+  draft: ReminderDraft | null,
+): Promise<void> {
+  // The truth, not the list on screen: it may be a moment behind.
+  const current = (await api.remindersList(target))[0];
+  if (!draft) {
+    if (current) await api.remindersDelete(current.id);
+  } else if (!current) await api.remindersCreate({ target, ...draft });
+  else if (!sameDraft(draftOf(current), draft)) await api.remindersUpdate(current.id, draft);
+}
 
 /** Changing the repeat keeps the chosen days only for a weekly one (and gives it a day to start). */
 export function withRepeat(draft: ReminderDraft, repeat: RepeatKind): ReminderDraft {

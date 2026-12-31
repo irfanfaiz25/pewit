@@ -49,6 +49,7 @@ import type { Todo } from './generated/Todo';
 import type { TodoBulk } from './generated/TodoBulk';
 import type { TodoCounts } from './generated/TodoCounts';
 import type { TodoPlace } from './generated/TodoPlace';
+import type { TodoSnapshot } from './generated/TodoSnapshot';
 import type { TodoSort } from './generated/TodoSort';
 import type { TodoPatch } from './generated/TodoPatch';
 import type { SpaceColor } from './generated/SpaceColor';
@@ -86,6 +87,7 @@ export type {
   SeriesRule,
   SkippedTodo,
   TodoSeries,
+  TodoSnapshot,
   TodoStep,
   Postpone,
   Reminder,
@@ -167,8 +169,10 @@ export interface DataApi {
   /** Ticked and total steps of each todo that has any, in a Space or everywhere. */
   stepsCounts(spaceId?: string): Promise<StepCount[]>;
 
-  /** A repeat series (its rule, for the editor; D-072). */
-  seriesGet(id: string): Promise<TodoSeries>;
+  /** A todo with its repeat, steps and reminder, for the view it is open in (D-198). */
+  todosSnapshot(id: string): Promise<TodoSnapshot>;
+  /** Brings a todo back to a snapshot, all of it or nothing; resolves to how it is now. */
+  todosRestoreEdit(snapshot: TodoSnapshot): Promise<TodoSnapshot>;
   /** "2 of 3" (or a repeat mark) for the todos of live series. */
   seriesBadges(spaceId?: string): Promise<SeriesBadge[]>;
   /** Makes an open todo repeat, changes its rule, or stops it repeating (`null`). */
@@ -304,7 +308,8 @@ export const tauriDataApi: DataApi = {
   stepsList: (todoId) => invoke('steps_list', { todoId }),
   stepsCounts: (spaceId) => invoke('steps_counts', { spaceId: spaceId ?? null }),
 
-  seriesGet: (id) => invoke('series_get', { id }),
+  todosSnapshot: (id) => invoke('todos_snapshot', { id }),
+  todosRestoreEdit: (snapshot) => invoke('todos_restore_edit', { snapshot }),
   seriesBadges: (spaceId) => invoke('series_badges', { spaceId: spaceId ?? null }),
   todosSetRepeat: (id, rule) => invoke('todos_set_repeat', { id, rule }),
   todosSkip: (id) => invoke('todos_skip', { id }),

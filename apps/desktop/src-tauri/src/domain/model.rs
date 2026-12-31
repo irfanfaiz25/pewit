@@ -364,6 +364,22 @@ pub struct TodoStep {
     pub updated_at: i64,
 }
 
+/// A todo with all that is edited with it, as it was at one moment: what the open todo shows, and what its Undo brings
+/// back (D-198).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TodoSnapshot {
+    pub todo: Todo,
+    /// Its repeat series, while it has one.
+    pub series: Option<TodoSeries>,
+    pub steps: Vec<TodoStep>,
+    /// Its open reminder; none for a todo that is done.
+    pub reminder: Option<Reminder>,
+    #[ts(type = "number")]
+    pub taken_at: i64,
+}
+
 /// When a weekly or monthly series stops.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
@@ -732,7 +748,7 @@ impl RepeatKind {
 }
 
 /// Where a reminder is in its life.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
 pub enum ReminderState {
@@ -742,7 +758,7 @@ pub enum ReminderState {
     Notified,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Reminder {

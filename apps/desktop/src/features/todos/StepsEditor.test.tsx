@@ -1,9 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { createRef } from 'react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DataApi, Todo, TodoStep } from '@/lib/ipc/data';
 import i18n from '@/lib/i18n';
-import { StepsEditor } from './StepsEditor';
+import { StepsEditor, type StepsControl } from './StepsEditor';
 import { movedItem } from './useSteps';
 
 const todo: Todo = {
@@ -97,7 +98,7 @@ describe('StepsEditor', () => {
     await userEvent.type(screen.getByRole('textbox', { name: 'Add a step' }), 'tag release{Enter}');
     expect(api.stepsAdd).toHaveBeenCalledTimes(2);
     expect(fields()).toEqual(['write notes', 'tag release']);
-    expect(screen.getByText('Steps · 0/2')).toBeInTheDocument();
+    expect(screen.getByText('Steps, 0 of 2')).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Add a step' })).toHaveValue('');
   });
 
@@ -105,7 +106,7 @@ describe('StepsEditor', () => {
     const { onAllDone } = setup([step('a', 'one', 1), step('b', 'two')]);
     await userEvent.click(await screen.findByRole('checkbox', { name: 'two' }));
     await waitFor(() => expect(onAllDone).toHaveBeenCalledTimes(1));
-    expect(screen.getByText('Steps · 2/2')).toBeInTheDocument();
+    expect(screen.getByText('Steps, 2 of 2')).toBeInTheDocument();
 
     // Unticking does not offer it.
     await userEvent.click(screen.getByRole('checkbox', { name: 'one' }));
@@ -116,7 +117,7 @@ describe('StepsEditor', () => {
     const onAllDone = vi.fn();
     setup([step('a', 'one')], { todo: { ...todo, doneAt: 5 }, onAllDone });
     await userEvent.click(await screen.findByRole('checkbox', { name: 'one' }));
-    await waitFor(() => expect(screen.getByText('Steps · 1/1')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Steps, 1 of 1')).toBeInTheDocument());
     expect(onAllDone).not.toHaveBeenCalled();
   });
 
@@ -146,6 +147,64 @@ describe('StepsEditor', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(fields()).toEqual(['x', 'two']));
     expect(api.stepsRestore).toHaveBeenCalledWith([expect.objectContaining({ id: 'a' })]);
+  });
+
+  it('stores a step while it is still being written, and no step twice', async () => {
+    const { api } = setup([]);
+    const line = await screen.findByRole('textbox', { name: 'Add a step' });
+    await userEvent.type(line, 'write');
+    window.dispatchEvent(new Event('blur'));
+    await waitFor(() => expect(api.stepsAdd).toHaveBeenCalledWith('t1', 'write'));
+    // It is still in its line, not a row above it as well.
+    expect(line).toHaveValue('write');
+    expect(fields()).toEqual([]);
+    await userEvent.type(line, ' notes{Enter}');
+    await waitFor(() => expect(fields()).toEqual(['write notes']));
+    expect(api.stepsAdd).toHaveBeenCalledTimes(1);
+    expect(line).toHaveValue('');
+  });
+
+  it('takes back a step whose line was emptied again', async () => {
+    const { api } = setup([]);
+    const line = await screen.findByRole('textbox', { name: 'Add a step' });
+    await userEvent.type(line, 'x');
+    window.dispatchEvent(new Event('blur'));
+    await waitFor(() => expect(api.stepsAdd).toHaveBeenCalled());
+    await userEvent.type(line, '{Backspace}{Enter}');
+    await waitFor(() => expect(api.stepsDelete).toHaveBeenCalledWith('new-1'));
+    expect(fields()).toEqual([]);
+  });
+
+  it('keeps the words of a step that could not be saved, and tells the open todo', async () => {
+    const control = createRef<StepsControl>();
+    const { api } = setup([step('a', 'one')], { ref: control });
+    api.stepsRename.mockRejectedValueOnce({ code: 'storage' });
+    api.stepsAdd.mockRejectedValueOnce({ code: 'storage' });
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Step 1' }), ' more');
+    await userEvent.tab();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(fields()).toEqual(['one more']);
+    const line = screen.getByRole('textbox', { name: 'Add a step' });
+    fireEvent.change(line, { target: { value: 'two' } });
+    let saved = true;
+    await act(async () => {
+      saved = (await control.current?.settle()) ?? true;
+    });
+    expect(saved).toBe(false);
+    expect(line).toHaveValue('two');
+    await act(async () => {
+      saved = (await control.current?.settle()) ?? false;
+    });
+    expect(saved).toBe(true);
+    expect(fields()).toEqual(['one more', 'two']);
+  });
+
+  it('an emptied step has its words again when the field is left', async () => {
+    const { api } = setup([step('a', 'one')]);
+    await userEvent.clear(await screen.findByRole('textbox', { name: 'Step 1' }));
+    await userEvent.tab();
+    await waitFor(() => expect(fields()).toEqual(['one']));
+    expect(api.stepsRename).not.toHaveBeenCalled();
   });
 
   it('turns one step, or all of them, into tasks', async () => {

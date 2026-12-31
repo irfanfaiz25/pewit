@@ -764,7 +764,7 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] Monthly on the 31st with "after 3 times", started 31 January: the dates are 31 Jan, 28 (or 29) Feb, 31 Mar. Weekly across New Year and across a DST change (late March or late October): the dates and the time do not shift.
 - [ ] Missed dates: a weekly series whose todo is overdue by two weeks; complete it: the next one is the first matching day from today, not the missed ones.
 - [ ] "Skip this one" in the row menu: the next date appears, "Skipped … · Undo" brings this one back and removes the next. "Delete the repeat": the todo goes; Undo brings it back and completing it still makes the next.
-- [ ] Edit the title of an occurrence: "This one" / "This and the next ones" appears, the second focused. "This one": the next occurrence (after completing) has the old title; "This and the next ones": the new title. Changing only the rule saves without the question. "Does not repeat" leaves a plain todo.
+- [ ] Edit the title of an occurrence and close it: "This one" / "This and the next ones" appears, the second focused. "This one": the next occurrence (after completing) has the old title; "This and the next ones": the new title. Changing only the rule saves without the question. "Does not repeat" leaves a plain todo.
 - [ ] A series todo with a time and "Remind me at a todo's time" on: each new occurrence reminds at its time.
 - [ ] Quick add `standup every monday 9am` and `standup tiap senin jam 9` (ID): the preview says "repeats every Monday"; the todo is due next Monday 9:00 with the repeat mark. `every mon and thu`, `tiap hari kerja` likewise.
 - [ ] Keyboard only: the Repeat select, the weekday buttons, the calendar (one Tab stop; arrows by day and week, Page Up/Down by month, Enter picks, past days cannot be reached), the end select. VoiceOver reads the badge "2 of 3 in a repeat" and the calendar days by full date. Light, dark, Increase Contrast.
@@ -1431,6 +1431,22 @@ Automated: `domain::findings::card`, `services::findings`, `FindingCard`, `check
 - [ ] The same near the bottom of the screen and on a second display: the card stays inside it.
 - [ ] A card without a picture, then "Add picture" with a tall one: it turns to the other shape once. Another, wide picture does not turn it back.
 - [ ] VoiceOver on "What it should be" says which keys save and start a line.
+
+### A todo with room (22D)
+
+Automated: `services::todo_edit` (all or nothing, also with input that is not from Pewit), `useTodoDraft` (when it saves, changes from outside, Undo), `StepsEditor`, `TodoView` (each row of the old form with the keyboard alone, the question about a repeat, leaving in every way), `Popover`, `Behind`, `choices`, `dayChoices`, `usePanelSession`, `NotchPanel`, and in WebKit `e2e/layout.spec.ts`: 260, 320 and 640 px, both languages, 0 to 20 steps, with every box open.
+
+By hand, in the built app:
+
+- [ ] Open a todo from the list, Home, a search, the reminder bar and the message of a reminder. Close goes back to that place, the list is as far down as it was and the row has the focus.
+- [ ] Type in the note and let the panel fold at once; then again and quit Pewit with ⌘Q. Nothing is missing afterwards.
+- [ ] Change title, date, reminder, repeat and two steps, then Undo in the head. Do it again, Close, and Undo under the list. All of it is as it was, and the reminder rings at its old time.
+- [ ] A date by its name and by the field, and the native date picker: the panel stays open while it is used.
+- [ ] A repeating todo: change the title, Esc, then each answer. Fold the panel with the question open: it counts for this one.
+- [ ] While a todo is open, let an agent change its note: it shows when the note is not being written in; otherwise your text stays and a line says so.
+- [ ] The same todo open in the notch and in the sticky panel, typing in one.
+- [ ] Drag a step, and drag text in the note, in the notch: the panel stays open.
+- [ ] VoiceOver: the todo's name, the three buttons with what they are set to, "Saved", and the question.
 
 ### Zoom (22C)
 

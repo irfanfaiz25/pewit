@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { DataApi, Space, Todo } from '@/lib/ipc/data';
+import { aSnapshot } from './open/testing';
 import { useWorkspace } from './useWorkspace';
 
 const space = (id: string): Space => ({
@@ -139,35 +140,6 @@ describe('useWorkspace', () => {
 
     act(() => result.current.undo());
     expect(api.todosUnskip).toHaveBeenCalledWith('todo-a', 'next');
-  });
-
-  it('saves a repeat edit for the next ones too, then the new rule', async () => {
-    const { api } = fakeApi({
-      todosUpdate: vi.fn(() => Promise.resolve(todo('x', 'a'))),
-      todosUpdateSeries: vi.fn(() => Promise.resolve(todo('x', 'a'))),
-      todosSetRepeat: vi.fn(() => Promise.resolve(todo('x', 'a'))),
-    });
-    const { result } = renderHook(() => useWorkspace(api));
-    await waitFor(() => expect(result.current.loading).toBe(false));
-    const item = result.current.todos[0];
-    if (!item) throw new Error('expected a todo');
-
-    const fields = { title: 'New', notes: '', dueDate: '2026-12-21', dueTime: '' };
-    await act(async () => {
-      await result.current.update(item, { ...fields, scope: 'series', repeat: null });
-    });
-    expect(api.todosUpdateSeries).toHaveBeenCalledWith(
-      item.id,
-      expect.objectContaining({ title: 'New' }),
-    );
-    expect(api.todosUpdate).not.toHaveBeenCalled();
-    expect(api.todosSetRepeat).toHaveBeenCalledWith(item.id, null);
-
-    await act(async () => {
-      await result.current.update(item, { ...fields, scope: 'one' });
-    });
-    expect(api.todosUpdate).toHaveBeenCalledTimes(1);
-    expect(api.todosSetRepeat).toHaveBeenCalledTimes(1);
   });
 
   it('deletes with an undo offer that restores the todo', async () => {
@@ -356,60 +328,16 @@ describe('useWorkspace', () => {
     await waitFor(() => expect(result.current.sort).toBe('manual'));
   });
 
-  it('saves an edit, clearing the due when no date is given', async () => {
-    const { api } = fakeApi({ todosUpdate: vi.fn(() => Promise.resolve(todo('x', 'a'))) });
+  it('offers to undo an edit, with everything as it was when the todo was opened', async () => {
+    const { api } = fakeApi({ todosRestoreEdit: vi.fn(() => Promise.resolve(aSnapshot())) });
     const { result } = renderHook(() => useWorkspace(api));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    const item = result.current.todos[0];
-    if (!item) throw new Error('expected a todo');
-
-    let ok = false;
-    await act(async () => {
-      ok = await result.current.update(item, {
-        title: 'New',
-        notes: 'n',
-        dueDate: '2026-12-20',
-        dueTime: '',
-      });
-    });
-    expect(ok).toBe(true);
-    expect(api.todosUpdate).toHaveBeenLastCalledWith(item.id, {
-      title: 'New',
-      notes: 'n',
-      clearDue: false,
-      dueDate: '2026-12-20',
-      dueTime: null,
-    });
-
-    await act(async () => {
-      await result.current.update(item, { title: 'New', notes: '', dueDate: '', dueTime: '' });
-    });
-    expect(api.todosUpdate).toHaveBeenLastCalledWith(item.id, {
-      title: 'New',
-      notes: '',
-      clearDue: true,
-      dueDate: null,
-      dueTime: null,
-    });
-  });
-
-  it('reports a failed edit and keeps the error', async () => {
-    const { api } = fakeApi({
-      todosUpdate: vi.fn(() =>
-        Promise.reject({ code: 'invalid', field: 'title', reason: 'too_long' }),
-      ),
-    });
-    const { result } = renderHook(() => useWorkspace(api));
-    await waitFor(() => expect(result.current.loading).toBe(false));
-    const item = result.current.todos[0];
-    if (!item) throw new Error('expected a todo');
-
-    let ok = true;
-    await act(async () => {
-      ok = await result.current.update(item, { title: 'x', notes: '', dueDate: '', dueTime: '' });
-    });
-    expect(ok).toBe(false);
-    expect(result.current.error).toEqual({ code: 'invalid', field: 'title', reason: 'too_long' });
+    const before = aSnapshot({ todo: { ...todo('todo-a', 'a'), title: 'Old title' } });
+    act(() => result.current.offerEdit(before));
+    expect(result.current.lastUndo).toMatchObject({ kind: 'edited', count: 1, title: 'Old title' });
+    act(() => result.current.undo());
+    expect(api.todosRestoreEdit).toHaveBeenCalledWith(before);
+    expect(result.current.lastUndo).toBeNull();
   });
 
   it('moves a todo at once and tells the backend where it goes', async () => {

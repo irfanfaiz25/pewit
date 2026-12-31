@@ -3,14 +3,10 @@
 
 use tauri::AppHandle;
 
+use super::todos::reminders_may_have_changed;
 use super::{changed, run};
 use crate::domain::error::{AppError, Entity};
-use crate::domain::model::{SeriesBadge, SeriesRule, SkippedTodo, Todo, TodoPatch, TodoSeries};
-
-#[tauri::command]
-pub async fn series_get(app: AppHandle, id: String) -> Result<TodoSeries, AppError> {
-    run(&app, move |s| s.series_get(&id)).await
-}
+use crate::domain::model::{SeriesBadge, SeriesRule, SkippedTodo, Todo, TodoPatch};
 
 #[tauri::command]
 pub async fn series_badges(
@@ -29,6 +25,7 @@ pub async fn todos_set_repeat(
 ) -> Result<Todo, AppError> {
     let todo = run(&app, move |s| s.todos_set_repeat(&id, rule)).await?;
     changed(&app, Entity::Todo, vec![todo.id.clone()]);
+    reminders_may_have_changed(&app);
     Ok(todo)
 }
 
@@ -67,5 +64,6 @@ pub async fn todos_update_series(
 ) -> Result<Todo, AppError> {
     let todo = run(&app, move |s| s.todos_update_series(&id, patch)).await?;
     changed(&app, Entity::Todo, vec![todo.id.clone()]);
+    reminders_may_have_changed(&app);
     Ok(todo)
 }

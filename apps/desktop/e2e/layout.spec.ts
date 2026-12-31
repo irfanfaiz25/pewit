@@ -874,3 +874,112 @@ for (const lang of ['en', 'id']) {
     await page.screenshot({ path: info.outputPath('tomorrow.png') });
   });
 }
+
+// An open todo (D-198), with the keyboard alone. Its boxes hang over the page, so they are looked at on their own.
+for (const width of [260, 320, 640]) {
+  for (const lang of ['en', 'id']) {
+    test(`an open todo at ${width} px, ${lang}: nothing touches, with 0 to 20 steps and every box`, async ({
+      page,
+    }) => {
+      const id = lang === 'id';
+      const what = { show: 'todo', width: String(width), lang };
+      const kinds: Record<string, string>[] = [
+        { bare: '' },
+        { steps: '3', long: '' },
+        // As high as all of it, since what is scrolled away would seem to lie on the head.
+        { steps: '20', series: '', room: '1500' },
+      ];
+      for (const more of kinds) {
+        await open(page, { ...what, ...more });
+        const todo = page.locator('section').first();
+        const title = todo.getByRole('textbox', { name: id ? 'Judul' : 'Title' });
+        await expect(title).toBeFocused();
+        if (!('bare' in more)) await expect(todo.locator('.cm-editor')).toBeVisible();
+        if ('steps' in more)
+          await expect(todo.getByRole('listitem')).toHaveCount(Number(more.steps));
+        expect(await faults(page.getByTestId('place'))).toEqual([]);
+        // The whole title can be read, and only the middle scrolls.
+        expect(await title.evaluate((node) => node.scrollHeight - node.clientHeight)).toBeLessThan(
+          2,
+        );
+        const close = await rect(todo.getByRole('button', { name: id ? 'Tutup' : 'Close' }));
+        const place = await rect(page.getByTestId('place'));
+        expect(close.y).toBeGreaterThanOrEqual(place.y);
+        expect(await page.getByTestId('place').evaluate((node) => node.scrollWidth)).toBe(width);
+        // Written on, so "Saved" and Undo stand in the head too.
+        await title.press('!');
+        await expect(todo.getByRole('button', { name: id ? 'Urungkan' : 'Undo' })).toBeVisible();
+        expect(await faults(page.getByTestId('place'))).toEqual([]);
+        const chips = todo.locator('button[aria-haspopup="dialog"]');
+        await expect(chips).toHaveCount(3);
+        for (const chip of await chips.all()) {
+          await chip.press('Enter');
+          const box = page.getByRole('dialog');
+          await expect(box).toBeVisible();
+          expect(await faults(box)).toEqual([]);
+          const { x, y, width: wide, height } = await rect(box);
+          const view = page.viewportSize() ?? { width: 0, height: 0 };
+          expect(Math.min(x, y)).toBeGreaterThanOrEqual(0);
+          expect(x + wide).toBeLessThanOrEqual(view.width);
+          expect(y + height).toBeLessThanOrEqual(view.height);
+          await page.keyboard.press('Escape');
+          await expect(box).toHaveCount(0);
+          await expect(chip).toBeFocused();
+        }
+        // On leaving, a repeating one asks, and its question fits as well.
+        await title.press('Enter');
+        if ('series' in more) {
+          const ask = todo.getByRole('group', { name: /\?$/ });
+          await expect(ask).toBeVisible();
+          expect(await faults(page.getByTestId('place'))).toEqual([]);
+          await ask.getByRole('button').first().press('Enter');
+        }
+        await expect(page.getByText('closed')).toBeVisible();
+      }
+    });
+  }
+}
+
+test('only the middle of an open todo scrolls, and it has room for the note', async ({ page }) => {
+  await open(page, { show: 'todo', width: '640', lang: 'en', steps: '20', series: '' });
+  const title = page.getByRole('textbox', { name: 'Title' });
+  await title.press('!');
+  await page.getByRole('textbox', { name: 'Notes' }).scrollIntoViewIfNeeded();
+  await expect(title).not.toBeInViewport();
+  const place = await rect(page.getByTestId('place'));
+  const close = page.getByRole('button', { name: 'Close' });
+  expect((await rect(close)).y).toBeGreaterThanOrEqual(place.y);
+  await close.press('Enter');
+  const ask = await rect(page.getByRole('group', { name: /^Change only this one/ }));
+  expect(ask.y + ask.height).toBeLessThanOrEqual(place.y + place.height);
+  expect(ask.height).toBeGreaterThan(20);
+});
+
+test('the note of an open todo is written in the editor of notes and stored as its text', async ({
+  page,
+}) => {
+  await open(page, { show: 'todo', width: '640', lang: 'en', bare: '' });
+  await page.getByRole('button', { name: 'Add a note' }).press('Enter');
+  const note = page.getByRole('textbox', { name: 'Notes' });
+  await expect(note).toBeFocused();
+  await page.keyboard.type('buy a can');
+  await page.keyboard.press('Meta+A');
+  await page.keyboard.press('Meta+B');
+  await page.keyboard.press('Meta+Enter');
+  await expect(page.getByText('closed')).toBeVisible();
+  const calls = await page.evaluate(
+    () => (window as { todoCalls?: [string, string, { notes?: string }][] }).todoCalls ?? [],
+  );
+  expect(calls.at(-1)?.[2]).toMatchObject({ notes: '**buy a can**' });
+});
+
+test('Undo puts the words back in the fields of an open todo too', async ({ page }) => {
+  await open(page, { show: 'todo', width: '640', lang: 'en' });
+  const note = page.getByRole('textbox', { name: 'Notes' });
+  await note.focus();
+  await page.keyboard.press('Meta+A');
+  await page.keyboard.type('something else');
+  await page.getByRole('button', { name: 'Undo' }).press('Enter');
+  await expect(note).toContainText('final');
+  await expect(note).not.toContainText('something else');
+});

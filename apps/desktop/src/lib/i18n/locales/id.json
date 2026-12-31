@@ -129,15 +129,10 @@
     "edit": {
       "title": "Judul",
       "notes": "Catatan",
-      "notesPlaceholder": "Catatan (opsional)",
       "date": "Tanggal jatuh tempo",
       "time": "Jam jatuh tempo",
-      "clearDue": "Hapus jatuh tempo",
-      "hint": "Enter menyimpan, Esc membatalkan",
-      "cancel": "Batal",
-      "save": "Simpan",
       "open": "Ubah {{title}}",
-      "openTip": "Ubah"
+      "openTip": "Buka"
     },
     "moved": "{{title}} dipindah ke posisi {{position}} dari {{total}}",
     "addPlaceholderShort": "Tambah todo",
@@ -231,7 +226,8 @@
       "addedMany_one": "{{count}} todo ditambahkan",
       "addedMany_other": "{{count}} todo ditambahkan",
       "deletedSeries": "“{{title}}” dan pengulangannya dihapus",
-      "skipped": "“{{title}}” dilewati"
+      "skipped": "“{{title}}” dilewati",
+      "edited": "“{{title}}” tersimpan"
     },
     "hiddenDone_one": "{{count}} selesai · Tampilkan",
     "hiddenDone_other": "{{count}} selesai · Tampilkan",
@@ -287,13 +283,63 @@
         "one": "Yang ini",
         "series": "Yang ini dan berikutnya"
       },
-      "preview": "berulang tiap {{days}}"
+      "preview": "berulang tiap {{days}}",
+      "unfinished": "Lengkapi dulu. Sebelum itu belum ada yang berubah."
     },
     "more_one": "Tampilkan {{count}} todo lagi",
     "more_other": "Tampilkan {{count}} todo lagi",
     "added": "Ditambahkan: {{title}}",
     "anytime": "Kapan saja",
-    "completedAt": "Selesai {{when}}"
+    "completedAt": "Selesai {{when}}",
+    "open": {
+      "label": "Todo: {{title}}",
+      "from": {
+        "todos": "Semua todo",
+        "home": "Beranda",
+        "search": "Cari",
+        "back": "Kembali"
+      },
+      "autosave": "Tersimpan sendiri",
+      "saved": "Tersimpan",
+      "close": "Tutup",
+      "titleEmpty": "Todo perlu judul. Judul lama tetap dipakai sampai Anda menulis yang baru.",
+      "outside": "Todo ini juga diubah di tempat lain. Yang Anda ketik tetap dipakai.",
+      "gone": "Todo ini sudah dihapus.",
+      "date": {
+        "title": "Tanggal",
+        "add": "Tambah tanggal",
+        "set": "Jatuh tempo {{when}}",
+        "late": "Jatuh tempo {{when}}, terlambat",
+        "today": "Hari ini",
+        "tomorrow": "Besok",
+        "nextMonday": "Senin depan",
+        "inAWeek": "Seminggu lagi",
+        "time": "Jam",
+        "none": "Tanpa tanggal"
+      },
+      "reminder": {
+        "title": "Pengingat",
+        "add": "Tambah pengingat",
+        "set": "Pengingat: {{when}}",
+        "atTime": "Tepat waktunya",
+        "halfHour": "30 menit sebelumnya",
+        "hour": "1 jam sebelumnya",
+        "dayBefore": "Sehari sebelumnya",
+        "onTheDay": "Di hari itu",
+        "own": "Waktu lain",
+        "none": "Tanpa pengingat",
+        "unfinished": "Pilih minimal satu hari."
+      },
+      "repeat": {
+        "title": "Ulangi",
+        "add": "Ulangi todo ini",
+        "set": "Berulang: {{how}}"
+      },
+      "note": {
+        "add": "Tambah catatan",
+        "placeholder": "Tulis catatan"
+      }
+    }
   },
   "spaces": {
     "title": "Space",
@@ -1496,7 +1542,7 @@
   "steps": {
     "label": "Langkah",
     "title": "Langkah",
-    "titleCount": "Langkah · {{done}}/{{total}}",
+    "titleCount": "Langkah, {{done}} dari {{total}}",
     "list": "Langkah dari “{{title}}”",
     "field": "Langkah {{n}}",
     "add": "Tambah langkah",
