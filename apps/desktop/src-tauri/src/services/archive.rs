@@ -13,6 +13,8 @@ use rusqlite::Connection;
 
 use super::note_outlet::{Outlet, leaving};
 use super::prayer::PRAYER;
+use super::share::random;
+use super::vault::SealError;
 use super::{Moment, Services};
 use crate::domain::archive::{
     self, ArchiveError, Checked, DocRecord, ExportFile, ExportResult, FindingRecord, ImportSummary,
@@ -20,10 +22,12 @@ use crate::domain::archive::{
 };
 use crate::domain::docpath::unique;
 use crate::domain::error::AppError;
-use crate::domain::model::{ReminderTarget, TargetKind, TodoView};
+use crate::domain::model::{Note, ReminderTarget, TargetKind, TodoView};
 use crate::domain::prayer::prefs::PrayerPrefs;
+use crate::domain::secret_seal::{MIN_PASSWORD, SecretKey, SecretsForExport};
+use crate::domain::secrets::{DOTS, MAX_PER_NOTE, Sealed, SecretRow, StoredSecret, mask, referred};
 use crate::domain::validation::MAX_DOC_BYTES;
-use crate::native::picture;
+use crate::native::{enclave::key_from_password, picture};
 use crate::store::archive::{self as files, DocFile, PictureFile, Table};
 use crate::store::docfiles::hash;
 use crate::store::docs::{self as docs_store, DocRow};
@@ -31,11 +35,34 @@ use crate::store::finding_pictures::PictureRow;
 use crate::store::findings::{self as findings_store, FindingRow};
 use crate::store::reminders::{self as reminders_store, Stored};
 use crate::store::{
-    notes, projects, secrets, series as series_store, settings, spaces, steps as steps_store, todos,
+    notes, projects, secrets as secrets_store, series as series_store, settings, spaces,
+    steps as steps_store, todos,
 };
 
-fn storage(_: AppError) -> ArchiveError {
-    ArchiveError::Storage
+fn failure(error: AppError) -> ArchiveError {
+    match error {
+        AppError::Secret {
+            why: SealError::Cancelled,
+        } => ArchiveError::Cancelled,
+        AppError::Secret { .. } => ArchiveError::SecretsClosed,
+        _ => ArchiveError::Storage,
+    }
+}
+
+fn password_key(password: &str, salt: &[u8], rounds: u32) -> Result<SecretKey, ArchiveError> {
+    key_from_password(password, salt, rounds)
+        .map(SecretKey::new)
+        .ok_or(ArchiveError::SecretsClosed)
+}
+
+/// Dots for the secrets of a note that are not in the export, because this Mac could not open them.
+fn without_missing(mut note: Note, values: &HashMap<&str, Vec<String>>) -> Note {
+    let there = values.get(note.id.as_str()).cloned().unwrap_or_default();
+    let mut missing = referred(&note.body, &note.secrets);
+    missing.retain(|id| !there.contains(id));
+    note.body = mask(&note.body, &missing, DOTS);
+    note.secrets.retain(|id| there.contains(id));
+    note
 }
 
 fn count(items: usize) -> u32 {
@@ -90,6 +117,16 @@ fn finding_record(row: FindingRow) -> FindingRecord {
     }
 }
 
+/// What an import has to store: the records, and their secrets sealed for this Mac.
+struct Arrived<'a> {
+    checked: &'a Checked,
+    secrets: Vec<(&'a SecretRow, Sealed)>,
+    /// Secrets that are here already, sealed for another Mac.
+    closed: Vec<StoredSecret>,
+    /// How many secrets did not open.
+    failed: usize,
+}
+
 /// What an import wrote so far, to be removed again if it fails after that.
 #[derive(Default)]
 struct Written {
@@ -108,13 +145,21 @@ fn table_of(kind: TargetKind) -> Table {
 }
 
 impl Services {
-    /// Writes everything, with the values of secret text only when asked, to a new folder inside `parent` and says what is in it.
+    /// Writes everything to a new folder inside `parent` and says what is in it. The values of secret text come along only
+    /// with a password, and sealed with it.
     pub fn export_all(
         &self,
         parent: &Path,
-        with_secrets: bool,
+        password: Option<&str>,
     ) -> Result<ExportResult, ArchiveError> {
-        let outlet = if with_secrets {
+        let (values, secrets_failed) = match password {
+            Some(password) => self.secrets_for_export(password)?,
+            None => (None, 0),
+        };
+        let there = values
+            .as_ref()
+            .map_or_else(HashMap::new, SecretsForExport::by_note);
+        let outlet = if password.is_some() {
             Outlet::ExportWithSecrets
         } else {
             Outlet::Export
@@ -131,6 +176,7 @@ impl Services {
                     notes: notes::list(conn, None)?
                         .into_iter()
                         .filter_map(|note| leaving(note, outlet))
+                        .map(|note| without_missing(note, &there))
                         .collect(),
                     reminders: reminders_store::list_open(conn)?
                         .iter()
@@ -146,15 +192,11 @@ impl Services {
                         .collect(),
                     prayer: settings::get(conn, PRAYER)?
                         .map(|stored| PrayerPrefs::parse(Some(&stored))),
-                    secrets: if with_secrets {
-                        secrets::in_use(conn)?
-                    } else {
-                        Vec::new()
-                    },
+                    secrets: values.clone(),
                 };
                 Ok((file, docs_store::list(conn, None)?, moment.today()))
             })
-            .map_err(storage)?;
+            .map_err(failure)?;
 
         // The text of each doc. One that cannot be read is left out and counted, not allowed to
         // stop the rest of the export.
@@ -221,19 +263,91 @@ impl Services {
             steps: count(file.steps.len()),
             series: count(file.series.len()),
             findings: count(file.findings.len()),
-            secrets: count(file.secrets.len()),
+            secrets: count(file.secrets.as_ref().map_or(0, SecretsForExport::count)),
+            secrets_failed: count(secrets_failed),
             docs_failed: failed,
             pictures_failed,
         })
     }
 
+    /// The secrets in use, sealed with the password, and how many cannot be opened on this Mac.
+    fn secrets_for_export(
+        &self,
+        password: &str,
+    ) -> Result<(Option<SecretsForExport>, usize), ArchiveError> {
+        if password.chars().count() < MIN_PASSWORD {
+            return Err(ArchiveError::ShortPassword);
+        }
+        let (secrets, failed) = self.secrets_opened().map_err(failure)?;
+        if secrets.is_empty() {
+            return Ok((None, failed));
+        }
+        let salt = random();
+        let mut file = SecretsForExport::new(&salt);
+        let key = password_key(password, &salt, file.rounds)?;
+        for secret in &secrets {
+            file.add(secret, &key, &random())
+                .map_err(|why| failure(why.into()))?;
+        }
+        Ok((Some(file), failed))
+    }
+
     /// Reads the export in `source`. With `apply` false nothing is changed: it says what an
-    /// import would do.
-    pub fn import_from(&self, source: &Path, apply: bool) -> Result<ImportSummary, ArchiveError> {
-        let checked = archive::parse(&files::read_export(source)?)?;
+    /// import would do. Without the password of the export its secrets stay behind, as dots.
+    pub fn import_from(
+        &self,
+        source: &Path,
+        apply: bool,
+        password: Option<&str>,
+    ) -> Result<ImportSummary, ArchiveError> {
+        let mut checked = archive::parse(&files::read_export(source)?)?;
+        let secrets = match (&checked.secrets, password) {
+            (Some(file), Some(password)) if apply => {
+                let salt = file.salt().ok_or(ArchiveError::Unreadable)?;
+                let secrets = file.open(&password_key(password, &salt, file.rounds)?);
+                if secrets.is_empty() {
+                    return Err(ArchiveError::WrongPassword);
+                }
+                secrets
+            }
+            _ => Vec::new(),
+        };
+        if let Some(file) = &checked.secrets {
+            let came: HashSet<&str> = secrets.iter().map(|secret| secret.id.as_str()).collect();
+            let in_file = file.by_note();
+            for note in &mut checked.notes {
+                let mut missing = in_file.get(note.id.as_str()).cloned().unwrap_or_default();
+                missing.retain(|id| !came.contains(id.as_str()));
+                note.body = mask(&note.body, &missing, DOTS);
+            }
+        }
+        let closed = match &checked.secrets {
+            Some(file) => self.secrets_closed_here(file).map_err(failure)?,
+            None => Vec::new(),
+        };
+        let failed = match &checked.secrets {
+            // Without a password none was tried.
+            Some(file) if !secrets.is_empty() => file.count() - secrets.len(),
+            _ => 0,
+        };
+        let secrets = self
+            .worth_sealing(secrets, &checked, &closed)
+            .map_err(failure)?;
+        let plain: Vec<(&str, &str, &str)> = secrets
+            .iter()
+            .map(|secret| (&*secret.note_id, &*secret.id, &*secret.value))
+            .collect();
         let created: RefCell<Written> = RefCell::default();
-        let result = self.attempt(apply, |tx, moment, _| {
-            self.import_records(tx, moment, source, &checked, apply, &created)
+        let result = self.sealed(&plain, |sealed| {
+            let arrived = Arrived {
+                checked: &checked,
+                secrets: secrets.iter().zip(sealed).collect(),
+                closed,
+                failed,
+            };
+            self.attempt(apply, |tx, moment, _| {
+                self.import_records(tx, moment, source, &arrived, apply, &created)
+            })
         });
         if result.is_err() {
             let created = created.borrow();
@@ -244,7 +358,48 @@ impl Services {
                 self.pictures.remove_all(finding);
             }
         }
-        result.map_err(storage)
+        result.map_err(failure)
+    }
+
+    /// Those of a note that is new here, up to what a note can have, and those that are closed here. The chip seals one
+    /// after the other, so a file with a hundred thousand others must not keep it busy.
+    fn worth_sealing(
+        &self,
+        secrets: Vec<SecretRow>,
+        checked: &Checked,
+        closed: &[StoredSecret],
+    ) -> Result<Vec<SecretRow>, AppError> {
+        if secrets.is_empty() {
+            return Ok(secrets);
+        }
+        let mut room: HashMap<&str, usize> = self.read(|conn, _| {
+            let mut fresh = HashMap::new();
+            for note in &checked.notes {
+                if !files::id_taken(conn, Table::Notes, &note.id)? {
+                    fresh.insert(note.id.as_str(), MAX_PER_NOTE);
+                }
+            }
+            Ok(fresh)
+        })?;
+        let closed: HashSet<(&str, &str)> = closed
+            .iter()
+            .map(|secret| (secret.note_id.as_str(), secret.id.as_str()))
+            .collect();
+        Ok(secrets
+            .into_iter()
+            .filter(|secret| {
+                if closed.contains(&(secret.note_id.as_str(), secret.id.as_str())) {
+                    return true;
+                }
+                match room.get_mut(secret.note_id.as_str()) {
+                    Some(left) if *left > 0 => {
+                        *left -= 1;
+                        true
+                    }
+                    _ => false,
+                }
+            })
+            .collect())
     }
 
     fn import_records(
@@ -252,12 +407,30 @@ impl Services {
         tx: &Connection,
         moment: &Moment,
         source: &Path,
-        checked: &Checked,
+        Arrived {
+            checked,
+            secrets,
+            closed,
+            failed,
+        }: &Arrived<'_>,
         apply: bool,
         created: &RefCell<Written>,
     ) -> Result<ImportSummary, AppError> {
+        // One that this Mac cannot open is opened by the file: the same secret of the same note, sealed for this Mac. One
+        // that opens here is left alone, as everything else that is here already.
+        for before in closed {
+            let here = secrets
+                .iter()
+                .find(|(one, _)| one.id == before.id && one.note_id == before.note_id);
+            if let Some((_, sealed)) = here {
+                secrets_store::replace(tx, before, sealed)?;
+            }
+        }
         let mut summary = ImportSummary {
             exported_at: checked.exported_at,
+            secrets: count(checked.secrets.as_ref().map_or(0, SecretsForExport::count)),
+            secrets_closed: count(closed.len()),
+            secrets_failed: count(*failed),
             ..ImportSummary::default()
         };
         summary.spaces.skipped = checked.invalid.spaces;
@@ -338,9 +511,10 @@ impl Services {
                 Outcome::Skipped
             } else {
                 notes::insert(tx, note)?;
-                for secret in checked.secrets.iter().filter(|one| one.note_id == note.id) {
-                    if !secrets::taken(tx, &secret.id)? {
-                        secrets::insert(tx, secret)?;
+                for (secret, sealed) in secrets.iter().filter(|(one, _)| one.note_id == note.id) {
+                    if !secrets_store::taken(tx, &secret.id)? {
+                        let at = (secret.note_id.as_str(), secret.id.as_str());
+                        secrets_store::insert(tx, at, sealed, secret.created_at)?;
                     }
                 }
                 Outcome::Added
@@ -806,7 +980,7 @@ mod tests {
         let source = side("a");
         fill(&source.services);
         let parent = temp_parent("roundtrip");
-        let result = source.services.export_all(&parent, false).unwrap();
+        let result = source.services.export_all(&parent, None).unwrap();
         assert_eq!(
             (
                 result.spaces,
@@ -824,7 +998,7 @@ mod tests {
         let target = side("b");
         let summary = target
             .services
-            .import_from(&find_export(&parent), true)
+            .import_from(&find_export(&parent), true, None)
             .unwrap();
         assert_eq!(
             summary.spaces,
@@ -967,18 +1141,18 @@ mod tests {
         let made = source.services.findings_reply(&made.id, "Visa").unwrap();
         assert_eq!(made.talk.len(), 2);
         let parent = temp_parent("findings");
-        let result = source.services.export_all(&parent, false).unwrap();
+        let result = source.services.export_all(&parent, None).unwrap();
         assert_eq!((result.findings, result.pictures_failed), (1, 0));
 
         let target = side("b");
         let folder = find_export(&parent);
-        let preview = target.services.import_from(&folder, false).unwrap();
+        let preview = target.services.import_from(&folder, false, None).unwrap();
         assert_eq!((preview.projects.added, preview.findings.added), (1, 1));
         assert!(
             target.pictures.names(&made.id).is_empty(),
             "a preview writes nothing"
         );
-        let summary = target.services.import_from(&folder, true).unwrap();
+        let summary = target.services.import_from(&folder, true, None).unwrap();
         assert_eq!(summary, preview);
 
         let t = &target.services;
@@ -1012,7 +1186,7 @@ mod tests {
             .clone();
         assert!(names.contains(&version));
 
-        let again = t.import_from(&folder, true).unwrap();
+        let again = t.import_from(&folder, true, None).unwrap();
         assert_eq!((again.projects.existing, again.findings.existing), (1, 1));
         fs::remove_dir_all(&parent).unwrap();
     }
@@ -1033,12 +1207,12 @@ mod tests {
         let lost = &made.pictures[1].original;
         source.pictures.files.remove(&made.id, lost);
         let parent = temp_parent("pictures");
-        let result = source.services.export_all(&parent, false).unwrap();
+        let result = source.services.export_all(&parent, None).unwrap();
         assert_eq!((result.findings, result.pictures_failed), (1, 1));
 
         let target = side("b");
         let folder = find_export(&parent);
-        target.services.import_from(&folder, true).unwrap();
+        target.services.import_from(&folder, true, None).unwrap();
         let back = target.services.findings_get(&made.id).unwrap();
         let sizes: Vec<(u32, usize)> = back
             .pictures
@@ -1061,10 +1235,10 @@ mod tests {
         let source = side("a");
         let space = fill(&source.services);
         let parent = temp_parent("projects");
-        source.services.export_all(&parent, false).unwrap();
+        source.services.export_all(&parent, None).unwrap();
         let target = side("b");
         let first = find_export(&parent);
-        target.services.import_from(&first, true).unwrap();
+        target.services.import_from(&first, true, None).unwrap();
         fs::remove_dir_all(&first).unwrap();
         let here = target
             .services
@@ -1072,10 +1246,10 @@ mod tests {
             .unwrap();
 
         let made = add_finding(&source.services, &space, "New checkout");
-        source.services.export_all(&parent, false).unwrap();
+        source.services.export_all(&parent, None).unwrap();
         let summary = target
             .services
-            .import_from(&find_export(&parent), true)
+            .import_from(&find_export(&parent), true, None)
             .unwrap();
         assert_eq!((summary.projects.existing, summary.findings.added), (1, 1));
         let project = target.services.findings_get(&made.id).unwrap().project_id;
@@ -1091,7 +1265,7 @@ mod tests {
         let broken = add_finding(&source.services, &space, "New checkout");
         source.pictures.files.remove_all(&lost.id);
         let parent = temp_parent("no-picture");
-        let result = source.services.export_all(&parent, false).unwrap();
+        let result = source.services.export_all(&parent, None).unwrap();
         assert_eq!((result.findings, result.pictures_failed), (2, 1));
         let folder = find_export(&parent);
         fs::write(
@@ -1104,7 +1278,7 @@ mod tests {
         .unwrap();
 
         let target = side("b");
-        let summary = target.services.import_from(&folder, true).unwrap();
+        let summary = target.services.import_from(&folder, true, None).unwrap();
         assert_eq!(summary.findings.added, 2);
         for one in target.services.findings_list(None).unwrap() {
             assert_eq!(
@@ -1120,11 +1294,11 @@ mod tests {
         let source = side("a");
         fill(&source.services);
         let parent = temp_parent("preview");
-        source.services.export_all(&parent, false).unwrap();
+        source.services.export_all(&parent, None).unwrap();
         let export = find_export(&parent);
 
         let target = side("b");
-        let preview = target.services.import_from(&export, false).unwrap();
+        let preview = target.services.import_from(&export, false, None).unwrap();
         assert_eq!(preview.docs.added, 2);
         assert!(target.services.spaces_list(true).unwrap().is_empty());
         assert!(target.services.docs_list(None).unwrap().is_empty());
@@ -1134,7 +1308,7 @@ mod tests {
         );
         assert!(!target._docs.files.root().exists(), "no file was written");
 
-        let real = target.services.import_from(&export, true).unwrap();
+        let real = target.services.import_from(&export, true, None).unwrap();
         assert_eq!(
             preview, real,
             "the preview and the import are one code path"
@@ -1157,7 +1331,7 @@ mod tests {
         a.services.prayer_pause(Some("2026-12-24")).unwrap();
         let parent = temp_parent("prayer");
         fs::create_dir_all(&parent).unwrap();
-        a.services.export_all(&parent, false).unwrap();
+        a.services.export_all(&parent, None).unwrap();
         let export = find_export(&parent);
         let data = fs::read_to_string(export.join("pewit-export.json")).unwrap();
         assert!(data.contains("\"isyaUntil\""), "the choice");
@@ -1167,13 +1341,13 @@ mod tests {
         );
 
         let b = side("b");
-        b.services.import_from(&export, false).unwrap();
+        b.services.import_from(&export, false, None).unwrap();
         assert_eq!(
             b.services.prayer_prefs_get().unwrap(),
             PrayerPrefs::default(),
             "a preview changes nothing"
         );
-        b.services.import_from(&export, true).unwrap();
+        b.services.import_from(&export, true, None).unwrap();
         let off = PrayerPrefs {
             enabled: false,
             ..chosen
@@ -1186,7 +1360,7 @@ mod tests {
             ..off
         };
         b.services.prayer_prefs_set(own.clone()).unwrap();
-        b.services.import_from(&export, true).unwrap();
+        b.services.import_from(&export, true, None).unwrap();
         assert_eq!(b.services.prayer_prefs_get().unwrap(), own);
         let _ = fs::remove_dir_all(&parent);
     }
@@ -1196,11 +1370,11 @@ mod tests {
         let source = side("a");
         fill(&source.services);
         let parent = temp_parent("twice");
-        source.services.export_all(&parent, false).unwrap();
+        source.services.export_all(&parent, None).unwrap();
         let export = find_export(&parent);
         let target = side("b");
-        target.services.import_from(&export, true).unwrap();
-        let again = target.services.import_from(&export, true).unwrap();
+        target.services.import_from(&export, true, None).unwrap();
+        let again = target.services.import_from(&export, true, None).unwrap();
         assert_eq!(
             again.spaces,
             KindSummary {
@@ -1220,7 +1394,7 @@ mod tests {
         );
         assert_eq!(again.reminders.existing, 2);
         // Importing into the database it came from changes nothing either.
-        let back = source.services.import_from(&export, true).unwrap();
+        let back = source.services.import_from(&export, true, None).unwrap();
         assert_eq!(
             back.todos.added + back.notes.added + back.docs.added + back.reminders.added,
             0
@@ -1233,12 +1407,12 @@ mod tests {
         let source = side("a");
         let space = fill(&source.services);
         let parent = temp_parent("clash");
-        source.services.export_all(&parent, false).unwrap();
+        source.services.export_all(&parent, None).unwrap();
         let export = find_export(&parent);
 
         // The other Pewit has the same Space, and already has its own "Plan".
         let target = side("b");
-        let theirs = target.services.import_from(&export, true).unwrap();
+        let theirs = target.services.import_from(&export, true, None).unwrap();
         assert_eq!(theirs.docs.added, 2);
         let mine = target
             .services
@@ -1258,10 +1432,10 @@ mod tests {
             })
             .unwrap();
         let parent2 = temp_parent("clash2");
-        source.services.export_all(&parent2, false).unwrap();
+        source.services.export_all(&parent2, None).unwrap();
         let summary = target
             .services
-            .import_from(&find_export(&parent2), true)
+            .import_from(&find_export(&parent2), true, None)
             .unwrap();
         assert_eq!(
             summary.docs.skipped, 1,
@@ -1285,7 +1459,7 @@ mod tests {
         let source = side("a");
         fill(&source.services);
         let parent = temp_parent("broken");
-        source.services.export_all(&parent, false).unwrap();
+        source.services.export_all(&parent, None).unwrap();
         let export = find_export(&parent);
         fs::remove_dir_all(export.join("docs").join("Home")).unwrap();
         // A todo of a Space that is not in the file.
@@ -1296,7 +1470,7 @@ mod tests {
         fs::write(&json_path, json.to_string()).unwrap();
 
         let target = side("b");
-        let summary = target.services.import_from(&export, true).unwrap();
+        let summary = target.services.import_from(&export, true, None).unwrap();
         assert_eq!(
             summary.docs,
             KindSummary {
@@ -1322,10 +1496,10 @@ mod tests {
         let source = side("a");
         fill(&source.services);
         let parent = temp_parent("rem");
-        source.services.export_all(&parent, false).unwrap();
+        source.services.export_all(&parent, None).unwrap();
         let export = find_export(&parent);
         let target = side("b");
-        target.services.import_from(&export, true).unwrap();
+        target.services.import_from(&export, true, None).unwrap();
         let rent = target
             .services
             .reminders_list(None)
@@ -1352,7 +1526,7 @@ mod tests {
                 repeat_days: 0,
             })
             .unwrap();
-        let summary = target.services.import_from(&export, true).unwrap();
+        let summary = target.services.import_from(&export, true, None).unwrap();
         assert_eq!(summary.reminders.skipped, 1);
         fs::remove_dir_all(parent).unwrap();
     }
@@ -1362,12 +1536,12 @@ mod tests {
         let target = side("b");
         let parent = temp_parent("refuse");
         assert_eq!(
-            target.services.import_from(&parent, false),
+            target.services.import_from(&parent, false, None),
             Err(ArchiveError::NotAnExport)
         );
         fs::write(parent.join("pewit-export.json"), b"{ nope").unwrap();
         assert_eq!(
-            target.services.import_from(&parent, true),
+            target.services.import_from(&parent, true, None),
             Err(ArchiveError::Unreadable)
         );
         fs::write(
@@ -1376,11 +1550,13 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            target.services.import_from(&parent, true),
+            target.services.import_from(&parent, true, None),
             Err(ArchiveError::TooNew)
         );
         assert_eq!(
-            target.services.import_from(&parent.join("missing"), true),
+            target
+                .services
+                .import_from(&parent.join("missing"), true, None),
             Err(ArchiveError::NotAnExport)
         );
         assert!(target.services.spaces_list(true).unwrap().is_empty());
@@ -1392,13 +1568,13 @@ mod tests {
         let source = side("a");
         fill(&source.services);
         let parent = temp_parent("names");
-        let first = source.services.export_all(&parent, false).unwrap();
-        let second = source.services.export_all(&parent, false).unwrap();
+        let first = source.services.export_all(&parent, None).unwrap();
+        let second = source.services.export_all(&parent, None).unwrap();
         assert_ne!(first.path, second.path);
         assert!(first.path.ends_with("Pewit export 2026-12-16"));
         assert!(second.path.ends_with("Pewit export 2026-12-16 2"));
         assert_eq!(
-            source.services.export_all(&parent.join("not-there"), false),
+            source.services.export_all(&parent.join("not-there"), None),
             Err(ArchiveError::Io)
         );
         fs::remove_dir_all(parent).unwrap();
@@ -1418,7 +1594,7 @@ mod tests {
         let (folder, file) = doc.path.split_once('/').unwrap();
         fs::remove_file(source._docs.files.path(folder, file).unwrap()).unwrap();
         let parent = temp_parent("lost");
-        let result = source.services.export_all(&parent, false).unwrap();
+        let result = source.services.export_all(&parent, None).unwrap();
         assert_eq!((result.docs, result.docs_failed), (1, 1));
         assert_eq!(result.todos, 2);
         fs::remove_dir_all(parent).unwrap();
@@ -1429,7 +1605,7 @@ mod tests {
         let source = side("a");
         fill(&source.services);
         let parent = temp_parent("beta6-orphans");
-        source.services.export_all(&parent, false).unwrap();
+        source.services.export_all(&parent, None).unwrap();
         let folder = find_export(&parent);
         let path = folder.join(archive::FILE_NAME);
         let mut json: serde_json::Value =
@@ -1439,7 +1615,7 @@ mod tests {
         fs::write(&path, serde_json::to_vec(&json).unwrap()).unwrap();
 
         let target = side("b");
-        let summary = target.services.import_from(&folder, true).unwrap();
+        let summary = target.services.import_from(&folder, true, None).unwrap();
         assert_eq!(summary.steps.skipped, 1);
         assert_eq!(summary.todos.added, 2);
         assert!(

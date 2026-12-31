@@ -121,7 +121,7 @@ pub async fn note_secret_add(
     run(&app, move |s| s.note_secret_add(&note_id, &value)).await
 }
 
-/// The value, to be shown for a moment.
+/// The value, to be shown for a moment. macOS may ask who is there first (D-210).
 #[tauri::command]
 pub async fn note_secret_show(
     app: AppHandle,
@@ -149,9 +149,10 @@ pub async fn note_secret_settle(
     app: AppHandle,
     note_id: String,
     id: String,
+    value: String,
 ) -> Result<Option<String>, AppError> {
     let note = note_id.clone();
-    let link = run(&app, move |s| s.note_secret_settle(&note_id, &id)).await?;
+    let link = run(&app, move |s| s.note_secret_settle(&note_id, &id, &value)).await?;
     changed(&app, Entity::Note, vec![note]);
     Ok(link)
 }
@@ -170,4 +171,15 @@ pub async fn secret_notice_get(app: AppHandle) -> Result<bool, AppError> {
 #[tauri::command]
 pub async fn secret_notice_set(app: AppHandle, enabled: bool) -> Result<bool, AppError> {
     run(&app, move |s| s.secret_notice_set(enabled)).await
+}
+
+/// Whether macOS asks for Touch ID or the password before a secret is shown or copied (D-210).
+#[tauri::command]
+pub async fn secret_ask_get(app: AppHandle) -> Result<bool, AppError> {
+    run(&app, |s| s.secret_ask()).await
+}
+
+#[tauri::command]
+pub async fn secret_ask_set(app: AppHandle, enabled: bool) -> Result<bool, AppError> {
+    run(&app, move |s| s.secret_ask_set(enabled)).await
 }

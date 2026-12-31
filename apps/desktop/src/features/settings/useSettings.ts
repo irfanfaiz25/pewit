@@ -5,6 +5,7 @@ import type { NotchHover } from '@/lib/ipc/notchHover';
 import type { NotchBackground } from '@/lib/ipc/notchGlass';
 import type { NotchStyle } from '@/lib/ipc/notchStyle';
 import {
+  toSecretAskError,
   toSettingsError,
   type LoginState,
   type PanelMode,
@@ -31,6 +32,7 @@ export interface Settings {
   todoReminder: boolean | null;
   /** Whether Pewit says so when a note looks like it holds a password (D-200). Null until known. */
   secretNotice: boolean | null;
+  secretAsk: boolean | null;
   /** Whether alerts show in the notch (the island). Null until known. */
   islandAlerts: boolean | null;
   /** Whether the closed notch shows a status when something needs the person. Null until known. */
@@ -58,6 +60,7 @@ export interface Settings {
   setAutoCopy: (enabled: boolean) => Promise<void>;
   setTodoReminder: (enabled: boolean) => Promise<void>;
   setSecretNotice: (enabled: boolean) => Promise<void>;
+  setSecretAsk: (enabled: boolean) => Promise<void>;
   setIslandAlerts: (enabled: boolean) => Promise<void>;
   setIslandStatus: (enabled: boolean) => Promise<void>;
   setIslandMascot: (mode: MascotMode) => Promise<void>;
@@ -86,6 +89,7 @@ export function useSettings(api: SettingsApi): Settings {
   const [autoCopy, setAutoCopyState] = useState<boolean | null>(null);
   const [todoReminder, setTodoReminderState] = useState<boolean | null>(null);
   const [secretNotice, setSecretNoticeState] = useState<boolean | null>(null);
+  const [secretAsk, setSecretAskState] = useState<boolean | null>(null);
   const [islandAlerts, setIslandAlertsState] = useState<boolean | null>(null);
   const [islandStatus, setIslandStatusState] = useState<boolean | null>(null);
   const [islandMascot, setIslandMascotState] = useState<MascotMode | null>(null);
@@ -108,6 +112,7 @@ export function useSettings(api: SettingsApi): Settings {
       api.autoCopyGet(),
       api.todoReminderGet(),
       api.secretNoticeGet(),
+      api.secretAskGet(),
       api.islandAlertsGet(),
       api.islandStatusGet(),
       api.islandMascotGet(),
@@ -128,6 +133,7 @@ export function useSettings(api: SettingsApi): Settings {
           nextAutoCopy,
           nextTodoReminder,
           nextSecretNotice,
+          nextSecretAsk,
           nextIslandAlerts,
           nextIslandStatus,
           nextIslandMascot,
@@ -151,6 +157,7 @@ export function useSettings(api: SettingsApi): Settings {
           setAutoCopyState(nextAutoCopy);
           setTodoReminderState(nextTodoReminder);
           setSecretNoticeState(nextSecretNotice);
+          setSecretAskState(nextSecretAsk);
           setIslandAlertsState(nextIslandAlerts);
           setIslandStatusState(nextIslandStatus);
           setIslandMascotState(nextIslandMascot);
@@ -264,6 +271,21 @@ export function useSettings(api: SettingsApi): Settings {
         setError(null);
       } catch (failure) {
         setError(toSettingsError(failure));
+      }
+    },
+    [api],
+  );
+
+  const setSecretAsk = useCallback(
+    async (enabled: boolean) => {
+      // The switch waits while macOS asks.
+      setSecretAskState(null);
+      try {
+        setSecretAskState(await api.secretAskSet(enabled));
+        setError(null);
+      } catch (failure) {
+        setSecretAskState(!enabled);
+        setError(toSecretAskError(failure));
       }
     },
     [api],
@@ -413,6 +435,7 @@ export function useSettings(api: SettingsApi): Settings {
     autoCopy,
     todoReminder,
     secretNotice,
+    secretAsk,
     islandAlerts,
     islandStatus,
     islandMascot,
@@ -432,6 +455,7 @@ export function useSettings(api: SettingsApi): Settings {
     setAutoCopy,
     setTodoReminder,
     setSecretNotice,
+    setSecretAsk,
     setIslandAlerts,
     setIslandStatus,
     setIslandMascot,

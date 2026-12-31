@@ -188,6 +188,8 @@ const COMMANDS: &[&str] = &[
     "note_secret_ask",
     "secret_notice_get",
     "secret_notice_set",
+    "secret_ask_get",
+    "secret_ask_set",
     "backups_replace",
     "notes_get",
     "notes_pop_out",

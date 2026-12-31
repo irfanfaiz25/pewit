@@ -6,7 +6,7 @@ import type { NoteSecrets, SecretMessage } from './useNoteSecrets';
 
 /** How long a plain message stays; a question stays until it is answered. */
 const TOLD_MS = 6000;
-const TOLD: readonly SecretMessage['kind'][] = ['cleaned', 'copied', 'nested'];
+const TOLD: readonly SecretMessage['kind'][] = ['cleaned', 'copied', 'nested', 'missed'];
 
 interface SecretLinesProps {
   secrets: NoteSecrets;

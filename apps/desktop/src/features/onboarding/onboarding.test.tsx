@@ -34,6 +34,8 @@ function makeSettingsApi(hasNotch = true, overrides: Partial<SettingsApi> = {}):
     autoCopyGet: vi.fn(() => Promise.resolve(true)),
     secretNoticeGet: vi.fn(() => Promise.resolve(true)),
     secretNoticeSet: vi.fn((enabled: boolean) => Promise.resolve(enabled)),
+    secretAskGet: vi.fn(() => Promise.resolve(true)),
+    secretAskSet: vi.fn((enabled: boolean) => Promise.resolve(enabled)),
     todoReminderGet: vi.fn(() => Promise.resolve(true)),
     todoReminderSet: vi.fn(() => Promise.resolve()),
     islandAlertsGet: vi.fn(() => Promise.resolve(true)),

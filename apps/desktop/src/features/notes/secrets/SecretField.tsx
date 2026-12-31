@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface SecretFieldProps {
-  onSave: (value: string) => void;
+  /** The field keeps what was typed until this is done; the owner closes it then. */
+  onSave: (value: string) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -10,12 +11,15 @@ interface SecretFieldProps {
 export function SecretField({ onSave, onCancel }: SecretFieldProps) {
   const { t } = useTranslation();
   const [value, setValue] = useState('');
+  const [saving, setSaving] = useState(false);
   return (
     <form
       className="flex min-w-0 items-center gap-1.5"
       onSubmit={(event) => {
         event.preventDefault();
-        if (value.trim()) onSave(value.trim());
+        if (!value.trim() || saving) return;
+        setSaving(true);
+        void onSave(value.trim()).finally(() => setSaving(false));
       }}
     >
       <input
@@ -39,7 +43,7 @@ export function SecretField({ onSave, onCancel }: SecretFieldProps) {
       />
       <button
         type="submit"
-        disabled={!value.trim()}
+        disabled={!value.trim() || saving}
         className="text-clay-text h-7 shrink-0 px-1.5 text-[12px] font-semibold disabled:opacity-50"
       >
         {t('notes.secret.insert')}

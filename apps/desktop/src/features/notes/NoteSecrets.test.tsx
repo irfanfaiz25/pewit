@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
-import type { DataApi, Note } from '@/lib/ipc/data';
+import { errorMessageKey, type DataApi, type Note, type UiError } from '@/lib/ipc/data';
 import { leaving } from '@/features/docs/editor/leaving';
 import { fakeReminders } from '@/features/reminders/testing';
 import NoteBodyEditor from './NoteBodyEditor';
@@ -59,8 +59,9 @@ describe('secret text in the editor (D-200)', () => {
     const { api, away } = makeApi();
     const saved: string[] = [];
     const keep = vi.fn(() => Promise.resolve(true));
+    const failed = vi.fn<(error: UiError) => void>();
     function Harness() {
-      const secrets = useNoteSecrets(api, () => {});
+      const secrets = useNoteSecrets(api, failed);
       const [first] = useState(text);
       return (
         <>
@@ -71,20 +72,21 @@ describe('secret text in the editor (D-200)', () => {
             secrets={{ noteId: 'n1', ids, secrets, keep }}
           />
           <SecretLines secrets={secrets} onPrivate={() => {}} />
+          {secrets.asking && <p>held open</p>}
         </>
       );
     }
     const drawn = render(<Harness />);
     const view = EditorView.findFromDOM(await screen.findByRole('textbox', { name: 'Note' }));
     if (!view) throw new Error('no editor');
-    return { api, away, view, saved, keep, unmount: drawn.unmount };
+    return { api, away, view, saved, keep, failed, unmount: drawn.unmount };
   }
 
   it('takes the selected text out of the note and shows dots', async () => {
     const { api, view, saved, keep } = await setup(`password: ${VALUE} !`);
     view.dispatch({ selection: { anchor: 9, head: 18 } });
     await userEvent.click(screen.getByRole('button', { name: 'Make secret' }));
-    await waitFor(() => expect(api.noteSecretSettle).toHaveBeenCalledWith('n1', 'a1'));
+    await waitFor(() => expect(api.noteSecretSettle).toHaveBeenCalledWith('n1', 'a1', VALUE));
     expect(api.noteSecretAdd).toHaveBeenCalledWith('n1', VALUE);
     expect(saved.at(-1)).toBe('password: {{secret:a1}} !');
     expect(keep).toHaveBeenCalled();
@@ -157,6 +159,41 @@ describe('secret text in the editor (D-200)', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('keeps a typed secret in its field when it could not be stored', async () => {
+    const { api, saved } = await setup('pw ');
+    await userEvent.click(screen.getByRole('button', { name: 'Make secret' }));
+    const field = screen.getByLabelText('Secret text', { selector: 'input' });
+    api.noteSecretAdd.mockRejectedValueOnce({ code: 'secret', why: 'unavailable' });
+    await userEvent.type(field, `${VALUE}{Enter}`);
+    expect(field).toBeInTheDocument();
+    expect(field).toHaveValue(VALUE);
+    expect(saved).toEqual([]);
+    await userEvent.type(field, '{Enter}');
+    await waitFor(() => expect(saved.at(-1)).toContain('{{secret:a1}}'));
+    expect(field).not.toBeInTheDocument();
+  });
+
+  it('says that macOS asks, stays quiet after a no, and says why it cannot open one (D-210)', async () => {
+    const { api, view, failed } = await setup('{{secret:a1}}', ['a1']);
+    const show = screen.getByRole('button', { name: 'Show' });
+    const answers = [
+      { code: 'secret', why: 'cancelled' },
+      { code: 'secret', why: 'not_here' },
+    ];
+    for (const answer of answers) {
+      let no: (reason: unknown) => void = () => {};
+      api.noteSecretShow.mockReturnValueOnce(new Promise((_, reject) => (no = reject)));
+      await userEvent.click(show);
+      expect(screen.getByText('held open')).toBeInTheDocument();
+      await act(async () => no(answer));
+      expect(screen.queryByText('held open')).toBeNull();
+      expect(view.contentDOM).not.toHaveTextContent(VALUE);
+    }
+    expect(failed.mock.calls).toEqual([[answers[1]]]);
+    const said = failed.mock.calls.map(([error]) => i18n.t(errorMessageKey(error)));
+    expect(said.join()).toMatch(/Cannot be opened on this/);
   });
 
   it('copies without the page getting the value', async () => {
@@ -242,7 +279,7 @@ describe('secret text in the list of notes (D-200)', () => {
     await waitFor(() =>
       expect(api.notesUpdate).toHaveBeenCalledWith('n1', { body: 'password: {{secret:a1}}' }),
     );
-    expect(api.noteSecretSettle).toHaveBeenCalledWith('n1', 'a1');
+    expect(api.noteSecretSettle).toHaveBeenCalledWith('n1', 'a1', VALUE);
   });
 
   it('asks nothing about a private note, or one without a password', async () => {

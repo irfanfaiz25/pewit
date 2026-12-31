@@ -15,6 +15,7 @@ pub mod docs_folder;
 pub mod docs_watch;
 mod draw_marks;
 pub mod editor;
+pub mod enclave;
 pub mod export;
 pub mod finding_card;
 pub mod front;

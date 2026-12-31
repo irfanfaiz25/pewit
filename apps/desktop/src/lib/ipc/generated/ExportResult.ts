@@ -18,6 +18,10 @@ docsFailed: number,
  */
 secrets: number, 
 /**
+ * Secrets that were asked for and are not in it: they cannot be opened on this Mac.
+ */
+secretsFailed: number, 
+/**
  * Pictures that are not in the export, because their file could not be read. Their findings are.
  */
 picturesFailed: number, };

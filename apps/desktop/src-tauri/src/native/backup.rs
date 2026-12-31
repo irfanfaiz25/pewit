@@ -33,6 +33,11 @@ pub fn start(services: Arc<Services>, data_dir: PathBuf) {
         .spawn(move || {
             thread::sleep(FIRST_DELAY);
             loop {
+                // Before today's snapshot, so that one has them sealed. Again each time, because the enclave does nothing
+                // while the screen is locked.
+                if let Err(error) = services.secrets_seal_plain() {
+                    eprintln!("could not seal the secrets of before: {error}");
+                }
                 if let Err(error) = services.backup_daily(&data_dir, false) {
                     eprintln!("could not take the daily backup: {error:?}");
                 }

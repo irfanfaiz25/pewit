@@ -212,6 +212,8 @@ const SETTINGS = [
   'todo_time_reminder_set',
   'secret_notice_get',
   'secret_notice_set',
+  'secret_ask_get',
+  'secret_ask_set',
   'updater_check',
   'updater_install',
   'updater_set',

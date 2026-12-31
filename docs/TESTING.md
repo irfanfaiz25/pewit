@@ -1434,7 +1434,7 @@ Automated: `domain::findings::card`, `services::findings`, `FindingCard`, `check
 
 ### Secret text (22E)
 
-Automated: `domain::secrets`; `services::note_outlet` (a marker word made secret, then looked for in every agent tool, a link, a doc, search, Trash, the agents' log and exports); `services::note_secrets` (the files on disk hold it once, in its own row; old backups go when asked; unused values go after a day); `secret_clipboard` (on a clipboard of its own); `looksSecret` with 60 texts in both languages, half of them harmless; `NoteSecrets.test.tsx`; and `e2e/layout.spec.ts` at 260, 320 and 640 px in both languages (Show with the keyboard, ⇧⌘H, undo, cut and paste, the field).
+Automated: `domain::secrets`; `services::note_outlet` (a marker word made secret, then looked for in every agent tool, a link, a doc, search, Trash, the agents' log and exports); `services::note_secrets` (no file on disk holds it; old backups go when asked; unused values go after a day); `secret_clipboard` (on a clipboard of its own); `looksSecret` with 60 texts in both languages, half of them harmless; `NoteSecrets.test.tsx`; and `e2e/layout.spec.ts` at 260, 320 and 640 px in both languages (Show with the keyboard, ⇧⌘H, undo, cut and paste, the field).
 
 By hand, in the built app:
 
@@ -1444,6 +1444,26 @@ By hand, in the built app:
 - [ ] Hide text in a note with a live link: Pewit says that the link still shows it, and "Update the link" changes the page.
 - [ ] Ask an agent to read the note and to change its password.
 - [ ] Hide text in a note in its own window.
+
+### Sealed secrets (22F)
+
+Automated: `native::enclave` with the real chip where there is one and the screen is unlocked (a wrong key, changed bytes, a blob of another chip, and never a question); `services::vault` with a fake chip (when it asks, a no, another Mac, the switch, plain values of before, a stop halfway, the answer let go after its time); `domain::secret_seal`; `store::db` (the plain row comes along); `note_outlet` (an export with a password); `archive.test.tsx`, `settings.test.tsx`, `NoteSecrets.test.tsx`.
+
+By hand, once with someone at the Mac: `cargo test --lib the_real_question -- --ignored`. macOS asks once; a second question is a failure.
+
+By hand, in the built app:
+
+- [ ] Show a secret from the notch: macOS asks, the notch stays open, and the value is there after Touch ID. The next one within 5 minutes does not ask.
+- [ ] Cancel the question: nothing is shown and no error. Show again asks again.
+- [ ] Lock and unlock the screen: Show asks again.
+- [ ] With the lid closed, or a finger it does not know: the password works.
+- [ ] Copy asks too. A new secret does not.
+- [ ] Settings → General: turning the question off asks once, and Show then does not. Turning it on asks once.
+- [ ] Update Pewit to another build: the same secret opens.
+- [ ] Export with a password, import on another Mac: the secret opens there. Without the password it is dots.
+- [ ] On a Mac with a restored backup and closed secrets: importing the export with its password opens them.
+- [ ] With another app in front, lock the screen and unlock it at once: Show asks again.
+- [ ] Restore a backup from this Mac: secrets open. On another Mac: "Cannot be opened on this Mac", and it is still there after going back.
 
 ### Private notes (22E)
 

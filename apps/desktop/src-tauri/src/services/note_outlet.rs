@@ -53,6 +53,7 @@ mod tests {
     use serde_json::{Value, json};
 
     use crate::domain::agent::{AgentTool, ErrorCode, TOOL_NAMES};
+    use crate::domain::archive::ArchiveError;
     use crate::domain::error::{AppError, Field, Reason};
     use crate::domain::model::{NewNote, NewSpace, NotePatch, TrashKind};
     use crate::domain::secrets::{DOTS, FOR_AGENTS, reference};
@@ -284,9 +285,11 @@ mod tests {
         t.services.notes_set_private(&t.note, true, false).unwrap();
         let folder = std::env::temp_dir().join(format!("pewit-private-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
-        let made = t.services.export_all(&folder, false).unwrap();
+        let made = t.services.export_all(&folder, None).unwrap();
         let (fresh, _, _docs) = docs_fixture();
-        fresh.import_from(Path::new(&made.path), true).unwrap();
+        fresh
+            .import_from(Path::new(&made.path), true, None)
+            .unwrap();
         std::fs::remove_dir_all(&folder).unwrap();
         assert!(fresh.notes_get(&t.note).unwrap().private);
     }
@@ -304,7 +307,7 @@ mod tests {
                 },
             )
             .unwrap();
-        t.services.note_secret_settle(&t.note, &id).unwrap();
+        t.services.note_secret_settle(&t.note, &id, MARKER).unwrap();
         id
     }
 
@@ -408,26 +411,46 @@ mod tests {
         assert!(!logged(&t).unwrap().contains(MARKER));
     }
 
+    const PASSWORD: &str = "a long password";
+
     #[test]
     fn an_export_has_secrets_only_when_asked() {
         let t = setup();
         let id = hide(&t);
         let folder = std::env::temp_dir().join(format!("pewit-secrets-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
-        let without = t.services.export_all(&folder, false).unwrap();
-        let with = t.services.export_all(&folder, true).unwrap();
+        let without = t.services.export_all(&folder, None).unwrap();
+        let with = t.services.export_all(&folder, Some(PASSWORD)).unwrap();
         assert_eq!((without.secrets, with.secrets), (0, 1));
         let text = |path: &str| {
             std::fs::read_to_string(Path::new(path).join("pewit-export.json")).unwrap()
         };
         assert!(!text(&without.path).contains(MARKER) && text(&without.path).contains(DOTS));
-        assert!(text(&with.path).contains(MARKER));
+        assert!(!text(&with.path).contains(MARKER) && text(&with.path).contains(&id));
 
         let (plain, _, _docs) = docs_fixture();
-        plain.import_from(Path::new(&without.path), true).unwrap();
+        plain
+            .import_from(Path::new(&without.path), true, None)
+            .unwrap();
         assert!(plain.notes_get(&t.note).unwrap().body.contains(DOTS));
+        // The wrong password imports nothing; none at all brings the note, with dots.
         let (full, _, _more) = docs_fixture();
-        full.import_from(Path::new(&with.path), true).unwrap();
+        let wrong = full.import_from(Path::new(&with.path), true, Some("another password"));
+        assert_eq!(wrong, Err(ArchiveError::WrongPassword));
+        assert!(full.notes_get(&t.note).is_err());
+        let preview = full
+            .import_from(Path::new(&with.path), false, None)
+            .unwrap();
+        assert_eq!(preview.secrets, 1);
+        let (dots, _, _third) = docs_fixture();
+        dots.import_from(Path::new(&with.path), true, None).unwrap();
+        assert!(dots.notes_get(&t.note).unwrap().body.contains(DOTS));
+        assert_eq!(
+            t.services.export_all(&folder, Some("short")),
+            Err(ArchiveError::ShortPassword)
+        );
+        full.import_from(Path::new(&with.path), true, Some(PASSWORD))
+            .unwrap();
         assert_eq!(full.note_secret_value(&t.note, &id).unwrap(), MARKER);
         std::fs::remove_dir_all(&folder).unwrap();
     }

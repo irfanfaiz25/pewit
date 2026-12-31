@@ -209,7 +209,7 @@ export interface DataApi {
   /** Puts it on the clipboard for a minute, without giving it to the page. */
   noteSecretCopy(noteId: string, id: string): Promise<boolean>;
   /** Once the text without it is saved: removes what is left of it. Resolves to the live link that still shows it. */
-  noteSecretSettle(noteId: string, id: string): Promise<string | null>;
+  noteSecretSettle(noteId: string, id: string, value: string): Promise<string | null>;
   noteSecretUpdateLink(shareId: string): Promise<void>;
   /** Whether to say now that this note looks like it holds a password (once per note). */
   noteSecretAsk(noteId: string): Promise<boolean>;
@@ -349,7 +349,7 @@ export const tauriDataApi: DataApi = {
   noteSecretAdd: (noteId, value) => invoke('note_secret_add', { noteId, value }),
   noteSecretShow: (noteId, id) => invoke('note_secret_show', { noteId, id }),
   noteSecretCopy: (noteId, id) => invoke('note_secret_copy', { noteId, id }),
-  noteSecretSettle: (noteId, id) => invoke('note_secret_settle', { noteId, id }),
+  noteSecretSettle: (noteId, id, value) => invoke('note_secret_settle', { noteId, id, value }),
   noteSecretUpdateLink: async (shareId) => {
     await invoke('share_update', { id: shareId });
   },
@@ -411,7 +411,7 @@ export const tauriDataApi: DataApi = {
 /** What the UI shows for a failure: a known Rust error, or something unexpected. */
 export type UiError = AppError | { code: 'unknown' };
 
-const KNOWN_CODES = ['not_found', 'invalid', 'conflict', 'storage', 'offline', 'service'];
+const KNOWN_CODES = ['not_found', 'invalid', 'conflict', 'storage', 'offline', 'service', 'secret'];
 
 /** `invoke` rejects with the serialized `AppError`; anything else is treated as unknown. */
 export function toUiError(error: unknown): UiError {
@@ -442,6 +442,8 @@ export function errorMessageKey(error: UiError): string {
       return 'errors.offline';
     case 'service':
       return 'errors.service';
+    case 'secret':
+      return `errors.secret.${error.why}`;
     default:
       return 'errors.unknown';
   }

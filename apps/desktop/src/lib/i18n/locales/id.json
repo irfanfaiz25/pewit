@@ -470,7 +470,13 @@
       "finding": "Gambarnya baru saja berubah. Coba lagi."
     },
     "offline": "Pewit tidak dapat terhubung ke internet. Periksa koneksi Anda lalu coba lagi.",
-    "service": "Layanan berbagi tidak merespons dengan benar. Coba lagi sebentar lagi."
+    "service": "Layanan berbagi tidak merespons dengan benar. Coba lagi sebentar lagi.",
+    "secret": {
+      "cancelled": "Dibatalkan.",
+      "not_here": "Tidak bisa dibuka di Mac ini. Teks ini dirahasiakan di Mac lain, atau sebelum Mac ini dihapus isinya. Isinya tetap disimpan.",
+      "no_password": "Mac ini belum punya kata sandi, jadi macOS tidak bisa memastikan siapa Anda. Buat dulu di Pengaturan Sistem.",
+      "unavailable": "macOS belum bisa membuka atau melindunginya sekarang. Coba lagi."
+    }
   },
   "notes": {
     "title": "Catatan",
@@ -560,7 +566,8 @@
       "found": "“{{title}}” sepertinya berisi kata sandi. Agen yang boleh membaca Space ini bisa melihatnya.",
       "hideFound": "Rahasiakan teksnya",
       "leave": "Biarkan",
-      "promote": "Teks rahasianya tertinggal bersama catatan ini di Baru dihapus. Di dokumen tertulis •••••• sebagai gantinya."
+      "promote": "Teks rahasianya tertinggal bersama catatan ini di Baru dihapus. Di dokumen tertulis •••••• sebagai gantinya.",
+      "missed": "Catatannya sudah ditutup sebelum rahasianya masuk. Ketik lagi."
     }
   },
   "search": {
@@ -602,7 +609,9 @@
       "save_failed": "Pewit tidak bisa menyimpannya. Coba lagi.",
       "unavailable": "Tidak tersedia di build pengembangan.",
       "failed": "macOS tidak mengizinkannya. Cek Pengaturan Sistem, Umum, Item Login.",
-      "unknown": "Terjadi kesalahan. Coba lagi."
+      "unknown": "Terjadi kesalahan. Coba lagi.",
+      "no_password": "Mac ini belum punya kata sandi, jadi macOS tidak bisa bertanya. Buat dulu di Pengaturan Sistem.",
+      "secrets_closed": "Teks rahasia Anda tidak bisa dibuka, jadi tidak ada yang diubah. Coba lagi."
     },
     "panels": {
       "label": "Panel",
@@ -694,7 +703,10 @@
         "io": "Pewit tidak bisa membaca atau menulis di sana. Periksa folder dan ruang kosongnya.",
         "nothing_to_import": "Pilih folder untuk diimpor dulu.",
         "storage": "Pewit tidak bisa menyimpannya. Tidak ada yang diubah.",
-        "unknown": "Terjadi kesalahan. Silakan coba lagi."
+        "unknown": "Terjadi kesalahan. Silakan coba lagi.",
+        "short_password": "Kata sandi itu terlalu pendek.",
+        "wrong_password": "Itu bukan kata sandi ekspor ini. Tidak ada yang diimpor.",
+        "secrets_closed": "Teks rahasia Anda tidak bisa dibuka atau dilindungi di Mac ini, jadi tidak ada yang dilakukan. Coba lagi."
       },
       "exportedFindings_one": "{{count}} temuan beserta gambarnya.",
       "exportedFindings_other": "{{count}} temuan beserta gambarnya.",
@@ -702,9 +714,24 @@
       "picturesFailed_one": "{{count}} gambar tidak bisa dibaca dan dilewati.",
       "picturesFailed_other": "{{count}} gambar tidak bisa dibaca dan dilewati.",
       "withSecrets": "Sertakan teks rahasia",
-      "withSecretsHint": "Filenya lalu memuat kata sandi Anda sebagai teks biasa. Tanpa ini tertulis •••••• sebagai gantinya.",
-      "exportedSecrets_one": "{{count}} rahasia ada di dalamnya sebagai teks biasa. Simpan foldernya baik-baik.",
-      "exportedSecrets_other": "{{count}} rahasia ada di dalamnya sebagai teks biasa. Simpan foldernya baik-baik."
+      "withSecretsHint": "Di dalam file, teks itu dilindungi kata sandi pilihan Anda. Tanpa ini tertulis •••••• sebagai gantinya.",
+      "exportedSecrets_one": "{{count}} rahasia ada di dalamnya, dilindungi kata sandi Anda.",
+      "exportedSecrets_other": "{{count}} rahasia ada di dalamnya, dilindungi kata sandi Anda.",
+      "secretsFailed_one": "{{count}} rahasia tidak bisa dibuka di Mac ini, jadi tidak ikut.",
+      "secretsFailed_other": "{{count}} rahasia tidak bisa dibuka di Mac ini, jadi tidak ikut.",
+      "password": "Kata sandi untuk ekspor ini",
+      "passwordAgain": "Ketik sekali lagi",
+      "passwordShort": "Minimal {{count}} karakter.",
+      "passwordDiffers": "Keduanya belum sama.",
+      "passwordKeep": "Simpan baik-baik. Tanpa kata sandi ini, rahasianya tidak bisa dibuka siapa pun.",
+      "importPassword": "Kata sandi ekspor",
+      "importSecrets_one": "Ada {{count}} rahasia di dalamnya. Tanpa kata sandi, tertulis •••••• sebagai gantinya, dan tidak bisa ditambahkan nanti.",
+      "importSecrets_other": "Ada {{count}} rahasia di dalamnya. Tanpa kata sandi, tertulis •••••• sebagai gantinya, dan tidak bisa ditambahkan nanti.",
+      "confirmWithout": "Impor tanpa rahasia",
+      "importOpens_one": "Kata sandi itu juga membuka {{count}} rahasia yang tertutup di Mac ini.",
+      "importOpens_other": "Kata sandi itu juga membuka {{count}} rahasia yang tertutup di Mac ini.",
+      "importFailed_one": "{{count}} rahasia di ekspor itu rusak dan kini tertulis ••••••.",
+      "importFailed_other": "{{count}} rahasia di ekspor itu rusak dan kini tertulis ••••••."
     },
     "tabs": {
       "general": "Umum",
@@ -1096,7 +1123,7 @@
       "resetCancel": "Batal"
     },
     "keywords": {
-      "general": "panel login mulai pengingat todo tema bahasa paper ink gelap terang markdown tanda editor kata sandi rahasia",
+      "general": "panel login mulai pengingat todo tema bahasa paper ink gelap terang markdown tanda editor kata sandi rahasia touch id enkripsi",
       "shortcuts": "keyboard pintasan tangkap hotkey salin catatan temuan",
       "checkin": "standup templat harian check-in",
       "data": "folder berkas markdown lokasi cadangan ekspor impor arsip sampah terhapus pulihkan gambar temuan",
@@ -1319,7 +1346,11 @@
     },
     "secretNotice": {
       "label": "Beri tahu jika catatan sepertinya berisi kata sandi",
-      "hint": "Sekali per catatan, saat Anda menutupnya, dan hanya di Mac ini. Teks rahasia tersembunyi dari agen, tautan, dan ekspor, tapi belum dienkripsi."
+      "hint": "Sekali per catatan, saat Anda menutupnya, dan hanya di Mac ini."
+    },
+    "secretAsk": {
+      "label": "Minta Touch ID untuk melihat teks rahasia",
+      "hint": "Atau kata sandi Mac ini. Satu jawaban berlaku 5 menit, atau sampai layar terkunci. Teks rahasia selalu dienkripsi dan hanya terbuka di Mac ini: untuk memindahkannya, ekspor dengan kata sandi."
     }
   },
   "docs": {

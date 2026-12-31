@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { toUiError } from './data';
 import { tauriNotchHoverApi, type NotchHover } from './notchHover';
 import { tauriNotchBackgroundApi, type NotchBackground } from './notchGlass';
 import { tauriNotchStyleApi, type NotchStyle } from './notchStyle';
@@ -26,7 +27,15 @@ export interface PanelModeState {
 
 /** The codes of `ShortcutError` and `LoginError` in Rust; anything else is shown as unknown. */
 export type SettingsErrorCode =
-  'invalid' | 'needs_modifier' | 'taken' | 'save_failed' | 'unavailable' | 'failed' | 'unknown';
+  | 'invalid'
+  | 'needs_modifier'
+  | 'taken'
+  | 'save_failed'
+  | 'unavailable'
+  | 'failed'
+  | 'no_password'
+  | 'secrets_closed'
+  | 'unknown';
 
 const KNOWN: SettingsErrorCode[] = [
   'invalid',
@@ -36,6 +45,14 @@ const KNOWN: SettingsErrorCode[] = [
   'unavailable',
   'failed',
 ];
+
+/** What a failed change of the Touch ID switch means here; null when the person only put the question away. */
+export function toSecretAskError(error: unknown): SettingsErrorCode | null {
+  const failure = toUiError(error);
+  if (failure.code !== 'secret') return 'unknown';
+  if (failure.why === 'cancelled') return null;
+  return failure.why === 'no_password' ? 'no_password' : 'secrets_closed';
+}
 
 export function toSettingsError(error: unknown): SettingsErrorCode {
   return typeof error === 'string' && (KNOWN as string[]).includes(error)
@@ -74,6 +91,10 @@ export interface SettingsApi {
   /** Whether Pewit says so when a note looks like it holds a password (D-200). */
   secretNoticeGet(): Promise<boolean>;
   secretNoticeSet(enabled: boolean): Promise<boolean>;
+  /** Whether macOS asks for Touch ID or the password before a secret is shown or copied (D-210). */
+  secretAskGet(): Promise<boolean>;
+  /** macOS asks before it changes, once there was a secret. */
+  secretAskSet(enabled: boolean): Promise<boolean>;
   /** "Show alerts in the notch" (D-073). */
   islandAlertsGet(): Promise<boolean>;
   islandAlertsSet(enabled: boolean): Promise<void>;
@@ -120,6 +141,8 @@ export const tauriSettingsApi: SettingsApi = {
   todoReminderGet: () => invoke<boolean>('todo_time_reminder_get'),
   secretNoticeGet: () => invoke<boolean>('secret_notice_get'),
   secretNoticeSet: (enabled) => invoke<boolean>('secret_notice_set', { enabled }),
+  secretAskGet: () => invoke<boolean>('secret_ask_get'),
+  secretAskSet: (enabled) => invoke<boolean>('secret_ask_set', { enabled }),
   islandAlertsGet: () => invoke<boolean>('island_alerts_get'),
   islandAlertsSet: (enabled) =>
     invoke<null>('island_alerts_set', { enabled }).then(() => undefined),

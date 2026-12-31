@@ -8,6 +8,8 @@ use std::fmt;
 use serde::Serialize;
 use ts_rs::TS;
 
+use super::secret_seal::SealError;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
@@ -113,6 +115,10 @@ pub enum AppError {
     Storage,
     /// The share service could not be reached (no internet, or it did not answer in time).
     Offline,
+    /// A piece of secret text could not be sealed or opened (D-210). It is kept as it is.
+    Secret {
+        why: SealError,
+    },
     /// The share service answered, but refused or failed (too many requests, down, an unexpected answer).
     Service,
 }
@@ -141,6 +147,7 @@ impl fmt::Display for AppError {
             Self::Conflict { entity } => write!(f, "{entity:?} changed elsewhere"),
             Self::Storage => write!(f, "storage error"),
             Self::Offline => write!(f, "share service unreachable"),
+            Self::Secret { why } => write!(f, "secret text: {why:?}"),
             Self::Service => write!(f, "share service failed"),
         }
     }
@@ -151,5 +158,11 @@ impl std::error::Error for AppError {}
 impl From<rusqlite::Error> for AppError {
     fn from(error: rusqlite::Error) -> Self {
         Self::storage(error)
+    }
+}
+
+impl From<SealError> for AppError {
+    fn from(why: SealError) -> Self {
+        Self::Secret { why }
     }
 }

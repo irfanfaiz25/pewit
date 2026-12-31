@@ -205,8 +205,9 @@ export function NotchPanel() {
   // The mirror (D-170) lies over the body of the open panel until it is closed.
   const mirror = useMirror(tauriCameraApi);
   const notch = useNotch(tauriNotchApi, {
-    // The viewer of a finding's pictures has the keyboard while it is open, and gives it back (D-203).
-    holdOpen: mirror.asking || session.findings.check.zooming,
+    // The viewer of a finding's pictures has the keyboard while it is open, and gives it back (D-203). So has macOS while
+    // it asks for Touch ID (D-210).
+    holdOpen: mirror.asking || session.findings.check.zooming || session.notes.secrets.asking,
     pill:
       near !== null ||
       (statusOn && urgent > 0) ||

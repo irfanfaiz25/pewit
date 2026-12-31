@@ -50,6 +50,7 @@ mod todo_reminders;
 mod todos;
 mod trash;
 mod usage;
+mod vault;
 
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -129,6 +130,8 @@ pub struct Services {
     calendar: Arc<dyn CalendarSource>,
     /// When the calendar was read for meetings over a prayer, and when to read it next (D-192). Nothing: now.
     meeting_look: Mutex<Option<prayer::Look>>,
+    /// Seals secret text (D-210). Without an enclave until `with_enclave`.
+    vault: vault::Vault,
 }
 
 pub use agent_writes::{AgentActivity, AgentChange};
@@ -139,6 +142,7 @@ pub use prayer_http::MyQuran;
 pub use share::ShareTransport;
 pub use share_findings::{FindingsLink, FindingsOffer, StillShown};
 pub use share_http::HttpTransport;
+pub use vault::{Enclave, Opener, SealError};
 
 impl Services {
     pub fn new(
@@ -165,6 +169,7 @@ impl Services {
             prayer_run: Mutex::new(prayer::Run::default()),
             calendar: Arc::new(calendar::NoCalendar),
             meeting_look: Mutex::new(None),
+            vault: vault::Vault::default(),
         }
     }
 
@@ -281,7 +286,8 @@ pub mod testing {
             clock.clone(),
             Arc::new(SeqIds::default()),
             DocFiles::new(unused),
-        );
+        )
+        .with_enclave(Arc::new(vault::testing::Chip::default()));
         (services, clock)
     }
 
@@ -301,7 +307,8 @@ pub mod testing {
             clock.clone(),
             Arc::new(SeqIds::default()),
             temp.files.clone(),
-        );
+        )
+        .with_enclave(Arc::new(vault::testing::Chip::default()));
         (services, clock, temp)
     }
 }

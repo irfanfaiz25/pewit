@@ -2742,6 +2742,18 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **Screen sharing is not noticed.** macOS has no public way to ask for it, so only the 10 seconds, a lock and dark displays hide a value (KI-072). The plan had promised more.
 - Alternatives: keep the undo and warn (nobody expects it); delete old backups by itself (the one time they are needed is not the time to learn that); encrypt now (it is 22F, with a review of its own).
 
+## D-210: How secret text is sealed (2026-12-31, accepted; details of D-201)
+
+- **Every value has a random key of its own,** sealed for the enclave, instead of one key for all. A new secret can then be saved without asking, because sealing needs only the public half; and Pewit never keeps a key, only the answer the person gave to macOS. Opening one takes 5 ms.
+- **The answer counts for 5 minutes, from the moment it is given,** and ends at once when the screen locks, sleeps or is covered, or Pewit is hidden.
+- **The switch makes a new enclave key,** since the chip fixes at birth whether it asks. All values are opened, sealed again and read back before the old one goes, and macOS asks once for it in both directions.
+- **Before it seals, Pewit asks the chip whether it can use the key.** With asking forbidden, a good key says "I would have to ask" and one of another Mac says something else (tried in a spike). So a secret is never sealed for a key that is not here, and nobody is asked for one that cannot be opened.
+- **No dependency.** Security.framework and CommonCrypto are part of macOS; about ten functions are declared by hand. One name, `toid` (the blob of a key), is not in Apple's public headers. If a macOS drops it, sealing fails and says so, and an export made before is the way back.
+- **An export has secrets only with a password,** never as plain text any more. Without the password an import has dots.
+- **Importing that file opens closed secrets again.** The one exception to "what is here stays": the same secret of the same note, only when this Mac cannot open it, and only with the password.
+- The enclave does nothing while the screen is locked. Values of before are therefore tried again every hour.
+- Alternatives: one key for all, in memory for 5 minutes (as planned; saving while locked needs a second way then); asking at every Show (tiresome with ten passwords in a note); CryptoKit through Swift (a second language in the build for four calls).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

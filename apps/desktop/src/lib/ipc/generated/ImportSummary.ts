@@ -6,6 +6,18 @@ import type { KindSummary } from "./KindSummary";
  */
 export type ImportSummary = { spaces: KindSummary, todos: KindSummary, notes: KindSummary, reminders: KindSummary, docs: KindSummary, steps: KindSummary, series: KindSummary, projects: KindSummary, findings: KindSummary, 
 /**
+ * Secrets in the file: they come along only with the password of the export.
+ */
+secrets: number, 
+/**
+ * Those of them that are here already and cannot be opened on this Mac: the file can bring them back.
+ */
+secretsClosed: number, 
+/**
+ * Those of them that did not open with the password: damaged.
+ */
+secretsFailed: number, 
+/**
  * When the export was made, in UTC milliseconds (0 when it does not say).
  */
 exportedAt: number, };

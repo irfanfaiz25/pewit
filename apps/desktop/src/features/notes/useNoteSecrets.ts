@@ -11,19 +11,29 @@ export type SecretMessage =
   | { kind: 'copied' }
   /** What was selected has a secret in it already. */
   | { kind: 'nested' }
+  /** One was typed, and its note was closed before it stood in it. */
+  | { kind: 'missed' }
   /** A note that was closed looks like it holds these. */
   | { kind: 'found'; note: Note; values: string[] }
   /** Turning it into a doc leaves its secrets behind. */
   | { kind: 'promote'; note: Note };
 
+/** A value that was just made secret. */
+export interface MadeSecret {
+  id: string;
+  value: string;
+}
+
 export interface NoteSecrets {
+  /** macOS may be asking who is there (D-210): a panel stays open for that, though it lost the keyboard. */
+  asking: boolean;
   message: SecretMessage | null;
   say: (message: SecretMessage) => void;
   dismiss: () => void;
   /** Stores a value; its id, or null when that did not work. */
   add: (noteId: string, value: string) => Promise<string | null>;
   /** Called once the text without the value is saved: cleans up what is left of it, and says what cannot be. */
-  settle: (noteId: string, ids: readonly string[]) => Promise<void>;
+  settle: (noteId: string, made: readonly MadeSecret[]) => Promise<void>;
   read: (noteId: string, id: string) => Promise<string | null>;
   copy: (noteId: string, id: string) => void;
   onAway: (callback: () => void) => () => void;
@@ -39,7 +49,24 @@ export interface NoteSecrets {
 export function useNoteSecrets(api: DataApi, onError: (error: UiError) => void): NoteSecrets {
   const [message, setMessage] = useState<SecretMessage | null>(null);
   const dismiss = useCallback(() => setMessage(null), []);
-  const fail = useCallback((failure: unknown) => onError(toUiError(failure)), [onError]);
+  const fail = useCallback(
+    (failure: unknown) => {
+      const error = toUiError(failure);
+      // The person put the question away: they know.
+      if (error.code === 'secret' && error.why === 'cancelled') return;
+      onError(error);
+    },
+    [onError],
+  );
+  const [asked, setAsked] = useState(0);
+  const whileAsking = useCallback(async <T>(answer: Promise<T>) => {
+    setAsked((count) => count + 1);
+    try {
+      return await answer;
+    } finally {
+      setAsked((count) => count - 1);
+    }
+  }, []);
 
   const add = useCallback(
     (noteId: string, value: string) =>
@@ -51,10 +78,10 @@ export function useNoteSecrets(api: DataApi, onError: (error: UiError) => void):
   );
 
   const settle = useCallback(
-    async (noteId: string, ids: readonly string[]) => {
+    async (noteId: string, made: readonly MadeSecret[]) => {
       try {
         let link: string | null = null;
-        for (const id of ids) link = await api.noteSecretSettle(noteId, id);
+        for (const { id, value } of made) link = await api.noteSecretSettle(noteId, id, value);
         setMessage({ kind: 'made', link });
       } catch (failure) {
         fail(failure);
@@ -65,23 +92,22 @@ export function useNoteSecrets(api: DataApi, onError: (error: UiError) => void):
 
   const read = useCallback(
     (noteId: string, id: string) =>
-      api.noteSecretShow(noteId, id).catch((failure: unknown) => {
+      whileAsking(api.noteSecretShow(noteId, id)).catch((failure: unknown) => {
         fail(failure);
         return null;
       }),
-    [api, fail],
+    [api, fail, whileAsking],
   );
 
   const copy = useCallback(
     (noteId: string, id: string) => {
-      api
-        .noteSecretCopy(noteId, id)
+      whileAsking(api.noteSecretCopy(noteId, id))
         .then((done) => {
           if (done) setMessage({ kind: 'copied' });
         })
         .catch(fail);
     },
-    [api, fail],
+    [api, fail, whileAsking],
   );
 
   const onAway = useCallback(
@@ -112,18 +138,20 @@ export function useNoteSecrets(api: DataApi, onError: (error: UiError) => void):
     const { note, values } = message;
     setMessage(null);
     try {
-      // As it is now: it may have been written in since.
-      let { body } = await api.notesGet(note.id);
-      const ids: string[] = [];
+      const kept: MadeSecret[] = [];
       for (const value of values) {
-        if (!body.includes(value)) continue;
-        const id = await api.noteSecretAdd(note.id, value);
-        body = body.replaceAll(value, reference(id));
-        ids.push(id);
+        kept.push({ id: await api.noteSecretAdd(note.id, value), value });
       }
-      if (ids.length === 0) return;
+      // As it is now: it may have been written in since. One that is gone from it is forgotten after a day.
+      let { body } = await api.notesGet(note.id);
+      const made = kept.filter(({ id, value }) => {
+        if (!body.includes(value)) return false;
+        body = body.replaceAll(value, reference(id));
+        return true;
+      });
+      if (made.length === 0) return;
       await api.notesUpdate(note.id, { body });
-      await settle(note.id, ids);
+      await settle(note.id, made);
     } catch (failure) {
       fail(failure);
     }
@@ -149,6 +177,7 @@ export function useNoteSecrets(api: DataApi, onError: (error: UiError) => void):
 
   return useMemo(
     () => ({
+      asking: asked > 0,
       message,
       say: setMessage,
       dismiss,
@@ -163,6 +192,7 @@ export function useNoteSecrets(api: DataApi, onError: (error: UiError) => void):
       replaceBackups,
     }),
     [
+      asked,
       message,
       dismiss,
       add,

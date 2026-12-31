@@ -30,11 +30,16 @@ function chosen(view: EditorView) {
 
 /**
  * Puts a reference where the value is (or, for one that was typed in the field, at the cursor), once the value is stored. No
- * step of undo brings the value back.
+ * step of undo brings the value back. False when the value is not in the note as a secret now.
  */
 async function hide(view: EditorView, owner: SecretOwner, value: string, at: number | null) {
   const id = await owner.secrets.add(owner.noteId, value);
-  if (id === null || !view.dom.isConnected) return;
+  if (id === null) return false;
+  if (!view.dom.isConnected) {
+    // A selected one still stands in the note; a typed one stands nowhere.
+    if (at === null) owner.secrets.say({ kind: 'missed' });
+    return false;
+  }
   const { state } = view;
   const { main } = state.selection;
   let from = main.from;
@@ -43,7 +48,7 @@ async function hide(view: EditorView, owner: SecretOwner, value: string, at: num
     // It may have moved while it was stored.
     from =
       state.sliceDoc(at, at + value.length) === value ? at : state.doc.toString().indexOf(value);
-    if (from < 0) return;
+    if (from < 0) return false;
     to = from + value.length;
   }
   const insert = reference(id);
@@ -55,7 +60,8 @@ async function hide(view: EditorView, owner: SecretOwner, value: string, at: num
     scrollIntoView: true,
   });
   forgetHistory(view);
-  if (await owner.keep()) await owner.secrets.settle(owner.noteId, [id]);
+  if (await owner.keep()) await owner.secrets.settle(owner.noteId, [{ id, value }]);
+  return true;
 }
 
 /** Secret text for the editor of a note: what to give the editor, and the field to type one in. */
@@ -109,9 +115,9 @@ export function useSecretEditor(
     extension,
     field: typing && owner && (
       <SecretField
-        onSave={(value) => {
-          void hide(typing, owner, value, null);
-          done();
+        onSave={async (value) => {
+          // It stands only in the field until it is stored.
+          if (await hide(typing, owner, value, null)) done();
         }}
         onCancel={done}
       />

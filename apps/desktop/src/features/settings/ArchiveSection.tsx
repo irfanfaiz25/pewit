@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ImportSummary, KindSummary } from '@/lib/ipc/archive';
+import { MIN_PASSWORD, type ImportSummary, type KindSummary } from '@/lib/ipc/archive';
+import { PasswordField } from './PasswordField';
 import type { Archive } from './useArchive';
 
 const KINDS = [
@@ -66,8 +67,16 @@ interface ArchiveSectionProps {
 export function ArchiveSection({ archive }: ArchiveSectionProps) {
   const { t } = useTranslation();
   const [withSecrets, setWithSecrets] = useState(false);
+  const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');
+  const [importPassword, setImportPassword] = useState('');
+  const tooShort = [...password].length < MIN_PASSWORD;
+  const ready = !withSecrets || (!tooShort && password === again);
   const { busy, error, exported, preview, imported } = archive;
-  const nothingNew = preview !== null && KINDS.every((kind) => preview[kind].added === 0);
+  const nothingNew =
+    preview !== null &&
+    preview.secretsClosed === 0 &&
+    KINDS.every((kind) => preview[kind].added === 0);
 
   return (
     <section aria-labelledby="archive-title" className="flex flex-col gap-3">
@@ -81,8 +90,10 @@ export function ArchiveSection({ archive }: ArchiveSectionProps) {
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          disabled={busy}
-          onClick={() => void archive.exportAll(withSecrets)}
+          disabled={busy || !ready}
+          onClick={() => {
+            void archive.exportAll(withSecrets ? password : null);
+          }}
           className="bg-raised border-line text-ink h-8 rounded-md border px-3 text-[12px] disabled:opacity-50"
         >
           {t('settings.archive.export')}
@@ -90,7 +101,10 @@ export function ArchiveSection({ archive }: ArchiveSectionProps) {
         <button
           type="button"
           disabled={busy || preview !== null}
-          onClick={() => void archive.chooseImport()}
+          onClick={() => {
+            setImportPassword('');
+            void archive.chooseImport();
+          }}
           className="bg-raised border-line text-ink h-8 rounded-md border px-3 text-[12px] disabled:opacity-50"
         >
           {t('settings.archive.import')}
@@ -101,7 +115,11 @@ export function ArchiveSection({ archive }: ArchiveSectionProps) {
         <input
           type="checkbox"
           checked={withSecrets}
-          onChange={(event) => setWithSecrets(event.target.checked)}
+          onChange={(event) => {
+            setWithSecrets(event.target.checked);
+            setPassword('');
+            setAgain('');
+          }}
           className="accent-clay mt-0.5"
         />
         <span>
@@ -109,6 +127,29 @@ export function ArchiveSection({ archive }: ArchiveSectionProps) {
           <span className="text-ink-2 block">{t('settings.archive.withSecretsHint')}</span>
         </span>
       </label>
+      {withSecrets && (
+        <div className="flex flex-col gap-2 pl-6">
+          <div className="flex flex-wrap gap-2">
+            <PasswordField
+              label={t('settings.archive.password')}
+              value={password}
+              onChange={setPassword}
+            />
+            <PasswordField
+              label={t('settings.archive.passwordAgain')}
+              value={again}
+              onChange={setAgain}
+            />
+          </div>
+          <p role="status" className="text-ink-2 text-[12px]">
+            {tooShort
+              ? t('settings.archive.passwordShort', { count: MIN_PASSWORD })
+              : password !== again
+                ? t('settings.archive.passwordDiffers')
+                : t('settings.archive.passwordKeep')}
+          </p>
+        </div>
+      )}
 
       {preview && (
         <div
@@ -123,14 +164,33 @@ export function ArchiveSection({ archive }: ArchiveSectionProps) {
           <p className="text-ink-2 text-[12px]">
             {nothingNew ? t('settings.archive.nothingNew') : t('settings.archive.previewNote')}
           </p>
+          {preview.secrets > 0 && !nothingNew && (
+            <div className="flex flex-col gap-1.5">
+              <PasswordField
+                label={t('settings.archive.importPassword')}
+                value={importPassword}
+                onChange={setImportPassword}
+              />
+              <p className="text-ink-2 text-[12px]">
+                {t('settings.archive.importSecrets', { count: preview.secrets })}
+              </p>
+              {preview.secretsClosed > 0 && (
+                <p className="text-ink-2 text-[12px]">
+                  {t('settings.archive.importOpens', { count: preview.secretsClosed })}
+                </p>
+              )}
+            </div>
+          )}
           <div className="flex gap-3 text-[12px]">
             <button
               type="button"
               disabled={busy || nothingNew}
-              onClick={() => void archive.confirmImport()}
+              onClick={() => void archive.confirmImport(importPassword || null)}
               className="bg-clay text-on-clay h-8 rounded-md px-3 font-semibold disabled:opacity-50"
             >
-              {t('settings.archive.confirm')}
+              {preview.secrets > 0 && !importPassword
+                ? t('settings.archive.confirmWithout')
+                : t('settings.archive.confirm')}
             </button>
             <button
               type="button"
@@ -157,8 +217,13 @@ export function ArchiveSection({ archive }: ArchiveSectionProps) {
             })}
           </p>
           {exported.secrets > 0 && (
-            <p className="text-warning mt-1">
+            <p className="text-ink-2 mt-1">
               {t('settings.archive.exportedSecrets', { count: exported.secrets })}
+            </p>
+          )}
+          {exported.secretsFailed > 0 && (
+            <p className="text-warning mt-1">
+              {t('settings.archive.secretsFailed', { count: exported.secretsFailed })}
             </p>
           )}
           {exported.findings > 0 && (
@@ -184,6 +249,11 @@ export function ArchiveSection({ archive }: ArchiveSectionProps) {
         <div role="status" className="flex flex-col gap-2 text-[12px]">
           <p>{t('settings.archive.imported')}</p>
           <SummaryTable summary={imported} />
+          {imported.secretsFailed > 0 && (
+            <p className="text-warning">
+              {t('settings.archive.importFailed', { count: imported.secretsFailed })}
+            </p>
+          )}
         </div>
       )}
 

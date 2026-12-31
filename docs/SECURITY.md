@@ -143,7 +143,21 @@ whitelist rules as `~/.claude`, links are not followed, and a path is a hash in 
 profiles because their `settings.json` is a link to `~/.claude/settings.json`. Each config folder gets its own limits file, named by a hash of the folder
 path (`CLAUDE_CONFIG_DIR`), never the path itself (D-123).
 
-**Secret text (D-200, D-209):** the value is never in the text of the note, so agents (`[secret]`), links, docs, search and exports (dots) cannot carry it; an edit of an agent that touches a reference is refused. Making text secret overwrites it in the database, the search table and the write-ahead log, in the log of agents and in the title of a link, and clears the undo of the editor. What is left is said: a live link until it is updated, and backups until they are deleted (offered). Copied values are marked as concealed, stay on this Mac and leave the clipboard after 60 seconds or when Pewit quits. **Not protected until 22F:** the value lies in the database and its backups as plain text, so a program or person that can read the disk can read it. Pewit does not notice that the screen is being shared (KI-072). An export with secrets, when asked for, is plain text.
+**Secret text (D-200, D-209, D-210):** the value is never in the text of the note, so agents (`[secret]`), links, docs, search and exports (dots) cannot carry it; an edit of an agent that touches a reference is refused. Making text secret overwrites it in the database, the search table and the write-ahead log, in the log of agents and in the title of a link, and clears the undo of the editor. What is left is said: a live link until it is updated, and backups until they are deleted (offered). Copied values are marked as concealed, stay on this Mac and leave the clipboard after 60 seconds or when Pewit quits. Pewit does not notice that the screen is being shared (KI-072).
+
+**How secret text is sealed (22F, D-201, D-210):** each value has 32 random bytes of its own as key (AES-256-GCM, bound to the id of the note and of the secret). That key is sealed (ECIES, P-256) for a key in the Secure Enclave, which never leaves the chip; the database holds only the sealed forms and the chip's own blob. Saving needs nobody. Opening has macOS itself ask for Touch ID or the password, because the key was made that way; the answer is kept for 5 minutes or until the screen locks, sleeps, or Pewit is hidden. No Keychain, no entitlement, no permission. An export has secrets only with a password (at least 8 characters): PBKDF2-HMAC-SHA-256 with 600,000 rounds and a random salt, then AES-256-GCM per value.
+
+| It protects from                                                        | It does not protect from                                                                       |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| a copied or stolen disk, and the database or a backup read elsewhere    | a program that acts as the person: reads the screen, the keyboard or the memory of Pewit       |
+| a backup in a cloud, or synced to another Mac                           | someone who knows the password of the Mac and sits at it                                       |
+| an AI agent, over MCP or by reading the files                           | a program that waits for the person to answer macOS and then changes Pewit itself              |
+| another program that reads the files, while the question of macOS is on | the same with the question off: any program of the person can then have the chip open the file |
+| two values that were swapped, or changed bytes: they do not open        | a short or guessed password of an export; losing one: there is no way back                     |
+
+Pewit writes over its own copies of keys; copies inside the frameworks of macOS it cannot reach.
+
+Backups from before text was made secret, and those from before 22F, still have it as plain text until they go (after 7 days, or with "Delete old backups"). After the question is turned on, older backups still hold keys the chip opens without asking.
 
 **Private notes (D-199, D-208):** a note marked private is left out of every answer to an agent and cannot get a link or become a doc. A live link is removed from the service before the note counts as private. It is not encrypted: the database, backups and an export hold it as text, and what an agent read before is not taken back.
 

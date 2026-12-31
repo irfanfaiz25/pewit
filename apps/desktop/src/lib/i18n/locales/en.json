@@ -470,7 +470,13 @@
       "finding": "The picture was changed just now. Try again."
     },
     "offline": "Pewit could not reach the internet. Check your connection and try again.",
-    "service": "The sharing service did not answer properly. Try again in a moment."
+    "service": "The sharing service did not answer properly. Try again in a moment.",
+    "secret": {
+      "cancelled": "That was cancelled.",
+      "not_here": "Cannot be opened on this Mac. It was made secret on another one, or before this one was erased. It is kept as it is.",
+      "no_password": "This Mac has no password, so macOS cannot ask who is there. Set one in System Settings.",
+      "unavailable": "macOS could not open or protect that just now. Try again."
+    }
   },
   "notes": {
     "title": "Notes",
@@ -560,7 +566,8 @@
       "found": "“{{title}}” looks like it holds a password. Agents that may read this Space see it.",
       "hideFound": "Make it secret",
       "leave": "Leave it",
-      "promote": "The secret text stays behind with this note in Recently deleted. The doc shows •••••• in its place."
+      "promote": "The secret text stays behind with this note in Recently deleted. The doc shows •••••• in its place.",
+      "missed": "The note was closed before the secret was in it. Type it again."
     }
   },
   "search": {
@@ -602,7 +609,9 @@
       "save_failed": "Pewit could not save it. Try again.",
       "unavailable": "Not available in development builds.",
       "failed": "macOS did not allow that. Check System Settings, General, Login Items.",
-      "unknown": "Something went wrong. Please try again."
+      "unknown": "Something went wrong. Please try again.",
+      "no_password": "This Mac has no password, so macOS cannot ask. Set one in System Settings first.",
+      "secrets_closed": "Your secrets could not be opened, so nothing was changed. Try again."
     },
     "panels": {
       "label": "Panels",
@@ -694,7 +703,10 @@
         "io": "Pewit could not read or write there. Check the folder and the free space.",
         "nothing_to_import": "Choose a folder to import first.",
         "storage": "Pewit could not save that. Nothing was changed.",
-        "unknown": "Something went wrong. Please try again."
+        "unknown": "Something went wrong. Please try again.",
+        "short_password": "That password is too short.",
+        "wrong_password": "That is not the password of this export. Nothing was imported.",
+        "secrets_closed": "Your secrets could not be opened or protected on this Mac, so nothing was done. Try again."
       },
       "exportedFindings_one": "{{count}} finding with its picture.",
       "exportedFindings_other": "{{count}} findings with their pictures.",
@@ -702,9 +714,24 @@
       "picturesFailed_one": "{{count}} picture could not be read and was left out.",
       "picturesFailed_other": "{{count}} pictures could not be read and were left out.",
       "withSecrets": "Include secret text",
-      "withSecretsHint": "The file then holds your passwords as plain text. Without this it says •••••• in their place.",
-      "exportedSecrets_one": "{{count}} secret is in it as plain text. Keep the folder safe.",
-      "exportedSecrets_other": "{{count}} secrets are in it as plain text. Keep the folder safe."
+      "withSecretsHint": "A password you choose protects it in the file. Without this the file says •••••• in its place.",
+      "exportedSecrets_one": "{{count}} secret is in it, protected by your password.",
+      "exportedSecrets_other": "{{count}} secrets are in it, protected by your password.",
+      "secretsFailed_one": "{{count}} secret cannot be opened on this Mac, so it is not in it.",
+      "secretsFailed_other": "{{count}} secrets cannot be opened on this Mac, so they are not in it.",
+      "password": "Password for this export",
+      "passwordAgain": "The same again",
+      "passwordShort": "At least {{count}} characters.",
+      "passwordDiffers": "The two are not the same yet.",
+      "passwordKeep": "Keep it somewhere safe. Nobody can open the secrets without it.",
+      "importPassword": "Password of the export",
+      "importSecrets_one": "There is {{count}} secret in it. Without the password it says •••••• in its place, and it cannot be added later.",
+      "importSecrets_other": "There are {{count}} secrets in it. Without the password it says •••••• in their place, and they cannot be added later.",
+      "confirmWithout": "Import without secrets",
+      "importOpens_one": "The password also opens {{count}} secret that is closed on this Mac.",
+      "importOpens_other": "The password also opens {{count}} secrets that are closed on this Mac.",
+      "importFailed_one": "{{count}} secret in the export is damaged and says •••••• now.",
+      "importFailed_other": "{{count}} secrets in the export are damaged and say •••••• now."
     },
     "tabs": {
       "general": "General",
@@ -1096,7 +1123,7 @@
       "resetCancel": "Cancel"
     },
     "keywords": {
-      "general": "panels login startup reminder todo theme language paper ink dark light markdown marks editor password secret",
+      "general": "panels login startup reminder todo theme language paper ink dark light markdown marks editor password secret touch id encrypt",
       "shortcuts": "keyboard shortcut capture hotkey copy note finding",
       "checkin": "standup template daily check-in",
       "data": "folder markdown files location backup export import archive trash deleted restore pictures findings",
@@ -1319,7 +1346,11 @@
     },
     "secretNotice": {
       "label": "Say when a note looks like it holds a password",
-      "hint": "Once per note, when you close it, and only on this Mac. Secret text is hidden from agents, links and exports, but it is not encrypted yet."
+      "hint": "Once per note, when you close it, and only on this Mac."
+    },
+    "secretAsk": {
+      "label": "Ask for Touch ID to see secret text",
+      "hint": "Or for the password of this Mac. One answer counts for 5 minutes, or until the screen locks. Secret text is encrypted either way, and opens on this Mac only: to move it, export it with a password."
     }
   },
   "docs": {

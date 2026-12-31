@@ -162,6 +162,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "note_secrets",
         sql: include_str!("migrations/0027_note_secrets.sql"),
     },
+    Migration {
+        version: 28,
+        name: "sealed_secrets",
+        sql: include_str!("migrations/0028_sealed_secrets.sql"),
+    },
 ];
 
 /// The newest schema version this app knows.
@@ -434,7 +439,7 @@ mod tests {
     #[test]
     fn a_new_database_gets_every_migration() {
         let conn = open_in_memory().unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 27);
+        assert_eq!(schema_version(&conn).unwrap(), 28);
         for table in [
             "spaces",
             "todos",
@@ -753,7 +758,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 27);
+        assert_eq!(schema_version(&conn).unwrap(), 28);
 
         let todo: (String, String, i64, i64, Option<String>) = conn
             .query_row(
@@ -811,7 +816,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 27);
+        assert_eq!(schema_version(&conn).unwrap(), 28);
 
         let todo: (String, i64) = conn
             .query_row(
@@ -991,7 +996,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 27);
+        assert_eq!(schema_version(&conn).unwrap(), 28);
         let kept: (String, String, i64, String, i64, String) = conn
             .query_row(
                 "SELECT item_kind, title, updated_at, shared_hash, auto_sync, sync_issue FROM shares WHERE id = 's1'",
@@ -1148,6 +1153,36 @@ mod tests {
         assert_eq!(purge_deleted(&conn, now).unwrap(), 2);
         assert_eq!(count(&conn, "todo_steps"), 0);
         assert_eq!(count(&conn, "todo_series"), 1);
+    }
+
+    /// A secret from before 22F keeps its value until it is sealed, and still goes with its note.
+    #[test]
+    fn a_plain_secret_comes_along_to_the_table_of_sealed_ones() {
+        let conn = Connection::open_in_memory().unwrap();
+        configure(&conn).unwrap();
+        migrate(&conn, &MIGRATIONS[..27], 0, None).unwrap();
+        insert_space(&conn);
+        conn.execute_batch(
+            "INSERT INTO notes (id, space_id, body, created_at, updated_at) VALUES ('n1', 's1', 'x', 1, 1);
+             INSERT INTO note_secrets (id, note_id, value, created_at) VALUES ('a1', 'n1', 'hunter2', 7);",
+        )
+        .unwrap();
+        migrate(&conn, MIGRATIONS, 0, None).unwrap();
+        let row: String = conn
+            .query_row(
+                "SELECT concat_ws('|', id, note_id, value, coalesce(lock_id, '-'), created_at) FROM note_secrets",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(row, "a1|n1|hunter2|-|7");
+        // Never both, never neither.
+        assert!(
+            conn.execute("UPDATE note_secrets SET value = NULL", [])
+                .is_err()
+        );
+        conn.execute("DELETE FROM notes", []).unwrap();
+        assert_eq!(count(&conn, "note_secrets"), 0);
     }
 
     /// The database of beta.20 with findings and a link, and every value of its pictures after the update (D-176).

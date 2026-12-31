@@ -8,7 +8,9 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
-- Notes: hide a password in a note. Select it and press ⇧⌘H, or use the toolbar or `/`: it shows as dots with Show and Copy. Agents read `[secret]`; links, docs, search and exports have dots. Show ends after 10 seconds, and what you copied leaves the clipboard after a minute. It is hidden, not encrypted yet.
+- Notes: hide a password in a note. Select it and press ⇧⌘H, or use the toolbar or `/`: it shows as dots with Show and Copy. Agents read `[secret]`; links, docs, search and exports have dots. Show ends after 10 seconds, and what you copied leaves the clipboard after a minute.
+- Notes: secret text is encrypted with a key that only this Mac's chip can use. macOS asks for Touch ID or your password before you see or copy it; one answer counts for 5 minutes, or until the screen locks. Settings → General turns the question off. On another Mac it cannot be opened: export it with a password to move it.
+- Export: secret text comes along when you choose a password for it, and import asks for that password.
 - Notes: when you close a note that looks like it holds a password, Pewit offers once to hide it. Settings → General turns that off.
 - Notes: make one private from its menu. AI agents, links and check-ins do not get it, and the list shows only its title. A link it had is removed first.
 - Todos: an open todo has the whole panel, with its note, steps, day, reminder and repeat. It saves by itself, and one Undo brings it back as it was.

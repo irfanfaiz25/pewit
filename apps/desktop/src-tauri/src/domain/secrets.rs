@@ -2,7 +2,6 @@
 //!
 //! A reference counts only when its id is one of the note's own. The same words typed by hand stay text.
 
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// What a person sees where a secret does not come along.
@@ -17,13 +16,45 @@ const OPEN: &str = "{{secret:";
 const CLOSE: &str = "}}";
 const MAX_ID: usize = 64;
 
-/// A secret as it is stored, and as an export that was asked to have them holds it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+/// A secret that was opened. Without `Debug`, so its value cannot end up in a log.
+#[derive(Clone, PartialEq, Eq)]
 pub struct SecretRow {
     pub id: String,
     pub note_id: String,
     pub value: String,
+    pub created_at: i64,
+}
+
+/// A key of a Secure Enclave, as far as it leaves the chip (D-210).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Lock {
+    pub id: String,
+    pub blob: Vec<u8>,
+    /// macOS asks for Touch ID or the password before the chip uses it.
+    pub asks: bool,
+}
+
+/// A sealed value: its own key, sealed for a lock, and the value sealed with that key.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Sealed {
+    pub lock_id: String,
+    pub key: Vec<u8>,
+    pub value: Vec<u8>,
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub enum Kept {
+    /// From before values were sealed; sealed soon after start.
+    Plain(String),
+    Sealed(Sealed),
+}
+
+/// A secret as the database has it.
+#[derive(Clone, PartialEq, Eq)]
+pub struct StoredSecret {
+    pub id: String,
+    pub note_id: String,
+    pub kept: Kept,
     pub created_at: i64,
 }
 

@@ -2104,7 +2104,7 @@ One branch and one pull request with a commit per part, as in Phase 21. A part t
 
 **The order outside the app:** a new page goes to dev with 22B, 22C and 22J, and to production before the release. The page must work with links of beta.18 to beta.21, and an old page with links of beta.22. Nothing here needs a new route of the service.
 
-**Migrations** (append-only, one per part): `0026` private notes and `0027` secrets (22E), `0028` agent tools (22G, 22H), `0029` recordings (22J).
+**Migrations** (append-only, one per part): `0026` private notes and `0027` secrets (22E), `0028` sealed secrets (22F), `0029` agent tools (22G, 22H), `0030` recordings (22J).
 
 Not in this phase: secrets in docs (plain `.md` files that any program on the Mac can read), sharing a secret, filling in passwords, sound or drawing on a recording, agents that delete or that close a finding, the Hijri calendar.
 
@@ -2197,14 +2197,16 @@ Exit: a marker value put into a secret is searched for in every answer of every 
 
 Spike 1 said go, with the Secure Enclave instead of the Keychain (D-201). No Developer ID, no entitlement and no permission is needed. Until this part is in, Settings says plainly that secrets are hidden but not encrypted.
 
-- [ ] A key of 256 random bits seals the values with AES-256-GCM (`aes-gcm` is there already), bound to the id of the note and of the secret, so two values cannot be swapped. That key is itself sealed for a key made in the Secure Enclave, which never leaves this Mac's chip; only its sealed form and the enclave's own blob are stored.
-- [ ] Rust calls Security.framework directly. `security-framework` is in the lock file already (through `reqwest`); whether it becomes a direct dependency is asked first.
-- [ ] Existing values are sealed in one go after a backup: write, read back, compare, then remove the plain one. A stop at any point continues at the next start.
-- [ ] **Touch ID** or the password of the Mac before Show and Copy, asked by the enclave key itself (user presence) and not only by Pewit. The opened key stays in memory for 5 minutes or until the screen locks, then it is wiped. A switch in Settings, on at first.
-- [ ] Saving a new secret while locked: decided in this part. Sealing for the enclave needs only its public key, so it can work without asking.
-- [ ] **Never lose a value:** no key, access refused, another Mac, a restored backup: the secret says "Cannot be opened on this Mac" and keeps what it has. Nothing is ever deleted or written again because opening failed.
-- [ ] An export with secrets asks for a password and seals them with a key made from it. PBKDF2 with 600,000 rounds from CommonCrypto, which is part of macOS (78 ms in the spike), so no dependency.
-- [ ] Two reviews of this part alone before it is merged; `SECURITY.md` has the threat model: what it protects from (a copied disk, a backup, an agent, another program that reads the file) and what not (a program that acts as the person).
+- [x] (Each value has a key of its own, D-210.) A key of 256 random bits seals the values with AES-256-GCM (`aes-gcm` is there already), bound to the id of the note and of the secret, so two values cannot be swapped. That key is itself sealed for a key made in the Secure Enclave, which never leaves this Mac's chip; only its sealed form and the enclave's own blob are stored.
+- [x] Rust calls Security.framework directly. `security-framework` is in the lock file already (through `reqwest`); whether it becomes a direct dependency is asked first. (No dependency: the few functions are declared in `native/enclave.rs`.)
+- [x] (One at a time; the backup before the migration is that backup.) Existing values are sealed in one go after a backup: write, read back, compare, then remove the plain one. A stop at any point continues at the next start.
+- [x] **Touch ID** or the password of the Mac before Show and Copy, asked by the enclave key itself (user presence) and not only by Pewit. (The answer to macOS is kept, not a key.) The opened key stays in memory for 5 minutes or until the screen locks, then it is wiped. A switch in Settings, on at first.
+- [x] Saving a new secret while locked works, without asking (D-210). Sealing for the enclave needs only its public key, so it can work without asking.
+- [x] **Never lose a value:** no key, access refused, another Mac, a restored backup: the secret says "Cannot be opened on this Mac" and keeps what it has. Nothing is ever deleted or written again because opening failed.
+- [x] An export with secrets asks for a password and seals them with a key made from it. PBKDF2 with 600,000 rounds from CommonCrypto, which is part of macOS (78 ms in the spike), so no dependency.
+- [x] Two reviews of this part alone before it is merged; `SECURITY.md` has the threat model: what it protects from (a copied disk, a backup, an agent, another program that reads the file) and what not (a program that acts as the person).
+
+Still to do by hand on a build: the list "Sealed secrets" in `TESTING.md`, first of all the real question of macOS.
 
 Exit: `grep` for the value in the whole data folder finds nothing, backups made after sealing included; ten updates in a row from build to build open the same secret.
 

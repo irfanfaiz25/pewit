@@ -61,7 +61,10 @@ fn open_data(
             domain::share::default_host(),
         )))
         .with_prayer_source(std::sync::Arc::new(services::MyQuran::new()))
-        .with_calendar(std::sync::Arc::new(native::calendar::EventKit)),
+        .with_calendar(std::sync::Arc::new(native::calendar::EventKit))
+        .with_enclave(std::sync::Arc::new(native::enclave::SecureEnclave::new(
+            &native::locale::preferred_language(),
+        ))),
     );
     // Before anything looks after the links: what the service has may be newer than this database.
     if restored {
@@ -102,8 +105,11 @@ fn open_data(
     native::screen_watch::on_back(move || commands::after_wake(&woken));
     // Nobody sees the mirror: the camera goes off (D-170).
     let unseen = handle.clone();
+    let vault = std::sync::Arc::clone(&services);
     native::screen_watch::on_away(move || {
         native::camera::stop(&unseen);
+        // The next secret asks for Touch ID again (D-210).
+        vault.secrets_close();
         // Secrets that are shown are hidden again (D-200).
         let _ = tauri::Emitter::emit(&unseen, commands::SCREEN_AWAY, ());
     });
@@ -402,6 +408,8 @@ pub fn run() {
             commands::note_secret_ask,
             commands::secret_notice_get,
             commands::secret_notice_set,
+            commands::secret_ask_get,
+            commands::secret_ask_set,
             native::backup::backups_replace,
             commands::todos_snapshot,
             commands::todos_restore_edit,

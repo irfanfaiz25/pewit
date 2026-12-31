@@ -143,19 +143,31 @@ function revealer(actions: SecretActions) {
       private timer: ReturnType<typeof setTimeout> | undefined;
       private stop: (() => void) | undefined;
       private gone = false;
+      private reading = false;
 
       constructor(readonly view: EditorView) {}
 
       async toggle(id: string) {
+        // macOS may be asking already: a second press must not ask again after a no.
+        if (this.reading) return;
         const before = this.view.state.field(shown)?.id;
         this.hide();
         if (before === id) return;
+        // From before the value is asked for: the screen may go while it is on its way.
+        let away = false;
+        this.stop = actions.onAway(() => {
+          away = true;
+          this.hide();
+        });
+        this.reading = true;
         const value = await actions.read(id);
-        if (value === null || this.gone) return;
-        this.hide();
+        this.reading = false;
+        if (value === null || away || this.gone) {
+          this.release();
+          return;
+        }
         this.view.dispatch({ effects: shownSet.of({ id, value }) });
         this.timer = setTimeout(() => this.hide(), SHOWN_MS);
-        this.stop = actions.onAway(() => this.hide());
       }
 
       hide() {

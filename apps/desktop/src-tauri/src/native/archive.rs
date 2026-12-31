@@ -91,21 +91,27 @@ pub(crate) async fn choose_folder_with(
         .map_err(|_| ArchiveError::Io)
 }
 
-/// Writes everything to a new folder inside the one the user picks. `None` when cancelled.
+/// Writes everything to a new folder inside the one the user picks, with secret text only when there is a password to seal
+/// it with. `None` when cancelled, there or where macOS asks who is there.
 #[tauri::command]
 pub async fn archive_export(
     app: AppHandle,
     services: State<'_, DataServices>,
-    with_secrets: bool,
+    password: Option<String>,
 ) -> Result<Option<ExportResult>, ArchiveError> {
     let Some(parent) = choose_folder(&app, true).await? else {
         return Ok(None);
     };
     let services = std::sync::Arc::clone(&services.0);
-    tauri::async_runtime::spawn_blocking(move || services.export_all(&parent, with_secrets))
-        .await
-        .map_err(|_| ArchiveError::Io)?
-        .map(Some)
+    let made = tauri::async_runtime::spawn_blocking(move || {
+        services.export_all(&parent, password.as_deref())
+    })
+    .await
+    .map_err(|_| ArchiveError::Io)?;
+    match made {
+        Err(ArchiveError::Cancelled) => Ok(None),
+        other => other.map(Some),
+    }
 }
 
 /// Asks for an export folder and says what importing it would do, without changing anything.
@@ -123,25 +129,30 @@ pub async fn archive_import_preview(
     let services = std::sync::Arc::clone(&services.0);
     let source = folder.clone();
     let summary =
-        tauri::async_runtime::spawn_blocking(move || services.import_from(&source, false))
+        tauri::async_runtime::spawn_blocking(move || services.import_from(&source, false, None))
             .await
             .map_err(|_| ArchiveError::Io)??;
     pending.set(Some(folder));
     Ok(Some(summary))
 }
 
-/// Imports the folder of the last preview.
+/// Imports the folder of the last preview. After a failure, such as a wrong password, it can be tried again.
 #[tauri::command]
 pub async fn archive_import_apply(
     app: AppHandle,
     services: State<'_, DataServices>,
     pending: State<'_, PendingImport>,
+    password: Option<String>,
 ) -> Result<ImportSummary, ArchiveError> {
     let folder = pending.take().ok_or(ArchiveError::NothingToImport)?;
     let services = std::sync::Arc::clone(&services.0);
-    let summary = tauri::async_runtime::spawn_blocking(move || services.import_from(&folder, true))
-        .await
-        .map_err(|_| ArchiveError::Io)??;
+    let source = folder.clone();
+    let summary = tauri::async_runtime::spawn_blocking(move || {
+        services.import_from(&source, true, password.as_deref())
+    })
+    .await
+    .map_err(|_| ArchiveError::Io)?
+    .inspect_err(|_| pending.set(Some(folder)))?;
     // Everything may have changed: tell every window, start watching the docs folder (an import
     // can make it) and let the scheduler look at the reminders again.
     for entity in [

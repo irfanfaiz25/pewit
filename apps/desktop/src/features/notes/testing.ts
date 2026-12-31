@@ -13,6 +13,7 @@ export const quietPrivacy = (patch: Partial<NotePrivacy> = {}): NotePrivacy => (
 });
 
 export const quietSecrets = (patch: Partial<NoteSecrets> = {}): NoteSecrets => ({
+  asking: false,
   message: null,
   say: () => {},
   dismiss: () => {},

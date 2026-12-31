@@ -298,7 +298,7 @@ open upwards when there is no room below. **Quick add** follows the last row and
 only once the list scrolls. **Sticky header:** the Space and close always show; search, pin, scan,
 Settings, collapse and expand stay while they fit and fold into "⋯" from the end.
 
-**Secret text (D-200, D-209)** stands in its line as a small box: a lock, six dots (always six, so the length says nothing), "Show" and "Copy". Showing it keeps the buttons in place, and the keyboard on them. "Make secret" has the crossed-out eye, since the lock is "Make private". What it asks or tells stands under the notes, one line at a time.
+**Secret text (D-200, D-209)** stands in its line as a small box: a lock, six dots (always six, so the length says nothing), "Show" and "Copy". Showing it keeps the buttons in place, and the keyboard on them. "Make secret" has the crossed-out eye, since the lock is "Make private". What it asks or tells stands under the notes, one line at a time. The question for Touch ID is macOS's own; the panel stays open behind it, and a "Cancel" there is not answered with an error.
 
 **A private note (D-199)** has a lock before its title and "Private" where its first lines would be, in the list and in a search.
 

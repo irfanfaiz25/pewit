@@ -17,7 +17,7 @@ use super::findings::{FindingKind, MAX_PICTURES, Project, marks};
 use super::model::{Note, RepeatKind, Space, TargetKind, Todo, TodoSeries, TodoStep};
 use super::prayer::prefs::PrayerPrefs;
 use super::reminders::{parse_when, repeat_from_parts};
-use super::secrets::{self, SecretRow};
+use super::secret_seal::SecretsForExport;
 use super::validation;
 
 pub const FORMAT: &str = "pewit-export";
@@ -151,9 +151,10 @@ pub struct ExportFile {
     /// What was chosen about prayer times (D-168), when something was. The times are not here: they can be downloaded.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prayer: Option<PrayerPrefs>,
-    /// The values of secret text (D-200), only when the person asked for them. Without them the notes say "••••••".
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub secrets: Vec<SecretRow>,
+    /// The values of secret text (D-200), only when the person asked for them, and then sealed with a password (D-210).
+    /// Without them the notes say "••••••".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub secrets: Option<SecretsForExport>,
 }
 
 /// The same file before its records are read one by one.
@@ -185,7 +186,7 @@ struct RawFile {
     #[serde(default)]
     prayer: Option<Value>,
     #[serde(default)]
-    secrets: Vec<Value>,
+    secrets: Option<Value>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -204,6 +205,14 @@ pub enum ArchiveError {
     NothingToImport,
     /// The database refused.
     Storage,
+    /// The password for the secrets of a new export is too short.
+    ShortPassword,
+    /// The password does not open the secrets of this export.
+    WrongPassword,
+    /// The person did not let macOS open their secrets.
+    Cancelled,
+    /// The secrets could not be opened or sealed on this Mac.
+    SecretsClosed,
 }
 
 /// The records that passed their checks, and how many did not.
@@ -220,7 +229,7 @@ pub struct Checked {
     pub projects: Vec<Project>,
     pub findings: Vec<FindingRecord>,
     pub prayer: Option<PrayerPrefs>,
-    pub secrets: Vec<SecretRow>,
+    pub secrets: Option<SecretsForExport>,
     pub invalid: Invalid,
 }
 
@@ -404,16 +413,6 @@ fn finding(mut finding: FindingRecord) -> Option<(String, FindingRecord)> {
     Some((finding.id.clone(), finding))
 }
 
-fn secret(secret: SecretRow) -> Option<(String, SecretRow)> {
-    let fine = !secret.id.is_empty()
-        && secret.id == secrets::id_from(&secret.id)
-        && good_id(&secret.id)
-        && good_id(&secret.note_id)
-        && !secret.value.is_empty()
-        && secret.value.chars().count() <= secrets::MAX_CHARS;
-    fine.then(|| (secret.id.clone(), secret))
-}
-
 /// Reads the JSON of an export and checks every record.
 pub fn parse(text: &str) -> Result<Checked, ArchiveError> {
     let raw: RawFile = serde_json::from_str(text).map_err(|error| {
@@ -452,6 +451,16 @@ pub fn parse(text: &str) -> Result<Checked, ArchiveError> {
             enabled: false,
             ..prefs.cleaned()
         });
+    // Secrets Pewit cannot make sense of are not left out without a word.
+    let secrets = raw
+        .secrets
+        .map(|value| {
+            serde_json::from_value::<SecretsForExport>(value)
+                .ok()
+                .filter(SecretsForExport::is_fine)
+                .ok_or(ArchiveError::Unreadable)
+        })
+        .transpose()?;
     Ok(Checked {
         exported_at: raw.exported_at,
         spaces,
@@ -464,8 +473,7 @@ pub fn parse(text: &str) -> Result<Checked, ArchiveError> {
         projects,
         findings,
         prayer,
-        // One that is damaged leaves its reference as text; the notes are counted, not their secrets.
-        secrets: keep(raw.secrets, secret, &mut 0),
+        secrets,
         invalid,
     })
 }
@@ -497,6 +505,12 @@ pub struct ImportSummary {
     pub series: KindSummary,
     pub projects: KindSummary,
     pub findings: KindSummary,
+    /// Secrets in the file: they come along only with the password of the export.
+    pub secrets: u32,
+    /// Those of them that are here already and cannot be opened on this Mac: the file can bring them back.
+    pub secrets_closed: u32,
+    /// Those of them that did not open with the password: damaged.
+    pub secrets_failed: u32,
     /// When the export was made, in UTC milliseconds (0 when it does not say).
     #[ts(type = "number")]
     pub exported_at: i64,
@@ -522,6 +536,8 @@ pub struct ExportResult {
     pub docs_failed: u32,
     /// Secrets in it; 0 when they were not asked for.
     pub secrets: u32,
+    /// Secrets that were asked for and are not in it: they cannot be opened on this Mac.
+    pub secrets_failed: u32,
     /// Pictures that are not in the export, because their file could not be read. Their findings are.
     pub pictures_failed: u32,
 }
