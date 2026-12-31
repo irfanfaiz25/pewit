@@ -2116,8 +2116,8 @@ Not in this phase: secrets in docs (plain `.md` files that any program on the Ma
 - [x] The buttons show as pressed only when every selected line has the mark. The same for ⌘B, ⌘I, ⇧⌘X, both toolbars and `/`: one function, a table of cases as its test.
 - [x] A text that has the broken form from before (`~~- a` … `b~~`) is mended when the button is pressed on it, not by itself.
 - [x] **Spike 1, sealing (for 22F):** an app with our ad-hoc signature puts a key in the Keychain, is replaced by another build, and reads it. Does macOS ask, how often, and does "Always Allow" survive the next update? **Answer: go, with the Secure Enclave instead of the Keychain (D-201).** The prompt itself, without a sensor and with the lid closed, is tried on a build in 22F.
-- [ ] **Spike 2, recording (for 22J):** `screencapture -v` with an area (`-R`) and a limit (`-V`), stopped early from Pewit; whether `-J video` returns a file; the size and sharpness of 30 s of a web page with text; how it is made smaller without a new dependency; playing it from `blob:` in the app and in Safari, Chrome and Firefox. **Size, sharpness, parts and playing: answered (D-204).** Open: a real recording with `-R`, `-V` and an early stop, which needs the person's Screen Recording permission, and `-J video`.
-- [ ] Both answers in `DECISIONS.md` (D-201, D-204), with go, change or no-go. D-201 is there; D-204 waits for the real recording.
+- [x] **Spike 2, recording (for 22J):** `screencapture -v` with an area (`-R`) and a limit (`-V`), stopped early from Pewit; whether `-J video` returns a file; the size and sharpness of 30 s of a web page with text; how it is made smaller without a new dependency; playing it from `blob:` in the app and in Safari, Chrome and Firefox. **Size, sharpness, parts and playing: answered (D-204).** **Recording: go.** Without `-V` a SIGINT leaves a whole file, and ScreenCaptureKit does too. `-J video` was not tried, since neither way needs it.
+- [x] Both answers in `DECISIONS.md` (D-201, D-204), with go, change or no-go.
 
 Exit: the author's list of two is struck and unstruck with one key each; the spikes have an answer in writing.
 
@@ -2252,9 +2252,9 @@ Exit: a false clock runs from two days before Ramadan to two days after, in both
 
 #### 22J: A screen recording in a finding
 
-Spike 2 has answered the file, the parts and the playing; the recording itself is still to be tried (D-204). **A preview first.**
+Spike 2 said go (D-204). First the author's word on `objc2-screen-capture-kit`, and **a preview.**
 
-- [ ] **Take one:** "Record" beside the picture on the card and in the menu; choose an area (Pewit's own choice, since `screencapture` cannot pick one for a video outside its toolbar), a border shows what is recorded, and the notch shows the seconds with Stop. At most 30 s, without sound, with clicks shown. Esc throws it away.
+- [ ] **Take one:** "Record" beside the picture on the card and in the menu; choose an area (Pewit's own choice, since macOS offers none for this), a border shows what is recorded, and the notch shows the seconds with Stop. At most 30 s, without sound, with clicks shown. Esc throws it away.
 - [ ] It is seen before it is kept: the card plays it, with "Cut" for the start and the end. **Covers cannot be put on a recording,** and the card says so before it is saved, because someone who relies on them must not be surprised.
 - [ ] One recording per finding, beside its pictures. Its first frame is an ordinary picture with marks, so the list, print, PDF and old pages show that.
 - [ ] Stored as H.264 in MP4, at most 1,600 px wide, 30 frames and about 2 Mbit a second, and 8 MB, without data about the Mac or the time it was made. At 1,280 px small text was blurred, for the same size of file. Made smaller with AVFoundation, whose bindings are in the tree already. One that is too large is made smaller, and otherwise refused with a sentence. The original goes once the finding is saved.
@@ -2290,7 +2290,7 @@ Exit: the author's six points are ticked in their own note, by them.
 | An agent is talked into something by a developer's text | No secrets or private notes to read, replies off until turned on, 10 an hour, logged, named as from an agent  |
 | Saving by itself loses an edit or overwrites another    | Undo to the moment of opening, one transaction, the person's text wins, tests that stop between any two steps |
 | A copy of 2,560 px makes links heavy or the card slow   | The limit per file stays; measured before it is kept; back to 1,600 px if the budget breaks                   |
-| `screencapture` cannot record as needed                 | Spike first; the choice is then ScreenCaptureKit, as a decision of its own, or to leave 22J out               |
+| `screencapture` cannot record as needed                 | The spike found two ways that work (D-204); ScreenCaptureKit ends with Pewit, so it is proposed               |
 | Ramadan starts on another day than the calendar says    | The person confirms the day and can move it                                                                   |
 
 ### Cross-cutting items (picked up where they fit)

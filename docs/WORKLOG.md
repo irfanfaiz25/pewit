@@ -20,7 +20,7 @@ Entry format:
 - Bold, italic and strikethrough read the syntax tree (`editor/inlineMarks.ts`): which letters have the style, then marks per line or cell behind list, quote and heading marks. One function for keys, toolbars and `/`. A test with 3,000 random texts asks markdown-it for the style of every letter; a layout test in WebKit does the author's list.
 - The first version took 2.6 s on 5,000 lines. It reads the text once now: 45 ms.
 - **Spike 1: go, but not with the Keychain.** It asks again after every update of an app without a Developer ID. A key of the Secure Enclave does not, and asks for Touch ID by itself. Tried with three builds of one test app.
-- **Spike 2: the file, the parts and playing are fine,** at 1,600 px instead of 1,280. The recording itself waits for the author to allow a test app (`tmp/uji-rekam`, not in Git) to record the screen.
+- **Spike 2: the file, the parts and playing are fine,** at 1,600 px instead of 1,280. The author ran two test apps (`tmp/`, not in Git): `screencapture` stopped early keeps its file only without a limit, ScreenCaptureKit always does and its file is a fifth of the size. So 22J is a go.
 - All checks and tests pass. Not tried in a built app yet.
 
 ## 2026-12-31: Phase 22 planned (D-197 to D-205)
