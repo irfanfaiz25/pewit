@@ -60,6 +60,7 @@ function makeApi(finding: Finding) {
     spaces: vi.fn(() => Promise.resolve([aSpace('work', 'Work'), aSpace('home', 'Home')])),
     uncovered: vi.fn(() => Promise.resolve<StillShown>({ uncovered: [], removed: false })),
     updateLinks: vi.fn(() => Promise.resolve()),
+    makeRoom: vi.fn<FindingCardApi['makeRoom']>(() => Promise.resolve()),
     close: vi.fn(() => Promise.resolve()),
     onLeave: vi.fn(() => Promise.resolve(() => {})),
     testing: vi.fn(() => Promise.resolve<TestingSession | null>(null)),
@@ -197,6 +198,63 @@ describe('the card of a finding', () => {
     await userEvent.type(title, '{Enter}');
     await waitFor(() => expect(api.close).toHaveBeenCalled());
     expect(last(api)).toMatchObject({ title: 'Cannot pay', urgent: true, draft: false });
+  });
+
+  describe('what it should be', () => {
+    const expected = () => screen.findByRole('textbox', { name: 'What it should be' });
+
+    it('keeps its lines: ⇧Enter starts one, a paste keeps them, and Enter saves', async () => {
+      const api = makeApi(draft());
+      render(<Harness api={api} />);
+      await userEvent.type(await titleField(), 'Paying fails');
+      const field = await expected();
+      await userEvent.type(field, '1. Pay{Shift>}{Enter}{/Shift}');
+      await userEvent.paste('2. See the total\n3. Done');
+      expect(field).toHaveValue('1. Pay\n2. See the total\n3. Done');
+      expect(api.close).not.toHaveBeenCalled();
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() => expect(api.close).toHaveBeenCalled());
+      expect(last(api)).toMatchObject({
+        draft: false,
+        expected: '1. Pay\n2. See the total\n3. Done',
+      });
+    });
+
+    it('says its keys while it is written in, and near the end how much is left', async () => {
+      render(<Harness api={makeApi(draft())} />);
+      const field = await expected();
+      const seen = (text: RegExp) =>
+        screen.queryAllByText(text).filter((node) => !node.classList.contains('sr-only'));
+      expect(seen(/⇧Enter/)).toHaveLength(0);
+      expect(field).toHaveAccessibleDescription('Enter saves, ⇧Enter starts a line');
+      await userEvent.click(field);
+      expect(seen(/⇧Enter/)).toHaveLength(1);
+      fireEvent.change(field, { target: { value: 'x'.repeat(999) } });
+      expect(field).toHaveAccessibleDescription('1 character left');
+      expect(seen(/1 character left/)).toHaveLength(1);
+      await userEvent.click(await titleField());
+      expect(seen(/left/)).toHaveLength(0);
+    });
+
+    it('grows to six lines, scrolls after that, and asks for the room', async () => {
+      const height = vi
+        .spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get')
+        .mockImplementation(function (this: HTMLTextAreaElement) {
+          return 18 + 18 * this.value.split('\n').length;
+        });
+      const api = makeApi(draft({ pictures: [] }));
+      render(<Harness api={api} problem="picture" />);
+      const field = await expected();
+      expect(field).toHaveStyle({ height: '36px', overflowY: 'hidden' });
+      expect(api.makeRoom).not.toHaveBeenCalled();
+      fireEvent.change(field, { target: { value: 'a\nb\nc' } });
+      expect(field).toHaveStyle({ height: '72px' });
+      expect(api.makeRoom).toHaveBeenLastCalledWith('f1', 2, true);
+      fireEvent.change(field, { target: { value: 'a\n'.repeat(9) } });
+      expect(field).toHaveStyle({ height: '126px', overflowY: 'auto' });
+      expect(api.makeRoom).toHaveBeenLastCalledWith('f1', 5, true);
+      height.mockRestore();
+    });
   });
 
   it('says that a link still shows what was covered, and updates it before closing', async () => {
@@ -792,7 +850,7 @@ describe('several pictures', () => {
     fireEvent.paste(document, { clipboardData: { files: [png('b'), png('c')] } });
     expect(await screen.findByRole('alert')).toHaveTextContent('up to 6 pictures');
     expect(api.addPicture).toHaveBeenCalledTimes(2);
-    expect(screen.getByText('Picture 6 of 6, no room for more')).toBeInTheDocument();
+    expect(screen.getByText('Picture 6 of 6, full')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add picture' })).toBeNull();
   });
 

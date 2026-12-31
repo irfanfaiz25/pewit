@@ -11,6 +11,7 @@ import type { FindingCardApi, FindingKind, MarkKind, StillShown } from '@/lib/ip
 import { useDroppedPictures, usePastedPictures } from '../filePictures';
 import { CardPictures } from './CardPictures';
 import { CardTalk } from './CardTalk';
+import { ExpectedField, useExpectedHint } from './ExpectedField';
 import { MarkCanvas } from './MarkCanvas';
 import type { PageOffer } from '../page';
 import { PlaceFields } from './PlaceFields';
@@ -36,7 +37,7 @@ interface FindingCardViewProps {
   problem: 'permission' | 'picture' | null;
   /** The browser that may be asked for its page. */
   offer: PageOffer | null;
-  api: Pick<FindingCardApi, 'openPermission' | 'browserPage' | 'openAutomation'>;
+  api: Pick<FindingCardApi, 'openPermission' | 'browserPage' | 'openAutomation' | 'makeRoom'>;
 }
 
 /** What a link still shows of what was covered or removed here, in one sentence. */
@@ -70,6 +71,10 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
   const writing = draftText && draftText.on === on ? draftText : null;
   /** What was just done with a picture, for VoiceOver. */
   const [told, setTold] = useState('');
+  /** What it should be is being written, so the card says how. */
+  const [inExpected, setInExpected] = useState(false);
+  const expectedHint = useExpectedHint(card.form.expected);
+  const [moreLines, setMoreLines] = useState(0);
   const title = useRef<HTMLInputElement>(null);
   const undoRemoval = useRef<HTMLButtonElement>(null);
   const focusUndo = useRef(false);
@@ -90,11 +95,13 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
       const target = event.target as Element;
       // The field for a new project's name has its own Enter and Esc.
       if (target.closest('[data-own-keys]')) return;
-      const inField = event.target instanceof HTMLInputElement;
+      const inArea = target instanceof HTMLTextAreaElement;
+      const inField = inArea || target instanceof HTMLInputElement;
+      const newLine = inArea && event.shiftKey;
       if (event.key === 'Escape') {
         event.preventDefault();
         void leave();
-      } else if (event.key === 'Enter' && (event.metaKey || inField)) {
+      } else if (event.key === 'Enter' && (event.metaKey || (inField && !newLine))) {
         event.preventDefault();
         void save();
       } else if (event.metaKey && !event.shiftKey && event.key.toLowerCase() === 'u') {
@@ -140,6 +147,14 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
     undoRemoval.current.focus();
   });
 
+  const failed = card.problem ?? problem;
+  const id = card.finding?.id;
+  const notice = failed !== null;
+  // The window grows with the words, so the picture keeps its size. Also after another picture, which was given its own room.
+  useEffect(() => {
+    if (id && moreLines > 0) api.makeRoom(id, moreLines, notice).catch(() => undefined);
+  }, [api, id, moreLines, notice, count]);
+
   if (card.phase !== 'ready' || !card.finding) {
     return (
       <main ref={root} tabIndex={-1} className="finding-card items-center justify-center">
@@ -157,7 +172,6 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
 
   const { finding, form, marks, picture, src } = card;
   const drawable = Boolean(picture && src);
-  const failed = card.problem ?? problem;
   const add = () => {
     void card.takePicture().then(() => title.current?.focus());
   };
@@ -315,153 +329,174 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
         </div>
       )}
 
-      {picture && (
-        <div className="bg-sunken grid min-h-0 flex-1 place-items-center overflow-hidden rounded-lg">
-          {src === null ? (
-            <p className="text-ink-2 text-[13px]">{t('findings.pictureGone')}</p>
-          ) : (
-            src && (
-              <MarkCanvas
-                key={picture.id}
-                src={src}
-                width={picture.width}
-                height={picture.height}
-                marks={marks}
-                tool={tool}
-                selected={selected}
-                onSelect={setSelected}
-                onChange={setMarks}
-                writing={writing}
-                onWriting={write}
-                onWritten={finish}
-                onRemoved={() => title.current?.focus()}
-              />
-            )
+      <div className="finding-body">
+        {picture && (
+          <div className="finding-picture">
+            {src === null ? (
+              <p className="text-ink-2 text-[13px]">{t('findings.pictureGone')}</p>
+            ) : (
+              src && (
+                <MarkCanvas
+                  key={picture.id}
+                  src={src}
+                  width={picture.width}
+                  height={picture.height}
+                  marks={marks}
+                  tool={tool}
+                  selected={selected}
+                  onSelect={setSelected}
+                  onChange={setMarks}
+                  writing={writing}
+                  onWriting={write}
+                  onWritten={finish}
+                  onRemoved={() => title.current?.focus()}
+                />
+              )
+            )}
+            <p id="mark-keys" className="sr-only">
+              {t('findings.card.markKeys')}
+            </p>
+            <p id="pin-keys" className="sr-only">
+              {t('findings.card.pinKeys')}
+            </p>
+          </div>
+        )}
+
+        <div className="finding-form">
+          {count > 1 && <CardPictures card={card} onAdd={add} onRemove={remove} onMove={move} />}
+          {removedAt !== null && (
+            <p
+              role="status"
+              className="text-ink-2 flex h-5 shrink-0 items-center gap-3 text-[12px]"
+            >
+              {t('findings.pictures.removed', { at: removedAt })}
+              <button
+                ref={undoRemoval}
+                type="button"
+                onClick={() => {
+                  card.bringBack();
+                  title.current?.focus();
+                }}
+                className="text-clay-text font-semibold"
+              >
+                {t('findings.undo')}
+              </button>
+            </p>
           )}
-          <p id="mark-keys" className="sr-only">
-            {t('findings.card.markKeys')}
+          <p role="status" className="sr-only">
+            {told}
           </p>
-          <p id="pin-keys" className="sr-only">
-            {t('findings.card.pinKeys')}
-          </p>
-        </div>
-      )}
 
-      {count > 1 && <CardPictures card={card} onAdd={add} onRemove={remove} onMove={move} />}
-      {removedAt !== null && (
-        <p role="status" className="text-ink-2 flex h-5 shrink-0 items-center gap-3 text-[12px]">
-          {t('findings.pictures.removed', { at: removedAt })}
-          <button
-            ref={undoRemoval}
-            type="button"
-            onClick={() => {
-              card.bringBack();
-              title.current?.focus();
-            }}
-            className="text-clay-text font-semibold"
-          >
-            {t('findings.undo')}
-          </button>
-        </p>
-      )}
-      <p role="status" className="sr-only">
-        {told}
-      </p>
+          {finding.talk.length > 0 && <CardTalk finding={finding} onReply={card.reply} />}
 
-      {finding.talk.length > 0 && <CardTalk finding={finding} onReply={card.reply} />}
-
-      <input
-        ref={title}
-        value={form.title}
-        maxLength={300}
-        onChange={(event) => card.edit({ title: event.target.value })}
-        aria-label={t('findings.card.title')}
-        aria-invalid={card.error?.code === 'invalid' && card.error.field === 'title'}
-        placeholder={t(`findings.card.titleOf.${form.kind}`)}
-        className={`${FIELD} h-10 text-[15px]`}
-      />
-      <input
-        value={form.expected}
-        maxLength={1000}
-        onChange={(event) => card.edit({ expected: event.target.value })}
-        aria-label={t('findings.card.expected')}
-        placeholder={t('findings.card.expectedHint')}
-        className={`${FIELD} h-9 text-[13px]`}
-      />
-      <PlaceFields card={card} offer={offer} api={api} field={FIELD} />
-
-      <div className="flex h-7 shrink-0 items-center gap-4">
-        <SegmentedControl
-          look="text"
-          label={t('findings.card.kind')}
-          options={KINDS}
-          value={form.kind}
-          onChange={(kind) => card.edit({ kind })}
-          renderOption={(kind) => t(`findings.kind.${kind}`)}
-        />
-        <p
-          role={words ? 'alert' : 'status'}
-          title={words || undefined}
-          className="text-warning min-w-0 flex-1 truncate text-right text-[12px]"
-        >
-          {words}
-        </p>
-        <span className="flex shrink-0 items-center gap-2 text-[12px]" title="⌘U">
-          <span aria-hidden="true" className={urgent ? 'text-warning font-semibold' : 'text-ink-2'}>
-            {t('findings.urgent')}
-          </span>
-          <Switch
-            checked={urgent}
-            onChange={(next) => edit({ urgent: next })}
-            label={t('findings.urgent')}
+          <input
+            ref={title}
+            value={form.title}
+            maxLength={300}
+            onChange={(event) => card.edit({ title: event.target.value })}
+            aria-label={t('findings.card.title')}
+            aria-invalid={card.error?.code === 'invalid' && card.error.field === 'title'}
+            placeholder={t(`findings.card.titleOf.${form.kind}`)}
+            className={`${FIELD} h-10 text-[15px]`}
           />
-        </span>
-      </div>
-      {card.uncovered && (
-        <div role="alert" className="bg-card flex shrink-0 items-center gap-2 rounded-lg px-3 py-2">
-          <p className="min-w-0 flex-1 text-[12px]">
-            {stillShown(card.uncovered, count, t, i18n.language)}
-          </p>
-          <PillButton size="sm" disabled={card.saving} onClick={() => void leave()}>
-            {t('findings.card.later')}
-          </PillButton>
-          <PillButton
-            size="sm"
-            tone="ember"
-            disabled={card.saving}
-            onClick={() => void card.updateLinks()}
-          >
-            {t('share.update')}
-          </PillButton>
+          <ExpectedField
+            text={form.expected}
+            onText={(expected) => card.edit({ expected })}
+            onMoreLines={setMoreLines}
+            onFocus={() => setInExpected(true)}
+            onBlur={() => setInExpected(false)}
+            field={FIELD}
+          />
+          <PlaceFields card={card} offer={offer} api={api} field={FIELD} />
+
+          <div className="finding-kind">
+            <SegmentedControl
+              look="text"
+              label={t('findings.card.kind')}
+              options={KINDS}
+              value={form.kind}
+              onChange={(kind) => card.edit({ kind })}
+              renderOption={(kind) => t(`findings.kind.${kind}`)}
+            />
+            <div className="finding-words">
+              <p
+                role={words ? 'alert' : 'status'}
+                title={words || undefined}
+                className="text-warning truncate"
+              >
+                {words}
+              </p>
+              {/* The field says it by itself to who cannot see it here. */}
+              {!words && inExpected && (
+                <p aria-hidden="true" className="text-ink-2 truncate tabular-nums">
+                  {expectedHint}
+                </p>
+              )}
+            </div>
+            <span className="flex shrink-0 items-center gap-2 text-[12px]" title="⌘U">
+              <span
+                aria-hidden="true"
+                className={urgent ? 'text-warning font-semibold' : 'text-ink-2'}
+              >
+                {t('findings.urgent')}
+              </span>
+              <Switch
+                checked={urgent}
+                onChange={(next) => edit({ urgent: next })}
+                label={t('findings.urgent')}
+              />
+            </span>
+          </div>
+          {card.uncovered && (
+            <div
+              role="alert"
+              className="bg-card flex shrink-0 items-center gap-2 rounded-lg px-3 py-2"
+            >
+              <p className="min-w-0 flex-1 text-[12px]">
+                {stillShown(card.uncovered, count, t, i18n.language)}
+              </p>
+              <PillButton size="sm" disabled={card.saving} onClick={() => void leave()}>
+                {t('findings.card.later')}
+              </PillButton>
+              <PillButton
+                size="sm"
+                tone="ember"
+                disabled={card.saving}
+                onClick={() => void card.updateLinks()}
+              >
+                {t('share.update')}
+              </PillButton>
+            </div>
+          )}
+          <footer className="mt-auto flex shrink-0 items-center gap-3">
+            <ProjectChoice
+              spaces={card.spaces}
+              projects={card.projects}
+              spaceId={form.spaceId}
+              projectId={form.projectId}
+              onChoose={card.choose}
+              onCreate={card.createProject}
+              testing={card.testing}
+            />
+            {finding.app && (
+              <span className="text-ink-2 max-w-[160px] min-w-0 truncate text-[12px]">
+                {finding.app}
+              </span>
+            )}
+            {!card.uncovered && (
+              <PillButton
+                tone="ember"
+                disabled={card.saving || card.adding}
+                onClick={() => void save()}
+                className="ml-auto"
+                title="↵"
+              >
+                {t('findings.card.save')}
+              </PillButton>
+            )}
+          </footer>
         </div>
-      )}
-      <footer className="flex shrink-0 items-center gap-3">
-        <ProjectChoice
-          spaces={card.spaces}
-          projects={card.projects}
-          spaceId={form.spaceId}
-          projectId={form.projectId}
-          onChoose={card.choose}
-          onCreate={card.createProject}
-          testing={card.testing}
-        />
-        {finding.app && (
-          <span className="text-ink-2 max-w-[160px] min-w-0 truncate text-[12px]">
-            {finding.app}
-          </span>
-        )}
-        {!card.uncovered && (
-          <PillButton
-            tone="ember"
-            disabled={card.saving || card.adding}
-            onClick={() => void save()}
-            className="ml-auto"
-            title="↵"
-          >
-            {t('findings.card.save')}
-          </PillButton>
-        )}
-      </footer>
+      </div>
       {dropping && (
         <div className="bg-notch/90 border-clay pointer-events-none absolute inset-0 grid place-items-center rounded-[20px] border-2 border-dashed text-[14px] font-semibold">
           {t('findings.pictures.drop')}

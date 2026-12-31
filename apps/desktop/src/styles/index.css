@@ -152,6 +152,73 @@ html[data-window='finding'] body {
   background: var(--bg-notch);
   color: var(--ink-1);
   padding: 14px 16px;
+  container: finding-card / inline-size;
+}
+/* The picture above the form, or beside it when it is tall (D-203): `domain/findings/card.rs` makes the window wider then. */
+.finding-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+}
+.finding-picture {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--bg-sunken);
+}
+.finding-form {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 10px;
+}
+.finding-kind {
+  display: flex;
+  min-height: 28px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px 16px;
+}
+.finding-words {
+  min-width: 0;
+  flex: 1;
+  font-size: 12px;
+  text-align: right;
+}
+@container finding-card (min-width: 600px) {
+  .finding-body {
+    flex-direction: row;
+    gap: 16px;
+  }
+  /* What may be more than the picture is high (messages on a small display) scrolls. The edge is for the focus rings. */
+  .finding-form {
+    width: 388px;
+    margin: -4px;
+    overflow-y: auto;
+    padding: 4px;
+  }
+  .finding-form:only-child {
+    flex: 1;
+  }
+  .finding-kind {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .finding-words {
+    height: 18px;
+    flex: 1 0 100%;
+    order: 1;
+    text-align: left;
+  }
+  .finding-form :is(.strip-picture, .strip-add) {
+    width: 54px;
+  }
 }
 
 /* The small pictures of a finding, on its card and in the check. Six of them and their gaps fit in the card. */

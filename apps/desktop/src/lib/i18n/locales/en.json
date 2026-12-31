@@ -2024,6 +2024,9 @@
       },
       "expected": "What it should be",
       "expectedHint": "What should it be? (optional)",
+      "expectedKeys": "Enter saves, ⇧Enter starts a line",
+      "expectedLeft_one": "{{count}} character left",
+      "expectedLeft_other": "{{count}} characters left",
       "kind": "Kind",
       "problem": {
         "permission": "To take a picture, macOS must allow Pewit to see the screen. Only the area you choose is taken. You can write without one now.",
@@ -2209,7 +2212,7 @@
     "pictures": {
       "label": "Pictures of this finding",
       "at": "Picture {{at}} of {{count}}",
-      "atFull": "Picture {{at}} of {{count}}, no room for more",
+      "atFull": "Picture {{at}} of {{count}}, full",
       "atNew": "{{place}}, with a new picture",
       "new": "new",
       "add": "Add picture",

@@ -1,4 +1,7 @@
 //! Where the card of a finding opens, and how big it is. Pure.
+//!
+//! It has two shapes (D-203): the picture above the form, or, when it is tall, beside it. The page tells them apart by the
+//! width of its window (`.finding-card` in `index.css`), so this is the only place that decides.
 
 use crate::domain::placement::{Placement, ScreenRect, fit_within};
 
@@ -19,10 +22,27 @@ const NOTICE: f64 = 80.0;
 const TALK: f64 = 196.0;
 /// The other pictures, and the line that says which one is shown (`PictureStrip.tsx` has the same height).
 const STRIP: f64 = 76.0;
+/// A line of "Expected" after its first, and how many of them it shows before it scrolls (`ExpectedField.tsx`).
+const LINE: f64 = 18.0;
+const MORE_LINES: u32 = 5;
 /// How far from the pointer the card starts, so it does not open under it.
 const AWAY: f64 = 16.0;
 
-/// The lines a card has only sometimes.
+/// From this ratio of height to width on, a picture stands beside the form.
+const TALL: f64 = 1.2;
+/// The form beside a picture (`.finding-form`), and the edge of the card around both.
+const FORM_WIDTH: f64 = 380.0;
+const EDGE: f64 = SIDE + 1.0;
+/// The room for the picture beside the form: wide enough for the field to write a text on it (`.mark-field`).
+const BESIDE_MIN: f64 = 250.0;
+const BESIDE_MAX: f64 = 330.0;
+const BESIDE_HEIGHT: f64 = 520.0;
+/// What is above the picture and the form in that shape: the tools, and the edges of the card.
+const TOP: f64 = 68.0;
+/// Beside a picture the hints and errors have a line of their own.
+const WORDS: f64 = 28.0;
+
+/// What a card has only sometimes.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Lines {
     /// Why there is no picture.
@@ -33,33 +53,102 @@ pub struct Lines {
     pub talk: bool,
     /// More than one picture.
     pub strip: bool,
+    /// How many lines "Expected" has after its first.
+    pub expected: u32,
 }
 
-/// How high the card is with this picture, which gives its width a height.
-fn height(picture: Option<(u32, u32)>, lines: Lines) -> f64 {
-    let shown = picture.map_or(0.0, |(width, height)| {
-        let ratio = f64::from(height) / f64::from(width.max(1));
-        ((WIDTH - 2.0 * SIDE) * ratio).clamp(PICTURE_MIN, PICTURE_MAX) + GAP
-    });
-    let line = |there: bool, height: f64| if there { height } else { 0.0 };
-    FORM + shown
-        + line(lines.notice, NOTICE)
-        + line(lines.details, DETAILS)
-        + line(lines.talk, TALK + GAP)
-        + line(lines.strip, STRIP + GAP)
+/// Where the picture of a card stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Shape {
+    Above,
+    Beside,
 }
 
-/// An open card that got a picture: it stays where it is, and is moved only as far as it needs to be inside its screen.
-/// It never gets smaller, so nothing jumps under the pointer.
+fn ratio((width, height): (u32, u32)) -> f64 {
+    f64::from(height) / f64::from(width.max(1))
+}
+
+impl Shape {
+    fn of(picture: Option<(u32, u32)>) -> Self {
+        if picture.is_some_and(|picture| ratio(picture) >= TALL) {
+            Self::Beside
+        } else {
+            Self::Above
+        }
+    }
+
+    /// The shape of an open card.
+    fn at(now: Placement) -> Self {
+        // A window may be a hair wider than it was asked to be.
+        if now.width > WIDTH + 1.0 {
+            Self::Beside
+        } else {
+            Self::Above
+        }
+    }
+
+    fn width(self, picture: Option<(u32, u32)>) -> f64 {
+        match self {
+            Self::Above => WIDTH,
+            Self::Beside => 2.0 * EDGE + beside(picture) + SIDE + FORM_WIDTH,
+        }
+    }
+
+    /// How high the card is with this picture, which gives its width a height.
+    fn height(self, picture: Option<(u32, u32)>, lines: Lines) -> f64 {
+        let line = |there: bool, height: f64| if there { height } else { 0.0 };
+        let form = line(lines.details, DETAILS)
+            + line(lines.talk, TALK + GAP)
+            + line(lines.strip, STRIP + GAP)
+            + f64::from(lines.expected.min(MORE_LINES)) * LINE;
+        let notice = line(lines.notice, NOTICE);
+        match self {
+            Self::Above => {
+                let shown = picture.map_or(0.0, |picture| {
+                    ((WIDTH - 2.0 * SIDE) * ratio(picture)).clamp(PICTURE_MIN, PICTURE_MAX) + GAP
+                });
+                FORM + notice + shown + form
+            }
+            Self::Beside => {
+                let shown =
+                    picture.map_or(0.0, |one| (beside(picture) * ratio(one)).min(BESIDE_HEIGHT));
+                TOP + notice + shown.max(FORM - TOP + WORDS + form)
+            }
+        }
+    }
+}
+
+/// How wide the room for a picture beside the form is.
+fn beside(picture: Option<(u32, u32)>) -> f64 {
+    picture.map_or(BESIDE_MIN, |picture| {
+        (BESIDE_HEIGHT / ratio(picture).max(TALL)).clamp(BESIDE_MIN, BESIDE_MAX)
+    })
+}
+
+/// An open card that needs more room: it stays where it is, and is moved only as far as it needs to be inside its screen.
+/// It never gets lower and keeps its shape, so nothing jumps under the pointer. Only its `first` picture may give it another
+/// one: until then there was nothing to stand above or beside.
 pub fn grown(
     now: Placement,
     picture: Option<(u32, u32)>,
+    first: bool,
     lines: Lines,
     screens: &[ScreenRect],
 ) -> Placement {
+    let shape = if first {
+        Shape::of(picture)
+    } else {
+        Shape::at(now)
+    };
+    let width = if shape == Shape::at(now) {
+        now.width
+    } else {
+        shape.width(picture)
+    };
     fit_within(
         Placement {
-            height: now.height.max(height(picture, lines)),
+            width,
+            height: now.height.max(shape.height(picture, lines)),
             ..now
         },
         screens,
@@ -67,7 +156,7 @@ pub fn grown(
 }
 
 /// The card beside the pointer, inside the screen the pointer is on. The size follows the picture, so a wide strip
-/// leaves no empty room and a tall phone picture stays readable.
+/// leaves no empty room and a picture of a phone can be read.
 pub fn frame(
     pointer: (f64, f64),
     picture: Option<(u32, u32)>,
@@ -75,6 +164,7 @@ pub fn frame(
     screens: &[ScreenRect],
 ) -> Placement {
     let (x, y) = pointer;
+    let shape = Shape::of(picture);
     let here: Vec<ScreenRect> = screens
         .iter()
         .filter(|screen| {
@@ -87,8 +177,8 @@ pub fn frame(
         Placement {
             x: x + AWAY,
             y: y + AWAY,
-            width: WIDTH,
-            height: height(picture, lines),
+            width: shape.width(picture),
+            height: shape.height(picture, lines),
         },
         if here.is_empty() { screens } else { &here },
     )
@@ -103,6 +193,7 @@ mod tests {
         details: false,
         talk: false,
         strip: false,
+        expected: 0,
     };
     const MAIN: ScreenRect = ScreenRect {
         x: 0.0,
@@ -139,12 +230,16 @@ mod tests {
         };
         let picture = Some((800, 400));
         let open = frame((200.0, 100.0), picture, NONE, &[MAIN]);
-        let more = grown(open, picture, strip, &[MAIN]);
+        let more = grown(open, picture, false, strip, &[MAIN]);
         assert_eq!((more.x, more.y), (open.x, open.y));
         assert_eq!(more.height, open.height + STRIP + GAP);
-        assert_eq!(grown(more, picture, NONE, &[MAIN]), more, "never smaller");
+        assert_eq!(
+            grown(more, picture, false, NONE, &[MAIN]),
+            more,
+            "never smaller"
+        );
         let low = Placement { y: 320.0, ..open };
-        let more = grown(low, picture, strip, &[MAIN]);
+        let more = grown(low, picture, false, strip, &[MAIN]);
         assert!(more.y < low.y && inside(more, MAIN), "{more:?}");
     }
 
@@ -170,10 +265,10 @@ mod tests {
     }
 
     #[test]
-    fn a_strip_and_a_phone_picture_keep_a_usable_size() {
+    fn a_strip_and_a_square_keep_a_usable_size() {
         let height = |picture| frame((10.0, 40.0), Some(picture), NONE, &[MAIN]).height;
         assert_eq!(height((2000, 40)), FORM + PICTURE_MIN + GAP);
-        assert_eq!(height((1000, 3000)), FORM + PICTURE_MAX + GAP);
+        assert_eq!(height((1000, 1000)), FORM + PICTURE_MAX + GAP);
         let without = |notice, details, talk| {
             frame(
                 (10.0, 40.0),
@@ -182,7 +277,7 @@ mod tests {
                     notice,
                     details,
                     talk,
-                    strip: false,
+                    ..NONE
                 },
                 &[MAIN],
             )
@@ -192,5 +287,109 @@ mod tests {
         assert_eq!(without(true, false, false), FORM + NOTICE);
         assert_eq!(without(true, true, false), FORM + NOTICE + DETAILS);
         assert_eq!(without(false, false, true), FORM + TALK + GAP);
+    }
+    const PHONE: Option<(u32, u32)> = Some((1179, 2556));
+
+    /// How large a picture is drawn in a card of this size without anything else in it.
+    fn drawn(card: Placement, picture: (u32, u32)) -> (f64, f64) {
+        let room = (
+            card.width - 2.0 * EDGE - SIDE - FORM_WIDTH,
+            card.height - TOP,
+        );
+        let width = room.0.min(room.1 / ratio(picture));
+        (width, width * ratio(picture))
+    }
+
+    #[test]
+    fn a_tall_picture_stands_beside_the_form_and_can_be_read() {
+        let place = |picture| frame((10.0, 40.0), Some(picture), NONE, &[MAIN]);
+        let phone = place((1179, 2556));
+        assert!(drawn(phone, (1179, 2556)).0 >= 230.0, "{phone:?}");
+        for (picture, beside) in [
+            ((1000, 1199), false),
+            ((1000, 1200), true),
+            ((900, 1600), true),
+            ((400, 9000), true),
+            ((1, 60000), true),
+        ] {
+            let card = place(picture);
+            assert_eq!(card.width > WIDTH, beside, "{picture:?}");
+            assert!(card.width <= 760.0 && inside(card, MAIN), "{card:?}");
+            if beside {
+                let (_, height) = drawn(card, picture);
+                assert!(height <= BESIDE_HEIGHT + 0.01, "{picture:?} {height}");
+            }
+        }
+    }
+
+    #[test]
+    fn it_is_never_larger_than_a_small_display() {
+        let small = ScreenRect {
+            x: -1024.0,
+            y: 25.0,
+            width: 1024.0,
+            height: 560.0,
+        };
+        let all = Lines {
+            details: true,
+            talk: true,
+            strip: true,
+            expected: 9,
+            notice: false,
+        };
+        let card = frame((-500.0, 400.0), PHONE, all, &[MAIN, small]);
+        assert!(inside(card, small), "{card:?}");
+    }
+
+    #[test]
+    fn beside_a_picture_the_form_uses_the_room_there_is_first() {
+        let strip = Lines {
+            strip: true,
+            expected: 5,
+            details: true,
+            ..NONE
+        };
+        let height = |lines| frame((10.0, 40.0), PHONE, lines, &[MAIN]).height;
+        assert_eq!(height(strip), height(NONE));
+        let full = Lines {
+            talk: true,
+            ..strip
+        };
+        assert!(height(full) > height(NONE));
+        // Nothing is added for lines that are not shown.
+        let long = Lines {
+            expected: 60,
+            ..full
+        };
+        assert_eq!(height(long), height(full));
+    }
+
+    #[test]
+    fn longer_words_make_room_for_themselves_and_not_twice() {
+        let lines = Lines {
+            expected: 3,
+            ..NONE
+        };
+        let picture = Some((800, 400));
+        let open = frame((200.0, 100.0), picture, NONE, &[MAIN]);
+        let more = grown(open, picture, false, lines, &[MAIN]);
+        assert_eq!(more.height, open.height + 3.0 * LINE);
+        assert_eq!(grown(more, picture, false, lines, &[MAIN]), more);
+    }
+
+    #[test]
+    fn an_open_card_changes_its_shape_only_for_its_first_picture() {
+        let empty = frame((200.0, 100.0), None, NONE, &[MAIN]);
+        let tall = grown(empty, PHONE, true, NONE, &[MAIN]);
+        assert_eq!(tall, frame((200.0, 100.0), PHONE, NONE, &[MAIN]));
+        // The order was changed, or a picture of another shape came after it.
+        let wide = Some((800, 400));
+        assert_eq!(grown(tall, wide, false, NONE, &[MAIN]), tall);
+        let open = frame((200.0, 100.0), wide, NONE, &[MAIN]);
+        assert_eq!(
+            grown(open, PHONE, false, NONE, &[MAIN]).width,
+            WIDTH,
+            "stays above the form"
+        );
     }
 }

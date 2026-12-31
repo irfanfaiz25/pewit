@@ -9,6 +9,7 @@ import type { Finding, FindingPicture } from '@/lib/ipc/findings';
 import { PictureStrip } from '../PictureStrip';
 import { isUrgent } from '../groups';
 import { canOpen, shortAddress } from '../page';
+import { isTall } from '../shape';
 import { Talk } from '../talk/Talk';
 import { usePicture } from '../usePicture';
 import type { Check, CheckStep, Outcome } from './useCheck';
@@ -52,8 +53,14 @@ function Head({ children, onStop }: { children: ReactNode; onStop: () => void })
 /** Its one row is as high as it is, or a picture would be cut off at the bottom. */
 const FRAME =
   'bg-card grid grid-cols-1 grid-rows-1 min-w-0 place-items-center overflow-hidden rounded-lg';
-/** Two pictures under each other must leave room for what is said about them. */
-const pictureHeight = (narrow: boolean) => (narrow ? 'h-28' : 'h-40');
+/**
+ * Two pictures under each other must leave room for what is said about them. A tall one gets more, or it would be a thin strip
+ * (D-203); the new one beside it is as high.
+ */
+const pictureHeight = (narrow: boolean, picture: FindingPicture | null) => {
+  if (picture && isTall(picture)) return narrow ? 'h-60' : 'h-80';
+  return narrow ? 'h-28' : 'h-40';
+};
 
 interface BeforeProps {
   title: string;
@@ -72,7 +79,7 @@ function Before({ title, picture, at, count, load }: BeforeProps) {
   const src = usePicture(load, picture.id, picture.version);
   return (
     <figure className="flex min-w-0 flex-col gap-1">
-      <div className={`${FRAME} ${pictureHeight(narrow)}`}>
+      <div className={`${FRAME} ${pictureHeight(narrow, picture)}`}>
         {src ? (
           <img
             src={src}
@@ -99,7 +106,7 @@ function Now({ check, finding }: { check: Check; finding: Finding }) {
   const narrow = usePanelSize() === 'narrow';
   if (check.retaken === null) {
     // As high as the picture next to it; on its own it is only a button.
-    const height = check.picture && !narrow ? pictureHeight(narrow) : 'h-11';
+    const height = check.picture && !narrow ? pictureHeight(narrow, check.picture) : 'h-11';
     return (
       <button
         type="button"
@@ -118,7 +125,7 @@ function Now({ check, finding }: { check: Check; finding: Finding }) {
   }
   return (
     <figure className="flex min-w-0 flex-col gap-1">
-      <div className={`${FRAME} ${pictureHeight(narrow)}`}>
+      <div className={`${FRAME} ${pictureHeight(narrow, check.picture)}`}>
         <img
           src={check.retaken}
           alt={t('findings.check.after', { title: finding.title })}
@@ -168,7 +175,11 @@ function Step({
   const count = finding.pictures.length;
   const covered = shown?.marks.some((mark) => mark.kind === 'cover') ?? false;
   const lines = [
-    finding.expected && t('findings.check.expected', { text: finding.expected }),
+    finding.expected &&
+      t('findings.check.expected', {
+        // A list starts on a line of its own.
+        text: finding.expected.includes('\n') ? `\n${finding.expected}` : finding.expected,
+      }),
     finding.returnNote &&
       finding.round > 1 &&
       t('findings.check.lastTime', { text: finding.returnNote }),
@@ -209,7 +220,7 @@ function Step({
             )}
           </p>
           {lines.map((line) => (
-            <p key={String(line)} className="mt-1 text-[13px] break-words">
+            <p key={String(line)} className="mt-1 text-[13px] break-words whitespace-pre-line">
               {line}
             </p>
           ))}

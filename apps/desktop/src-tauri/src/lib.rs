@@ -280,6 +280,7 @@ pub fn run() {
             native::finding_card::finding_add_picture,
             native::finding_card::finding_picture_add,
             native::finding_card::finding_picture_take,
+            native::finding_card::finding_card_room,
             native::finding_card::finding_card_close,
             native::finding_card::finding_retake,
             native::finding_card::finding_return,

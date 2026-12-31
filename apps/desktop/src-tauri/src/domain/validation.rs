@@ -5,6 +5,7 @@ use super::civil::{format_date, format_hm, parse_date, parse_hm};
 
 use super::error::{AppError, Field, Reason};
 use super::findings::page::MAX_ADDRESS;
+use super::findings::talk::tidy;
 use super::model::{SeriesEnd, SeriesRule, TodoBulk};
 
 pub const MAX_NAME: usize = 60;
@@ -60,7 +61,12 @@ pub fn finding_title(raw: &str) -> Result<String, AppError> {
     required_line(raw, MAX_FINDING_TITLE, Field::Title)
 }
 
-/// How it should be, or why it was returned: one line that may be empty.
+/// How it should be: a few lines that may be empty (D-203).
+pub fn finding_expected(raw: &str) -> Result<String, AppError> {
+    limited(tidy(raw), MAX_FINDING_TEXT, Field::Body)
+}
+
+/// Why it was returned, or something Pewit noted: one line that may be empty.
 pub fn finding_text(raw: &str) -> Result<String, AppError> {
     limited(one_line(raw), MAX_FINDING_TEXT, Field::Body)
 }

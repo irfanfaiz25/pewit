@@ -1422,6 +1422,16 @@ a click, Save inside the card), and for the page `findings.test.ts`, `board.test
 - [ ] Print the page from Safari and Chrome: every picture is there, none cut in two.
 - [ ] VoiceOver says "Picture 2 of 4", and that one was moved or removed.
 
+### Long words and tall pictures on the card (22B)
+
+Automated: `domain::findings::card`, `services::findings`, `FindingCard`, `check`, `groups`, the layout tests in WebKit (both shapes, both languages, one to eight lines, marks, numbers and texts), and for the page `board.test.ts` and `e2e/findings.spec.ts`. In a real build:
+
+- [ ] Take a picture of a phone's screen, or of a narrow part of a page: it stands beside the form and small text in it can be read.
+- [ ] Write six lines in "What it should be" with ⇧Enter: the window grows without a jump, the picture stays as it is, and Enter saves. Open it again: all lines are there.
+- [ ] The same near the bottom of the screen and on a second display: the card stays inside it.
+- [ ] A card without a picture, then "Add picture" with a tall one: it turns to the other shape once. Another, wide picture does not turn it back.
+- [ ] VoiceOver on "What it should be" says which keys save and start a line.
+
 ### Writing as in Notion (21C)
 
 Automated: `blockKeys`, `codeBlocks`, `blockLooks`, `htmlToMarkdown`, `pasteText` and `slashUses` tests, and in WebKit `e2e/editor.spec.ts`: 32 scripts of keys, Esc then Tab, the handle, a paste from Notion, the head of a block, and the time of a key in 5,000 lines.

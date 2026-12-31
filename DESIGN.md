@@ -271,7 +271,7 @@ box "Take again" of the same height (a 44 px button below it in a narrow panel).
 before returning. Ember is on Done, and moves to Still wrong once a new picture was taken. Several pictures stand small above the pair, and one with a new look says "new". The message and Home's row are ember: somebody waits for the person.
 
 **The developer's page of findings (D-163):** in the shared page's column and tokens. Above the list: "3 of 4 fixed or done" in words, an 8 px bar in `tip`, and filters with their numbers, `ink` when chosen.
-A card is a `card` box with a 12 px radius: number, kind and project in `ink-2`, the state at the right end, the sentence in the serif, the picture at most 34 rem high, and where it was seen. Fixed and
+A card is a `card` box with a 12 px radius: number, kind and project in `ink-2`, the state at the right end, the sentence in the serif, the picture at most 34 rem high (a tall one 46 rem, and never higher than the window), and where it was seen. Fixed and
 done have a 4 px left bar in `tip` as well as the words. "Mark as fixed" is the only `accent` button; "Undo" is quiet. The name field opens inside the card, at least 16 px so iOS does not zoom. On paper only the
 cards and the count remain.
 
@@ -341,6 +341,8 @@ right · align left, centre, right (the column's one pressed) · delete row, del
 may be asked (D-160); its title and the system as one 12px `ink-2` line with a remove button; the kind as words, with the switch "Urgent" at the right end; the project after a dot in the colour of its Space (the Space's pill when there is no project, D-193), the app's name in `ink-2`, and Save. Lines and
 handles keep their size whatever the picture's. From the second picture on, small ones of 72×42 with their number stand under the large one, the one on show with an ember ring, then a
 dashed "+", and one 12px `ink-2` line: "Picture 2 of 4", Move, Move, Remove picture. With one picture there is only "Remove picture" and "Add picture" as quiet words in the top row (D-188). A problem is said in the row of the kind, so nothing moves.
+"What it should be" grows from one line to six and then scrolls; the window grows with it. While it is written in, the row of the kind says its keys, and from 900 characters how much is left.
+**With a tall picture (D-203)** the card is up to 760 pt wide: the picture at the left, up to 520 pt high, and a form of 380 pt at the right, with the small pictures on top of it, the problem under the kind, and Save at the bottom.
 
 **Popped note (D-071):** a small window (300×320 to start, 220×180 to 640×800) in the note's colour
 over `bg.card`; a 36 pt title row (drag area, the traffic lights over its first 76 pt) with the title

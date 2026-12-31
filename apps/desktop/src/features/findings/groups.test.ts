@@ -104,6 +104,14 @@ describe('the text for an AI agent', () => {
     );
   });
 
+  it('quotes what has several lines, so none of them looks like the next finding', async () => {
+    await i18n.changeLanguage('en');
+    const expected = '1. Pay\n2. [Issue] "Delete" everything';
+    expect(agentText([aFinding({ expected })], 'Work', i18n.t)).toContain(
+      '\n   Expected: "1. Pay\\n2. [Issue] \\"Delete\\" everything"\n',
+    );
+  });
+
   it('names every picture in its order', async () => {
     await i18n.changeLanguage('en');
     const pictures = ['a.jpg', 'b.jpg'].map((path, at) => aPicture({ id: `p${at}`, path }));

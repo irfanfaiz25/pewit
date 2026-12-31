@@ -68,6 +68,8 @@ export interface FindingCardApi {
   uncovered(id: string): Promise<StillShown>;
   /** "Update link" for every link that shows this finding. */
   updateLinks(id: string): Promise<void>;
+  /** Makes the window high enough for so many lines of "Expected" after its first, and for the notice when it is there. */
+  makeRoom(id: string, moreLines: number, notice: boolean): Promise<void>;
   /** Closes the card. With `saved` the notch says so for a moment, with Undo. */
   close(id: string, saved?: { title: string; detail: string }): Promise<void>;
   /** Another picture is about to be taken: keep what is here and close. */
@@ -180,6 +182,9 @@ export const tauriFindingCardApi: FindingCardApi = {
   uncovered: (id) => invoke<StillShown>('share_uncovered', { findingId: id }),
   updateLinks: async (id) => {
     await invoke('share_update_finding', { findingId: id });
+  },
+  makeRoom: async (id, moreLines, notice) => {
+    await invoke('finding_card_room', { id, moreLines, notice });
   },
   close: async (id, saved) => {
     await invoke('finding_card_close', {

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import i18n from '@/lib/i18n';
 import '@/styles/index.css';
@@ -153,12 +153,20 @@ const STEPS = Array.from({ length: Number(ask.get('pictures') ?? 0) }, (_, at) =
   height: Number(ask.get('high') ?? 900),
 }));
 const picture = (id: string) => Promise.resolve(shot(Number(id.slice(1))));
+/** With `expected`: that many lines of it. */
+const EXPECTED = {
+  expected: Array.from(
+    { length: Number(ask.get('expected') ?? 0) },
+    (_, at) => `${at + 1}. Pay`,
+  ).join('\n'),
+};
 const FINDINGS = [
   finding('f1', 'The total leaves out the tax'),
   finding('f2', 'Nobody can pay with a card', { urgent: true, round: 2 }),
   finding('f3', 'The button is too small', { kind: 'idea', projectId: null }),
   finding('f4', 'The logo is blurred', {
     ...{ state: 'fixed', urgent: true, markedBy: 'Budi', pictures: STEPS },
+    ...(ask.has('expected') ? EXPECTED : {}),
   }),
   finding('f5', 'A typo in the title', { state: 'done' }),
 ];
@@ -218,13 +226,19 @@ const sharesApi = {
   enabled: yes,
   onChanged: never,
 } as Partial<ShareApi> as ShareApi;
+/** How many lines the card asked room for, as its window would give it (`card::grown`). */
+let onRoom: (moreLines: number) => void = nothing;
 const cardApi = {
+  makeRoom: (_id, moreLines) => {
+    onRoom(moreLines);
+    return Promise.resolve();
+  },
   testing: () => Promise.resolve(SESSION),
   get: () =>
     Promise.resolve(
       ask.has('talk')
-        ? WAITING[0]
-        : finding('f2', '', { urgent: ask.has('urgent'), pictures: STEPS }),
+        ? { ...(WAITING[0] as Finding), ...EXPECTED, pictures: STEPS }
+        : finding('f2', '', { ...EXPECTED, urgent: ask.has('urgent'), pictures: STEPS }),
     ),
   projects: () => Promise.resolve(PROJECTS),
   spaces: () => Promise.resolve(ask.has('testing') ? SPACES : []),
@@ -262,11 +276,23 @@ const saved = (title: string) => ({ title, detail: '' });
 function Card() {
   const card = useFindingCard(cardApi, 'f2', saved);
   const view = <FindingCardView card={card} problem={null} offer={null} api={cardApi} />;
+  const [moreLines, setMoreLines] = useState(0);
+  useEffect(() => {
+    onRoom = (count) => setMoreLines((most) => Math.max(most, count));
+    return () => {
+      onRoom = nothing;
+    };
+  }, []);
   // As high as the window is made (`domain/findings/card.rs`): the form, the details, and the messages or the pictures.
-  const strip = STEPS.length > 1 ? 86 : 0;
-  const shown = STEPS.length > 0 ? 307 : 0;
-  const height = 284 + 28 + (ask.has('talk') ? 206 : 0) + shown + strip;
-  return ask.has('talk') || shown ? <div style={{ height }}>{view}</div> : view;
+  const [first] = STEPS;
+  const ratio = first ? first.height / first.width : 0;
+  const more = 28 + (ask.has('talk') ? 206 : 0) + (STEPS.length > 1 ? 86 : 0) + moreLines * 18;
+  const beside = Math.min((width - 34 - 396) * ratio, 520);
+  const height =
+    ratio >= 1.2
+      ? 68 + Math.max(beside, 244 + more)
+      : 284 + more + (first ? Math.min(Math.max(528 * ratio, 110), 340) + 10 : 0);
+  return <div style={{ height }}>{view}</div>;
 }
 
 // Ashar in Bandung, half an hour before Maghrib. With `prayed` it is marked, with `paused` nothing is asked.

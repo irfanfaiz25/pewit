@@ -180,6 +180,9 @@ fn content(finding: &Finding, notice: bool) -> (Option<(u32, u32)>, card::Lines)
         details: !finding.page_title.is_empty() || !finding.system.is_empty(),
         talk: !finding.talk.is_empty(),
         strip: finding.pictures.len() > 1,
+        // Lines that are broken for their length are counted by the page (`finding_card_room`).
+        expected: u32::try_from(finding.expected.lines().count().saturating_sub(1))
+            .unwrap_or(u32::MAX),
     };
     (first.map(|picture| (picture.width, picture.height)), lines)
 }
@@ -200,9 +203,15 @@ fn set_frame(window: &tauri::WebviewWindow, frame: Placement) {
     let _ = window.set_position(LogicalPosition::new(frame.x, frame.y));
 }
 
-/// Makes room in an open card for a picture that was added. On the main thread.
-fn grow(app: &AppHandle, finding: &Finding) {
-    let Some(window) = app.get_webview_window(&label_for(&finding.id)) else {
+/// Makes room in an open card, for a picture that was added or for longer words. `first`: it had no picture before. On the
+/// main thread.
+fn grow(
+    app: &AppHandle,
+    id: &str,
+    (picture, lines): (Option<(u32, u32)>, card::Lines),
+    first: bool,
+) {
+    let Some(window) = app.get_webview_window(&label_for(id)) else {
         return;
     };
     let (Ok(scale), Ok(at), Ok(size)) = (
@@ -219,8 +228,10 @@ fn grow(app: &AppHandle, finding: &Finding) {
         width: size.width,
         height: size.height,
     };
-    let (picture, lines) = content(finding, false);
-    set_frame(&window, card::grown(now, picture, lines, &screens(app)));
+    let next = card::grown(now, picture, first, lines, &screens(app));
+    if next != now {
+        set_frame(&window, next);
+    }
 }
 
 /// Makes the panel of a card, not shown yet. On the main thread.
@@ -533,7 +544,10 @@ async fn add_to(
     let finding = run(app, move |s| s.findings_add_picture(&id, bytes, &removed)).await?;
     changed(app, Entity::Finding, vec![finding.id.clone()]);
     let shown = finding.clone();
-    on_main(app, move |app| grow(app, &shown));
+    on_main(app, move |app| {
+        let first = shown.pictures.len() == 1;
+        grow(app, &shown.id, content(&shown, false), first);
+    });
     Ok(finding)
 }
 
@@ -560,6 +574,27 @@ pub async fn finding_picture_add(
         .collect();
     let bytes = picture_in(&request)?;
     add_to(&app, id, bytes, removed).await
+}
+
+/// Makes room for what the card holds now: `more_lines` of "Expected" after its first, and the line that says why there is no
+/// picture. A card never gets lower, so asking twice changes nothing.
+#[tauri::command]
+pub async fn finding_card_room(
+    app: AppHandle,
+    id: String,
+    more_lines: u32,
+    notice: bool,
+) -> Result<(), AppError> {
+    let finding = run(&app, move |s| s.findings_get(&id)).await?;
+    on_main(&app, move |app| {
+        let (picture, lines) = content(&finding, notice);
+        let lines = card::Lines {
+            expected: more_lines,
+            ..lines
+        };
+        grow(app, &finding.id, (picture, lines), false);
+    });
+    Ok(())
 }
 
 /// "Add picture" on the card: it steps aside while the person chooses a part of the screen, and comes back with it.

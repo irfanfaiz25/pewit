@@ -442,3 +442,33 @@ for (const colorScheme of ['light', 'dark'] as const)
       ).toBe(true);
       await page.screenshot({ path: info.outputPath('messages.png'), fullPage: true });
     });
+
+for (const width of [390, 1280]) {
+  test(`a picture of a phone and a list of what it should be can be read at ${width} points`, async ({
+    page,
+    baseURL,
+  }, info) => {
+    await page.setViewportSize({ width, height: 900 });
+    const expected = '1. Pay\n2. See the total\n\n# With tax\n5. Done';
+    const link = await makeFindingsLink(
+      baseURL ?? '',
+      'Shop',
+      [finding('a', { expected, picture: { file: SHOT, width: 1179, height: 2556 } })],
+      { [SHOT]: await pngOf(page, 1179, 2556) },
+    );
+    await page.goto(link.path);
+    const image = card(page, 'a').getByRole('img');
+    await expect
+      .poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth))
+      .toBe(1179);
+    const box = (await image.boundingBox()) ?? { width: 0, height: 0 };
+    expect(box.width).toBeGreaterThan(300);
+    // Its own proportions, and all of it in the window.
+    expect(box.height / box.width).toBeCloseTo(2556 / 1179, 1);
+    expect(box.height).toBeLessThanOrEqual(900);
+    // The word before it, and each line on its own.
+    const words = card(page, 'a').locator('.said');
+    expect((await words.innerText()).split('\n')).toEqual(['Expected', ...expected.split('\n')]);
+    await page.screenshot({ path: info.outputPath('tall.png'), fullPage: true });
+  });
+}

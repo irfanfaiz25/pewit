@@ -66,6 +66,10 @@
   overflow-wrap: anywhere;
 }
 
+.finding .said {
+  white-space: pre-line;
+}
+
 .finding .place,
 .finding .gone {
   font-size: 0.8rem;
@@ -81,6 +85,11 @@
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--sunken);
+}
+
+/* One of a phone: as wide as its words need, but never higher than the window. */
+.finding .shot.tall img {
+  max-height: min(46rem, 90vh);
 }
 
 .finding .place a {
@@ -466,6 +475,10 @@ form.name .hint {
 
   .finding .shot img {
     max-height: 14cm;
+  }
+
+  .finding .shot.tall img {
+    max-height: 17cm;
   }
 
   .finding .shot:not(.ready) img {

@@ -2667,7 +2667,10 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 
 ## D-203: Pictures that can be read (2026-12-31, accepted; changes D-157, D-160)
 
-- **A tall picture stands beside the form.** Under a limit of 340 pt a phone's screen was 157 pt wide.
+- **A tall picture stands beside the form** (from 1.2 times as high as wide). Under a limit of 340 pt a phone's screen was 157 pt wide; now it is 240.
+- **One place decides the shape:** `domain/findings/card.rs`. The page only looks at how wide its window is. It is decided by the first picture and never changes after that, also when the order does.
+- **"Expected" makes the window higher and the picture stays as large as it was.** A card never gets lower. Pewit used to keep "Expected" as one line; it keeps the lines now, and an older Pewit or page shows them as one.
+- **For an agent several lines are one quoted text,** in Markdown they stand on one line with `/` between them, so none of them can look like the next finding or a heading.
 - **Copies get up to 2,560 px** when that fits the 900 KB of a file. Zoom without it would only make blurred text larger. The limit of the service stays.
 - **The viewer shows the marked copy,** so a cover hides at every zoom.
 - **Enter saves, ⇧Enter is a new line** in "Expected": the quick finding stays quick.

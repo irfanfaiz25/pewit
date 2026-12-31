@@ -438,6 +438,7 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'finding_picture_take',
       'share_uncovered',
       'share_update_finding',
+      'finding_card_room',
       'finding_card_close',
       'finding_browser_page',
       'testing_get',

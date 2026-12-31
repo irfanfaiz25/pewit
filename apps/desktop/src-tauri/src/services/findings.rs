@@ -222,7 +222,7 @@ impl Services {
         } else {
             validation::finding_title(&input.title)?
         };
-        let expected = validation::finding_text(&input.expected)?;
+        let expected = validation::finding_expected(&input.expected)?;
         let address = validation::finding_address(&input.address)?;
         let page_title = validation::finding_text(&input.page_title)?;
         let system = validation::finding_text(&input.system)?;
@@ -806,6 +806,10 @@ mod tests {
             (kept.state, kept.expected.as_str()),
             (FindingState::Draft, "168.000")
         );
+        // Its lines stay (D-203), and what a person cannot see goes.
+        input.expected = " 1. Pay\r\n2. See\u{202e} the total  \n\n\n\n3. Done\n".into();
+        let kept = w.save(&draft.id, input.clone()).unwrap();
+        assert_eq!(kept.expected, "1. Pay\n2. See  the total\n\n3. Done");
         // What was saved does not become a draft again.
         w.save(&draft.id, w.input("Total")).unwrap();
         assert!(w.save(&draft.id, input).is_err());

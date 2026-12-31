@@ -10,6 +10,9 @@ export interface Shot {
   show: () => Promise<void>;
 }
 
+/** From this ratio of height to width on a picture gets more height, as in the app (`features/findings/shape.ts`). */
+const TALL = 1.2;
+
 interface ShotOptions {
   t: FindingStrings;
   /** The address of a picture, by the name in the list. */
@@ -111,7 +114,7 @@ function pictureShot(
   { t, load }: ShotOptions,
   ready?: (address: string) => void,
 ): Shot {
-  const figure = node('figure', 'shot');
+  const figure = node('figure', picture.height >= picture.width * TALL ? 'shot tall' : 'shot');
   const image = node('img');
   image.alt = name;
   // Its room is kept before it is there, so nothing jumps.

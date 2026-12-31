@@ -6,6 +6,14 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Findings: "What it should be" takes several lines. It grows while you write, ⇧Enter starts a line and Enter still saves. The check, the developer's page, print and PDF show them as you wrote them.
+
+### Changed
+
+- Findings: a tall picture, such as a phone's screen, stands beside the form and is about half as wide again. It also gets more height in the check and on the developer's page.
+
 ### Fixed
 
 - Notes and docs: bold, italic and strikethrough over several lines give each line its own marks, so a whole list can be struck, and unstruck again with the same key. Cells of a table too. A list broken by the old marks is mended when you press the button on it.

@@ -2024,6 +2024,9 @@
       },
       "expected": "Seharusnya",
       "expectedHint": "Seharusnya bagaimana? (opsional)",
+      "expectedKeys": "Enter menyimpan, ⇧Enter baris baru",
+      "expectedLeft_one": "Sisa {{count}} huruf",
+      "expectedLeft_other": "Sisa {{count}} huruf",
       "kind": "Jenis",
       "problem": {
         "permission": "Untuk mengambil gambar, macOS harus mengizinkan Pewit melihat layar. Hanya area yang Anda pilih yang diambil. Sekarang Anda bisa menulis tanpa gambar.",
@@ -2209,7 +2212,7 @@
     "pictures": {
       "label": "Gambar temuan ini",
       "at": "Gambar {{at}} dari {{count}}",
-      "atFull": "Gambar {{at}} dari {{count}}, sudah penuh",
+      "atFull": "Gambar {{at}} dari {{count}}, penuh",
       "atNew": "{{place}}, ada gambar baru",
       "new": "baru",
       "add": "Tambah gambar",

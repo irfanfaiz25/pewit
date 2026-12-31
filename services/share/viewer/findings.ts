@@ -281,7 +281,8 @@ export function stateName(item: SharedFinding, t: FindingStrings): string {
 
 function labelled(label: string, text: string): HTMLElement {
   const line = node('p', 'said');
-  line.append(node('strong', undefined, label), ' ', text);
+  // A text of several lines starts on one of its own, as it was written.
+  line.append(node('strong', undefined, label), text.includes('\n') ? '\n' : ' ', text);
   return line;
 }
 

@@ -2123,16 +2123,18 @@ Exit: the author's list of two is struck and unstruck with one key each; the spi
 
 #### 22B: The finding card: long text and tall pictures
 
-- [ ] **"Expected" grows** from one line to six, then scrolls (D-203). Enter still saves the finding, ⇧Enter makes a new line, and the hint says so while the field has the focus. Pasted lines are kept. The limit of 1,000 characters stays and is shown from 900.
-- [ ] Line breaks are kept wherever it is read: the row, the check, the page, print, PDF. In "Copy for an AI agent" and Markdown it stays one quoted text, so a line of it cannot look like an instruction or a heading.
-- [ ] **A tall picture stands beside the form.** From a ratio of 1.2 the picture is on the left at up to 520 pt high, the fields on the right; the card is as wide as that needs (at most 760 pt) and never larger than the screen it is on. A wide picture stays as it is.
-- [ ] `domain/findings/card.rs` works out the size, as today, with tests: 1179×2556, a square, a strip, no picture, a small display, a second display with another scale.
-- [ ] The card does not change its shape while it is used: with several pictures the first decides, and another one fits into that room.
-- [ ] Marks, numbers, texts and covers land on the same pixels in both shapes (the tests of `MarkCanvas` run for both). The field to write a text on a picture stays inside.
-- [ ] The check and the page give a tall picture more height too, so it is no longer narrower than the text beside it.
-- [ ] WebKit tests at real widths in both languages: nothing touches, one to six lines, with messages and with six pictures.
+- [x] **"Expected" grows** from one line to six, then scrolls (D-203). Enter still saves the finding, ⇧Enter makes a new line, and the hint says so while the field has the focus. Pasted lines are kept. The limit of 1,000 characters stays and is shown from 900.
+- [x] Line breaks are kept wherever it is read: the check, the page, print, PDF (the row of the list does not show it). They were lost when a finding was saved, too, so `validation::finding_expected` keeps them now. In "Copy for an AI agent" and Markdown it stays one quoted text, so a line of it cannot look like an instruction or a heading.
+- [x] **A tall picture stands beside the form.** From a ratio of 1.2 the picture is on the left at up to 520 pt high, the fields on the right; the card is as wide as that needs (at most 760 pt) and never larger than the screen it is on. A wide picture stays as it is.
+- [x] `domain/findings/card.rs` works out the size, as today, with tests: 1179×2556, a square, a strip, no picture, a small display, a second display with another scale.
+- [x] The card does not change its shape while it is used: with several pictures the first decides, and another one fits into that room.
+- [x] Marks, numbers, texts and covers land on the same pixels in both shapes (the tests of `MarkCanvas` run for both). The field to write a text on a picture stays inside.
+- [x] The check and the page give a tall picture more height too, so it is no longer narrower than the text beside it.
+- [x] WebKit tests at real widths in both languages: nothing touches, one to six lines, with messages and with six pictures.
 
 Exit: a screenshot of a phone is at least 230 pt wide on the card, and an "Expected" of five lines reads the same on the card and on the page.
+
+Left for a build by hand: how the window grows while writing, and the shape on a second display (`TESTING.md`).
 
 #### 22C: Zoom
 

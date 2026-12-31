@@ -464,6 +464,20 @@ describe('the page of a list of findings', () => {
     expect(board.markdown()).toContain('- Done · Issue · Shop');
   });
 
+  it('keeps the lines of what it should be, on the page and as one text where it is copied', async () => {
+    const writeText = vi.fn((_text: string) => Promise.resolve());
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const expected = '1. Pay\n\n# See "it"';
+    const tall = { file: 'f', width: 1179, height: 2556 };
+    const board = await open(new Service(listOf([finding(A, { expected, picture: tall })])));
+    expect(document.querySelector('.said')?.textContent).toBe(`Expected\n${expected}`);
+    expect(document.querySelector('.shot')?.classList).toContain('tall');
+    document.querySelector<HTMLButtonElement>('.agent-copy button')?.click();
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalled());
+    expect(writeText.mock.calls[0]?.[0]).toContain('\n   Expected: "1. Pay\\n\\n# See \\"it\\""\n');
+    expect(board.markdown()).toContain('- Expected: 1. Pay / \\# See "it"\n');
+  });
+
   it('keeps the picture that is looked at, and the focus on it, when the card changes', async () => {
     const shot = (file: string) => ({ file, width: 4, height: 2 });
     const several = { picture: shot('f1'), more: [shot('f2'), shot('f3')] };

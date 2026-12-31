@@ -897,7 +897,7 @@ mod tests {
             kind: FindingKind::Idea,
             urgent: true,
             title: "The total is wrong".into(),
-            expected: "With tax".into(),
+            expected: "With tax\nand in one line".into(),
             address: "https://shop.test/#/cart".into(),
             page_title: "Cart".into(),
             system: "macOS 26.2".into(),

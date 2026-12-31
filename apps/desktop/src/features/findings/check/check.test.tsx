@@ -89,6 +89,21 @@ describe('checking what is ready', () => {
     expect(screen.queryByText('Urgent')).toBeNull();
   });
 
+  it('shows every line of what it should be, and gives a tall picture more height', async () => {
+    setup([
+      fixed('a', {
+        expected: '1. Pay\n2. See it',
+        pictures: [aPicture({ width: 1179, height: 2556 })],
+      }),
+    ]);
+    await begin(1);
+    const words = screen.getByText(/^Expected:/);
+    expect(words.textContent).toBe('Expected: \n1. Pay\n2. See it');
+    expect(words).toHaveClass('whitespace-pre-line');
+    expect((await screen.findByAltText(/when it was found/)).parentElement).toHaveClass('h-80');
+    expect(button('Take again')).toHaveClass('h-80');
+  });
+
   it('goes through them one by one, saves each answer at once, and says what came of it', async () => {
     const { api, container } = setup([
       fixed('a', { expected: 'Rp125.000', pictures: [aPicture()] }),

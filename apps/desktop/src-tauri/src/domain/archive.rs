@@ -367,7 +367,7 @@ fn finding(mut finding: FindingRecord) -> Option<(String, FindingRecord)> {
     } else {
         validation::finding_title(&finding.title).ok()?
     };
-    finding.expected = validation::finding_text(&finding.expected).ok()?;
+    finding.expected = validation::finding_expected(&finding.expected).ok()?;
     finding.return_note = validation::finding_text(&finding.return_note).ok()?;
     finding.app = validation::finding_text(&finding.app).unwrap_or_default();
     finding.address = validation::finding_address(&finding.address).unwrap_or_default();

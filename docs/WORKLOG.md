@@ -15,6 +15,13 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-31: The finding card: long words and tall pictures (22B, D-203)
+
+- "Expected" grows to six lines and the window with it (`finding_card_room`). Its lines were lost at every save and import, which the plan did not know; they are kept now.
+- A tall picture stands beside a form of 380 pt: a phone's screen is 240 pt wide instead of 157. The size and the shape come from `card.rs` alone.
+- The check and the developer's page give such a picture more height. The page has to go to production before the release, as planned; it needs nothing new from the service.
+- Not seen in a built app yet: the list is in `TESTING.md`.
+
 ## 2026-12-31: Marks on every line, and two spikes (22A, KI-069, D-201, D-204)
 
 - Bold, italic and strikethrough read the syntax tree (`editor/inlineMarks.ts`): which letters have the style, then marks per line or cell behind list, quote and heading marks. One function for keys, toolbars and `/`. A test with 3,000 random texts asks markdown-it for the style of every letter; a layout test in WebKit does the author's list.
