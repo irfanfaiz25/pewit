@@ -6,7 +6,7 @@ export type AccessLevel = (typeof ACCESS_LEVELS)[number];
 
 /**
  * The tools by what they are about (D-211). Reading todos, notes, docs and the list of links comes with the Spaces of an
- * agent and has no switch; the page says so in words. Reminders have one.
+ * agent and has no switch; the page says so in words. Reminders and findings have one.
  */
 export const TOOL_GROUPS = [
   {
@@ -19,8 +19,12 @@ export const TOOL_GROUPS = [
     id: 'reminders',
     tools: ['reminders_list', 'reminder_add', 'reminder_update', 'reminder_complete'],
   },
+  { id: 'findings', tools: ['findings_list', 'finding_ready', 'finding_reply'] },
   { id: 'links', tools: ['share_create'] },
 ] as const satisfies readonly { id: string; tools: readonly AgentTool[] }[];
+
+/** The tools whose switch needs a sentence beside it, before it is turned on. */
+export const TOOLS_WITH_NOTE: readonly AgentTool[] = ['finding_reply'];
 
 /** What "Read and add" turns on: new things only, never a change to what exists or a link. */
 export const ADD_TOOLS: readonly AgentTool[] = [

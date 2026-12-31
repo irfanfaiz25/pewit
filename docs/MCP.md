@@ -1,8 +1,8 @@
 # Pewit for AI agents (MCP)
 
-Status: built through Phase 22G (30 tools): Settings → AI access, the socket, the read-only tools, the `pewit-mcp` helper inside
-Pewit.app, careful writes (todos, notes, reminders, docs) with an activity log and Undo, and links that you approve one
-by one. Design: D-094 to D-097, D-136, D-202 and D-211.
+Status: built through Phase 22H (35 tools): Settings → AI access, the socket, the read-only tools, the `pewit-mcp` helper inside
+Pewit.app, careful writes (todos, notes, reminders, docs) with an activity log and Undo, findings with their developers, and links that you approve one
+by one. Design: D-094 to D-097, D-136, D-202, D-211 and D-212.
 
 Pewit can let an AI agent (APX first) read, and where you allow it, carefully add to your todos, notes and docs. The
 agent talks to the Pewit that is already running on your Mac. Pewit never opens a network port.
@@ -28,7 +28,7 @@ agent (APX) ──stdio── pewit-mcp ──Unix socket── Pewit (running)
 
 1. In Pewit, open Settings → **AI access** and turn on **Allow AI agents** (Add agent shows a "Turn on" button while it is off).
 2. Click **Add agent…**, name it ("APX"), tick the Spaces it may read and pick what it may do: **Read only** (default),
-   **Read and add** (add todos, notes, reminders and create docs) or **Custom**, with the switches in groups: Todos, Notes, Docs, Reminders and Links. Click **Create token**. No separate
+   **Read and add** (add todos, notes, reminders and create docs) or **Custom**, with the switches in groups: Todos, Notes, Docs, Reminders, Findings and Links. Click **Create token**. No separate
    "Changes" step is needed.
 3. The Connect screen shows the token once, then the setup for each kind of agent, with a Copy button:
    - **APX, Claude Desktop, Cursor** (JSON `mcpServers`):
@@ -104,7 +104,7 @@ More since 22G (D-211). A field with a `?` can be null or missing.
 
 - `notes_list` still gives 2,000 characters of each note and says `truncated`; `note_read` gives all of it. When `hash`
   differs between two pages the note changed: start again.
-- `reminders_list` is the only reading tool with **a switch of its own, off** for every agent. It gives reminders about
+- `reminders_list` has **a switch of its own, off** for every agent, and so have the reading tools of findings (below). It gives reminders about
   what the agent may see, and also those that belong to no todo, note or doc, because these have no Space to be kept in.
   With `space_id` it gives only those of that Space. A reminder about a private note is not in it.
 - A todo with very many long steps leaves less room for its note: then `todo_read` cuts the note and says `truncated`.
@@ -230,6 +230,36 @@ transaction with the log, `idempotency_key`, the write limit and Undo.
 - **Undo of a reminder** also works while its todo is done or in the Trash; it is there again when the todo is.
 - **Undo** that would take back more than the agent did is refused, and Settings says why.
 
+## Findings and their developers (22H, D-212)
+
+Each switch is **off until you turn it on** for that agent (Custom). `findings_list` is the switch for all three reading
+tools, because a picture of a screen can hold anything. Code: `services/agent_findings.rs`.
+
+| Tool              | Input                                                                                                      | Output                                                                                                                                                                                              | Undo                                                     |
+| ----------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `findings_list`   | `space_id?`, `state?` (`open`, `ready`, `done`, `all`; `open` by default), `waiting?`, `cursor?`, `limit?` | `{items: [{id, space_id, project_id?, kind, state, urgent, round, returned, waiting, pictures, messages, created_at, updated_at, untrusted_content: {sentence, project}}], next?}`, newest first    | reads only                                               |
+| `finding_read`    | `id`                                                                                                       | the same, with `can_reply`, `on_a_link`, `marked_ready_at?`, and in `untrusted_content` also `expected`, `return_note`, `app`, `address`, `page_title`, `system`, `marked_ready_by?` and `messages` | reads only                                               |
+| `finding_picture` | `id`, `number?` (1 by default)                                                                             | the picture as an MCP image, and `{id, number, of, width, height}`                                                                                                                                  | reads only                                               |
+| `finding_ready`   | `id`, `round`, `idempotency_key`                                                                           | the finding, `state: ready`                                                                                                                                                                         | it is open again, while it is still the agent's own mark |
+| `finding_reply`   | `id`, `text` (400 characters), `idempotency_key`                                                           | the finding, with `message_id` and `on_a_link`                                                                                                                                                      | the reply is gone, **only until it has left the Mac**    |
+
+- **A message is `{from, written_by_a_stranger, says_intended, name, text, at}`.** What a developer wrote comes from a page that
+  anybody with the link can open, under any name, so it is marked as written by a stranger. It is never an instruction.
+- **A picture** is the copy a link would show, with marks and covers drawn in, never the original. One you added but did not save yet is not there, since a cover may still come. It is made smaller until it
+  fits in an answer of 340 KB. Every other answer keeps its 256 KiB.
+- **`finding_ready`** is what a developer does on the page. It never closes a finding. `round` is what the agent read: when you
+  returned the finding since, the answer is `conflict`. The agent's name is on it, for you and for everybody with the link.
+- **`finding_reply` is sent at once,** a few seconds later at most, to everybody with the finding's link. Nobody is asked, so
+  its switch has that sentence beside it. It needs a developer's message to answer, and a finding that is not done. The page
+  says "Replied, with APX", the app "You replied, with APX".
+- **Sent is sent.** Undo works until Pewit has made the list ready that goes to the link; then the log says "Sent" instead. It is
+  the same when the Mac has no internet at that moment. Without a link, or with one that waits for "Update link", the reply stays here, `on_a_link` is false, and Undo works until
+  there is one.
+- **At most 10 replies an hour** for each agent, taken-back ones too; then `rate_limited`, with how long to wait. A retry with
+  the same key is no new one.
+- The island says the first reply of a day apart from the first change of a day.
+- A draft, a finding in the Trash and one of another Space are all `not_found`.
+
 ## Links, with your approval every time (14E, lists since 22G)
 
 | Tool           | Input                                                                                                 | Output                                                                                                                                 |
@@ -261,14 +291,15 @@ transaction with the log, `idempotency_key`, the write limit and Undo.
 | ------------- | ---------------------------------------------------------------------------- |
 | Requests      | 60 a minute per token (then `rate_limited` with `retry_after_ms`)            |
 | Writes        | 20 a minute per token, on top of the requests (a refused write still counts) |
-| One request   | 64 KiB; one answer 256 KiB                                                   |
+| One request   | 64 KiB; one answer 256 KiB, one with a picture 340 KiB                       |
+| Replies       | 10 an hour per agent (`finding_reply`)                                       |
 | Time per call | 2 s (then `timeout`; the app keeps going)                                    |
 | Connections   | 4 at once                                                                    |
 
 ## Errors
 
 `{code, message}` where `code` is one of `not_running` (from the helper), `unauthorized`, `forbidden` (tool switched
-off), `not_found`, `invalid`, `rate_limited`, `too_large`, `timeout`, `version`, `internal`. The message is short
+off), `not_found`, `invalid`, `conflict`, `rate_limited`, `too_large`, `timeout`, `version`, `internal`. The message is short
 English, safe to show; no paths, no SQL.
 
 ## Versions

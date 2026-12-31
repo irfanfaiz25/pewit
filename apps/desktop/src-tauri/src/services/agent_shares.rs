@@ -275,6 +275,7 @@ impl Services {
                 id: asked.id.clone(),
                 agent_name: scope.name.clone(),
                 first_today: false,
+                first_reply_today: false,
                 asks_to_share: Some(item.title),
             }),
         })
@@ -338,6 +339,7 @@ impl Services {
                 id: entry.item_id,
                 agent_name: scope.name.clone(),
                 first_today: false,
+                first_reply_today: false,
                 asks_to_share: None,
             }),
         })
@@ -422,6 +424,7 @@ impl Services {
                     idempotency_key: approval.key.clone(),
                     created_at: moment.now_ms,
                     undone_at: None,
+                    sent: false,
                 },
             )?;
             Ok(())

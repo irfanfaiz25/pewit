@@ -562,13 +562,23 @@ describe('the page of a list of findings', () => {
               text: 'Mastercard',
               at: 1797400060000,
             },
+            {
+              id: null,
+              from: 'tester',
+              kind: 'reply',
+              by: 'APX',
+              text: '<b>Only</b> that',
+              at: 1797400070000,
+            },
           ],
         }),
       ]);
       clock += 20_000;
       board.lookedAt();
-      await vi.waitFor(() => expect(texts(A)).toHaveLength(2));
+      await vi.waitFor(() => expect(texts(A)).toHaveLength(3));
       expect(texts(A)[1]).toMatch(/^Replied · .+Mastercard$/);
+      // An agent wrote this one for the tester, and the page says so.
+      expect(texts(A)[2]).toMatch(/^Replied, with APX · .+<b>Only<\/b> that$/);
       expect(hint(A)).toBeUndefined();
       press(A, 'It’s meant to be like this');
       expect(field(A).value).toBe('');

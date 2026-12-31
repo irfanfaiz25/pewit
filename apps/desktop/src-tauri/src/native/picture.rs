@@ -62,6 +62,13 @@ impl Format {
         }
     }
 
+    pub fn mime_type(self) -> &'static str {
+        match self {
+            Self::Png => "image/png",
+            Self::Jpeg => "image/jpeg",
+        }
+    }
+
     fn identifier(self) -> &'static str {
         match self {
             Self::Png => "public.png",
@@ -380,6 +387,50 @@ pub fn draw(bytes: &[u8], marks: &[Mark]) -> Result<Copies, PictureError> {
     })
 }
 
+/// A copy as it is when it has at most `most` bytes, and otherwise a smaller one: first with less detail, then with fewer
+/// pixels. Give it the copy that may be shared; it knows nothing of marks.
+pub fn no_larger_than(bytes: Vec<u8>, most: usize) -> Result<Picture, PictureError> {
+    const WAYS: [(u32, f64); 7] = [
+        (SHARED_SIDE, 0.8),
+        (SHARED_SIDE, 0.6),
+        (1200, 0.7),
+        (1200, 0.5),
+        (800, 0.6),
+        (800, 0.4),
+        (THUMB_SIDE, 0.5),
+    ];
+    let source = source_of(&bytes)?;
+    if bytes.len() <= most {
+        let (width, height) = size_of(&source)?;
+        let format = Format::of(&bytes).ok_or(PictureError::Unreadable)?;
+        return Ok(Picture {
+            bytes,
+            format,
+            width,
+            height,
+        });
+    }
+    let mut decoded: Option<(u32, CFRetained<CGImage>)> = None;
+    for (side, quality) in WAYS {
+        let image = match decoded.take() {
+            Some((at, image)) if at == side => image,
+            _ => decode(&source, side)?,
+        };
+        let made = encode(&image, Format::Jpeg, quality)?;
+        if made.len() <= most {
+            let (width, height) = size(&image);
+            return Ok(Picture {
+                bytes: made,
+                format: Format::Jpeg,
+                width,
+                height,
+            });
+        }
+        decoded = Some((side, image));
+    }
+    Err(PictureError::TooLarge)
+}
+
 /// The kept picture without marks, small enough for the card, where the page draws the marks itself.
 pub fn preview(bytes: &[u8]) -> Result<Picture, PictureError> {
     let source = source_of(bytes)?;
@@ -629,6 +680,29 @@ mod tests {
     fn the_card_gets_no_larger_picture_than_before() {
         let shown = preview(&plain(5120, 2880, [240, 240, 240])).unwrap();
         assert_eq!((shown.width, shown.height), (1600, 900));
+    }
+
+    #[test]
+    fn a_picture_for_an_answer_gets_smaller_until_it_fits_and_a_small_one_stays() {
+        const MOST: usize = 250 * 1024;
+        let small = sample(100, 60, Format::Png);
+        let kept = no_larger_than(small.clone(), MOST).unwrap();
+        assert_eq!((kept.bytes, kept.format), (small, Format::Png));
+        assert_eq!((kept.width, kept.height), (100, 60));
+        // The worst there is: noise. It still says something.
+        let large = draw(&noise(2560, 1440), &[]).unwrap().shared.bytes;
+        assert!(large.len() > MOST);
+        let made = no_larger_than(large, MOST).unwrap();
+        assert!(made.bytes.len() <= MOST && made.width >= 800);
+        assert_eq!(pixels(&made.bytes).1, made.width);
+        assert_eq!(
+            no_larger_than(b"no picture".to_vec(), MOST).unwrap_err(),
+            PictureError::Unreadable
+        );
+        assert_eq!(
+            no_larger_than(noise(900, 600), 10).unwrap_err(),
+            PictureError::TooLarge
+        );
     }
 
     /// `cargo test --release picture_cost -- --ignored --nocapture`: how long copies take (19A, 22C). Noise is the worst case;

@@ -15,6 +15,7 @@ All notable changes to Pewit are documented here. The format follows
 - Notes: make one private from its menu. AI agents, links and check-ins do not get it, and the list shows only its title. A link it had is removed first.
 - AI access: agents can read a note to its end, a todo with its note, steps and reminder, and the list of docs, and can search todos, all only in the Spaces you chose. If you have agents already, Settings tells you once.
 - AI access: turn on more for an agent: steps, opening a done todo again, moving a todo to another Space, a todo's note, and reminders (read, move, mark as done). Each is off until you turn it on, nothing deletes, and each has Undo. The switches are in groups now.
+- AI access: let an agent help with findings. It can read them with their pictures and messages, mark one as ready to check, and answer a developer. Each has a switch, off until you turn it on; only you close a finding, and what you covered stays covered. The page and Pewit say when an answer came through your agent. An answer is sent at once, so Undo works only until it has left.
 - AI access: an agent can ask for a link to a list of todos. You see their titles before you say yes.
 - Todos: an open todo has the whole panel, with its note, steps, day, reminder and repeat. It saves by itself, and one Undo brings it back as it was.
 

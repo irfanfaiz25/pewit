@@ -132,6 +132,21 @@ pub fn agent_notice(language: &str, agent: &str) -> (String, String) {
     }
 }
 
+/// The island's words for an agent's first reply to a developer of the day (D-212). No word of Undo: it left already.
+pub fn agent_reply_notice(language: &str, agent: &str) -> (String, String) {
+    if language.starts_with("id") {
+        (
+            format!("{agent} membalas pengembang"),
+            "Baca di Temuan.".into(),
+        )
+    } else {
+        (
+            format!("{agent} replied to a developer"),
+            "Read it in Findings.".into(),
+        )
+    }
+}
+
 /// The island's words when an agent asks for a link (14E): the person answers in Settings.
 pub fn share_ask_notice(language: &str, agent: &str, title: &str) -> (String, String) {
     if language.starts_with("id") {
@@ -452,6 +467,14 @@ mod tests {
         let (title, detail) = agent_notice("id", "APX");
         assert_eq!(title, "APX menambahkan ke Pewit");
         assert!(detail.contains("Pengaturan"));
+        assert_eq!(
+            agent_reply_notice("en", "APX").0,
+            "APX replied to a developer"
+        );
+        assert_eq!(
+            agent_reply_notice("id-ID", "APX").0,
+            "APX membalas pengembang"
+        );
         assert!(IslandKind::Agent.is_alert());
         assert!(IslandKind::FindingsReady.is_alert() && IslandKind::FindingsAnswered.is_alert());
     }

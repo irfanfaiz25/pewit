@@ -28,6 +28,7 @@ export interface Message {
   id: string | null;
   from: 'developer' | 'tester';
   kind: SayKind | 'reply';
+  /** Who wrote it. For a reply the tester's AI agent, or empty when the tester did. */
   by: string;
   text: string;
   /** Null while Pewit has not read it. */
@@ -76,7 +77,8 @@ export interface SharedFindings {
 export interface VoiceStrings {
   asked: (name: string) => string;
   intended: (name: string) => string;
-  replied: string;
+  /** With the agent it came through, or an empty name. */
+  replied: (agent: string) => string;
 }
 
 export interface FindingStrings extends MetaStrings, VoiceStrings {
@@ -132,7 +134,7 @@ const en: FindingStrings = {
   talk: 'Messages',
   asked: (name) => `${name || 'Somebody'} asks`,
   intended: (name) => `${name || 'Somebody'} says it’s meant to be like this`,
-  replied: 'Replied',
+  replied: (agent) => (agent ? `Replied, with ${agent}` : 'Replied'),
 };
 
 const id: FindingStrings = {
@@ -160,7 +162,7 @@ const id: FindingStrings = {
   talk: 'Pesan',
   asked: (name) => `${name || 'Seseorang'} bertanya`,
   intended: (name) => `${name || 'Seseorang'} bilang memang begitu`,
-  replied: 'Dibalas',
+  replied: (agent) => (agent ? `Dibalas, lewat ${agent}` : 'Dibalas'),
 };
 
 export const findingStrings = (language: string | undefined): FindingStrings =>
@@ -318,9 +320,9 @@ function placeNode(item: SharedFinding, t: FindingStrings, language: string): HT
   return place;
 }
 
-/** What a message is, with who wrote it. The tester's own have no name, on the page as in what Pewit sends. */
+/** What a message is, with who wrote it. The tester's own name is never sent; an agent that replied for them is named. */
 export function voice({ kind, by }: Message, t: VoiceStrings): string {
-  if (kind === 'reply') return t.replied;
+  if (kind === 'reply') return t.replied(by);
   return kind === 'question' ? t.asked(by) : t.intended(by);
 }
 

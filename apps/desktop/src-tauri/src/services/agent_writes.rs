@@ -1,7 +1,8 @@
 //! Careful writes by agents (Phase 14D, D-096, `docs/MCP.md`): `todo_add`, `todo_complete`, `note_add`,
 //! `reminder_add`, since 14E (D-097) `doc_create` and `doc_append`, and since D-136 `todo_update`, `note_append`,
 //! `note_edit` and `doc_edit`, each off until the person turns it on for that agent; the activity log; and Undo. The
-//! ones of 22G (D-211) are in `agent_todo_writes.rs` and `agent_reminders.rs`, and run in the same transaction here. Links
+//! ones of 22G (D-211) are in `agent_todo_writes.rs` and `agent_reminders.rs` and those of 22H (D-212) in
+//! `agent_findings.rs`; they run in the same transaction here. Links
 //! (`share_create`) go through an approval, in `agent_shares.rs`.
 //!
 //! Every write is one transaction that checks the switch, replays an earlier answer for a repeated idempotency key,
@@ -14,6 +15,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use ts_rs::TS;
 
+use super::agent_findings::{FindingReadyArgs, FindingReplyArgs};
 use super::agent_reminders::{ReminderCompleteArgs, ReminderUpdateArgs};
 use super::agent_todo_writes::{TodoMoveArgs, TodoNoteEdit, TodoReopenArgs, TodoStepsArgs};
 use super::agents::AgentScope;
@@ -45,7 +47,7 @@ pub struct AgentActivity {
     pub agent_id: String,
     pub agent_name: String,
     pub tool: AgentTool,
-    /// `todo`, `note` or `reminder`.
+    /// `todo`, `note`, `reminder`, `doc`, `share` or `finding`.
     pub item_kind: String,
     pub item_id: String,
     pub summary: String,
@@ -53,6 +55,8 @@ pub struct AgentActivity {
     pub created_at: i64,
     #[ts(type = "number | null")]
     pub undone_at: Option<i64>,
+    /// A reply to a developer that left the Mac: Undo cannot take it back any more (D-212).
+    pub sent: bool,
 }
 
 /// What a write changed, for the windows to reload and for the daily notice in the island.
@@ -63,6 +67,8 @@ pub struct AgentChange {
     pub agent_name: String,
     /// The agent's first change today: the island says so once a day.
     pub first_today: bool,
+    /// Its first reply to a developer today, which the island says apart: it left the Mac (D-212).
+    pub first_reply_today: bool,
     /// Set when the agent asks for a link (14E): the title of the item, for the island's "asks to share".
     pub asks_to_share: Option<String>,
 }
@@ -76,6 +82,7 @@ impl AgentChange {
             id: scope.agent_id.clone(),
             agent_name: scope.name.clone(),
             first_today: false,
+            first_reply_today: false,
             asks_to_share: None,
         }
     }
@@ -226,6 +233,8 @@ enum Call {
     ReminderAdd(ReminderAddArgs),
     ReminderUpdate(ReminderUpdateArgs),
     ReminderComplete(ReminderCompleteArgs),
+    FindingReady(FindingReadyArgs),
+    FindingReply(FindingReplyArgs),
     DocCreate(DocCreateArgs),
     DocAppend(DocAppendArgs),
     DocEdit(EditArgs),
@@ -273,6 +282,10 @@ impl Call {
                 Self::ReminderUpdate(parse::<ReminderUpdateArgs>(input)?.check()?)
             }
             AgentTool::ReminderComplete => Self::ReminderComplete(parse(input)?),
+            AgentTool::FindingReady => Self::FindingReady(parse(input)?),
+            AgentTool::FindingReply => {
+                Self::FindingReply(parse::<FindingReplyArgs>(input)?.check()?)
+            }
             AgentTool::NoteAdd => Self::NoteAdd(parse(input)?),
             AgentTool::NoteAppend => {
                 let args: NoteAppendArgs = parse(input)?;
@@ -310,7 +323,7 @@ impl Call {
             }
             // Links are asked for, not written: `agent_shares.rs` handles them before a call is parsed here.
             // Reading is not a write: `agent_tools.rs`.
-            AgentTool::ShareCreate | AgentTool::RemindersList => {
+            AgentTool::ShareCreate | AgentTool::RemindersList | AgentTool::FindingsList => {
                 return Err(ToolError::invalid("There is no tool with that name."));
             }
         })
@@ -330,6 +343,8 @@ impl Call {
             Self::ReminderAdd(args) => &args.idempotency_key,
             Self::ReminderUpdate(args) => &args.idempotency_key,
             Self::ReminderComplete(args) => &args.idempotency_key,
+            Self::FindingReady(args) => &args.idempotency_key,
+            Self::FindingReply(args) => &args.idempotency_key,
             Self::DocCreate(args) => &args.idempotency_key,
             Self::DocAppend(args) => &args.idempotency_key,
         }
@@ -362,6 +377,7 @@ pub(super) fn kind_entity(kind: &str) -> Entity {
         "reminder" => Entity::Reminder,
         "doc" => Entity::Doc,
         "share" => Entity::Share,
+        "finding" => Entity::Finding,
         _ => Entity::Todo,
     }
 }
@@ -393,6 +409,7 @@ impl From<ActivityRow> for AgentActivity {
             summary: row.summary,
             created_at: row.created_at,
             undone_at: row.undone_at,
+            sent: row.sent && row.undone_at.is_none(),
         }
     }
 }
@@ -514,6 +531,12 @@ impl Services {
                 }
                 Call::ReminderComplete(args) => {
                     made_or_return!(self.try_reminder_complete(tx, moment, scope, args)?)
+                }
+                Call::FindingReady(args) => {
+                    made_or_return!(Self::try_finding_ready(tx, moment, scope, args)?)
+                }
+                Call::FindingReply(args) => {
+                    made_or_return!(Self::try_finding_reply(tx, moment, ids, scope, args)?)
                 }
                 Call::TodoAdd(args) => {
                     if !scope.sees(&args.space_id) {
@@ -828,6 +851,9 @@ impl Services {
                 self.clock.zone(),
                 moment.local.date().to_datetime(Time::midnight()),
             );
+            // Before the entry is added, so the first has none before it.
+            let first_reply_today = tool == AgentTool::FindingReply
+                && log::uses_since(tx, &scope.agent_id, tool.as_str(), day_start - 1)?.0 == 0;
             let logged = log::count_since(tx, &scope.agent_id, day_start).and_then(|before| {
                 log::insert(
                     tx,
@@ -843,6 +869,7 @@ impl Services {
                     idempotency_key: key.clone(),
                     created_at: moment.now_ms,
                     undone_at: None,
+                    sent: false,
                 },
                 )
                 .map(|()| before == 0)
@@ -863,6 +890,7 @@ impl Services {
                     id: made.id,
                     agent_name: scope.name.clone(),
                     first_today,
+                    first_reply_today,
                     asks_to_share: None,
                 }),
             }))
@@ -900,6 +928,7 @@ impl Services {
     /// again, appended text comes off the doc (only while the doc is as the agent left it), a link is taken back. An
     /// item the person already removed counts as undone. Undoing twice changes nothing more. When the item is not as the
     /// agent left it, nothing is touched and the answer is a conflict of the agent's change.
+    /// A reply to a developer that left the Mac is refused for good (`Reason::Sent`).
     pub fn agent_activity_undo(&self, id: &str) -> Result<(AgentActivity, Entity), AppError> {
         let first =
             self.read(|conn, _| log::get(conn, id)?.ok_or(AppError::not_found(Entity::Agent)))?;
@@ -936,8 +965,13 @@ impl Services {
                 }
                 Some(AgentTool::DocCreate) => self.delete_doc(tx, moment, &row.item_id).map(drop),
                 Some(AgentTool::DocAppend) => self.undo_append(tx, moment, &row).map(|_| ()),
+                Some(AgentTool::FindingReady) => Self::undo_finding_ready(tx, moment, &row),
+                Some(AgentTool::FindingReply) => Self::undo_finding_reply(tx, moment, &row),
                 // A link is taken back above, and reading is not logged.
-                Some(AgentTool::ShareCreate | AgentTool::RemindersList) | None => Ok(()),
+                Some(
+                    AgentTool::ShareCreate | AgentTool::RemindersList | AgentTool::FindingsList,
+                )
+                | None => Ok(()),
             };
             match undone {
                 Ok(()) | Err(AppError::NotFound { .. }) => {}

@@ -1,5 +1,5 @@
 //! The read-only tools an agent can call (Phase 14B, D-094; more since 22G, D-211; `docs/MCP.md`). Reminders are in
-//! `agent_reminders.rs`. Each one calls the same service methods
+//! `agent_reminders.rs` and findings in `agent_findings.rs`. Each one calls the same service methods
 //! the commands use, then keeps only what the agent's scope allows. An item outside the scope is `not_found`,
 //! exactly like an id that never existed.
 
@@ -11,14 +11,14 @@ use super::Services;
 use super::agent_writes::{text_hash, todo_json};
 use super::agents::AgentScope;
 use super::note_outlet::{Outlet, leaving};
-use crate::domain::agent::{self, ToolError};
+use crate::domain::agent::{self, AgentTool, ToolError};
 use crate::domain::civil;
 use crate::domain::error::AppError;
 use crate::domain::model::{
     Doc, RepeatKind, SearchHit, SearchKind, SeriesRule, Todo, TodoQuery, TodoStep, TodoView,
 };
 use crate::domain::share::ShareKind;
-use crate::store::todos;
+use crate::store::{agent_activity, todos};
 
 /// Search results per call, at most and by default.
 const MAX_SEARCH: usize = 50;
@@ -164,11 +164,36 @@ impl Services {
             "docs_search" => self.tool_search(scope, args(input)?, SearchKind::Doc),
             "docs_read" => self.tool_doc(scope, args(input)?),
             "reminders_list" => self.tool_reminders(scope, args(input)?),
+            "findings_list" => self.tool_findings(scope, &args(input)?),
+            "finding_read" => self.tool_finding(scope, &args(input)?),
+            "finding_picture" => self.tool_finding_picture(scope, &args(input)?),
             "shares_list" => {
                 args::<NoArgs>(input)?;
                 self.tool_shares(scope)
             }
             _ => Err(ToolError::invalid("There is no tool with that name.")),
+        }
+    }
+
+    /// A reading tool with a switch is refused while that is off.
+    pub(super) fn require_tool(
+        &self,
+        scope: &AgentScope,
+        tool: AgentTool,
+    ) -> Result<(), ToolError> {
+        let on = self
+            .read(|conn, _| {
+                Ok(agent_activity::has_tool(
+                    conn,
+                    &scope.agent_id,
+                    tool.as_str(),
+                )?)
+            })
+            .map_err(tool_error)?;
+        if on {
+            Ok(())
+        } else {
+            Err(ToolError::forbidden())
         }
     }
 

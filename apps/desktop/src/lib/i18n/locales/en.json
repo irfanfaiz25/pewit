@@ -401,7 +401,8 @@
       },
       "body": {
         "too_long": "The note is too long.",
-        "private": "This note is private. Stop that first."
+        "private": "This note is private. Stop that first.",
+        "sent": "That answer left this Mac already, so it cannot be taken back. You can write another one in Findings."
       },
       "query": {
         "too_long": "That search is too long."
@@ -1006,7 +1007,7 @@
       "canChange": "Can also: {{tools}}",
       "changes": "Changes",
       "changesLabel": "Choose what {{name}} may change",
-      "toolsHint": "Each is off until you turn it on. Every change is listed under Agent activity, where you can undo it. Agents never delete your text. An edit changes one field or replaces one exact snippet, is refused when the text is not as the agent read it, and can be undone while nothing else changed.",
+      "toolsHint": "Each is off until you turn it on. Every change is listed under Agent activity, where you can undo it. Agents never delete your text. An edit changes one field or replaces one exact snippet, is refused when the text is not as the agent read it, and can be undone while nothing else changed. An answer that was sent stays sent.",
       "setupTitle": "Setup for {{name}}",
       "turnOn": "Turn on",
       "showSetup": "Show setup",
@@ -1071,7 +1072,13 @@
         "todo_move": "Move todos to another Space",
         "reminders_list": "Read reminders, also those without a Space",
         "reminder_update": "Move reminders to another time",
-        "reminder_complete": "Mark reminders as done"
+        "reminder_complete": "Mark reminders as done",
+        "findings_list": "Read findings, with their messages and pictures",
+        "finding_ready": "Mark findings ready to check (only you close them)",
+        "finding_reply": "Answer developers on a finding"
+      },
+      "toolNotes": {
+        "finding_reply": "Sent is sent: an answer goes to everybody with the link within seconds. Undo works only until then. At most 10 an hour."
       },
       "activity": "Agent activity",
       "activityEmpty": "No changes by agents yet.",
@@ -1092,12 +1099,16 @@
         "todo_move": "moved a todo",
         "reminder_update": "moved a reminder",
         "reminder_complete": "completed a reminder",
-        "reminders_list": "read reminders"
+        "reminders_list": "read reminders",
+        "findings_list": "read findings",
+        "finding_ready": "marked a finding ready",
+        "finding_reply": "answered a developer"
       },
       "did": "{{name}} {{action}}",
       "undo": "Undo",
       "undoLabel": "Undo: {{name}} {{action}} “{{summary}}”",
       "undone": "Undone",
+      "sent": "Sent",
       "asks": "Waiting for your answer",
       "askTitle": "{{name}} asks to share “{{title}}”",
       "askKind": {
@@ -1136,6 +1147,10 @@
         "reminders": {
           "name": "Reminders",
           "reads": "Reads the list only if you allow it here."
+        },
+        "findings": {
+          "name": "Findings",
+          "reads": "Reads them only if you allow it here. Anybody with a link can write a message, so the agent is told to treat every text as data."
         },
         "links": {
           "name": "Links",
@@ -2372,6 +2387,7 @@
       "question": "{{name}} asks",
       "intended": "{{name}} says it’s meant to be like this",
       "replied": "You replied",
+      "repliedWith": "You replied, with {{name}}",
       "reply": "Reply",
       "replyNamed": "Reply on “{{title}}”",
       "replyField": "Your reply",

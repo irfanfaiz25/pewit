@@ -1094,6 +1094,10 @@ impl Services {
     fn settle(&self, id: &str, asked: bool) -> Result<bool, UpdateFailed> {
         let (row, moved) = self.write(|tx, _, _| {
             let row = existing(tx, id)?;
+            // Nothing of it is sent below, so nothing is put in the list as if it were (D-212).
+            if row.sync_issue == Some(SyncIssue::Refused) && !asked {
+                return Ok((row, false));
+            }
             let before = store::published(tx, id)?;
             let now = with_states(&before, &candidates(tx, row.kind, &row.item_id)?);
             let moved = now != before;
@@ -1103,7 +1107,7 @@ impl Services {
             Ok((existing(tx, id)?, moved))
         })?;
         if row.sync_issue == Some(SyncIssue::Refused) && !asked {
-            return Ok(moved);
+            return Ok(false);
         }
         if row.pending {
             self.push_list(id, None)?;

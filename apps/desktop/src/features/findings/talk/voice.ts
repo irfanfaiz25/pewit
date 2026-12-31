@@ -1,9 +1,11 @@
 import type { TFunction } from 'i18next';
 import type { Finding, FindingMessage } from '@/lib/ipc/findings';
 
-/** What a message is, with who wrote it: "Dina asks". The person's own have no name. */
+/** What a message is, with who wrote it: "Dina asks". A reply has a name only when an agent wrote it (D-212). */
 export function voiceOf({ kind, by }: FindingMessage, t: TFunction): string {
-  if (kind === 'reply') return t('findings.talk.replied');
+  if (kind === 'reply') {
+    return by ? t('findings.talk.repliedWith', { name: by }) : t('findings.talk.replied');
+  }
   return t(`findings.talk.${kind}`, { name: by || t('findings.talk.somebody') });
 }
 

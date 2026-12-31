@@ -135,6 +135,13 @@ pub fn to_base64url(bytes: &[u8]) -> String {
     out
 }
 
+/// The usual base64 with padding (RFC 4648, section 4), for a picture in an answer to an agent.
+pub fn to_base64(bytes: &[u8]) -> String {
+    let mut out = to_base64url(bytes).replace('-', "+").replace('_', "/");
+    out.extend(std::iter::repeat_n('=', (4 - out.len() % 4) % 4));
+    out
+}
+
 /// Strict base64url without padding: padding, `+`, `/`, spaces, a bad length and non-canonical trailing bits
 /// are all refused, so one byte string has exactly one text.
 pub fn from_base64url(text: &str) -> Result<Vec<u8>, ShareCryptoError> {
@@ -263,6 +270,9 @@ mod tests {
             assert_eq!(from_base64url(encoded).expect("decodes"), text.as_bytes());
         }
         assert_eq!(to_base64url(&[0xfb, 0xff]), "-_8");
+        assert_eq!(to_base64(&[0xfb, 0xff]), "+/8=");
+        assert_eq!(to_base64(b"f"), "Zg==");
+        assert_eq!(to_base64(b"foo"), "Zm9v");
         for bad in ["Zg==", "Zm9v+", "Zm 9v", "Z", "Zh", "Zm9=", "é"] {
             assert_eq!(
                 from_base64url(bad),

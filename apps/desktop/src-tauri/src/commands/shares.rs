@@ -86,6 +86,8 @@ pub fn start_findings_sync(app: &AppHandle, services: Arc<Services>) -> Findings
             Ok(report) => {
                 if !report.touched.is_empty() {
                     share_changed(&app, report.touched);
+                    // An agent's reply may have left with it, and its Undo ends (D-212).
+                    changed(&app, Entity::Agent, vec![]);
                 }
                 if report.waiting {
                     Next::Again

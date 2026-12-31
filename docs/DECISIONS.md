@@ -2766,6 +2766,20 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **Migration `0029` holds the names of 22H too,** so the tables are rebuilt once. The app knows no such tool until 22H is in.
 - Alternatives: reminders without a Space left out (then "what is today?" misses half of them); one switch per group (moving a todo and ticking a step are not the same trust); deleting steps (nothing deletes, D-136).
 
+## D-212: How agents work with findings (2026-12-31, accepted; details of D-202)
+
+- **One switch to read, one to mark, one to answer.** Reading a finding without its picture is half of it, so the three reading tools share a switch.
+- **"Sent" begins when Pewit makes the list ready, not when the service has it.** Between the two nobody can say whether it arrived. So Undo may say "Sent" while the Mac has no internet, and never says "Undone" for something a developer may read. With a link that leaves about two seconds for Undo; the sentence beside the switch says "within seconds".
+- **A reply no link shows can be taken back** until there is a link, and the agent is told that nobody sees it yet (`on_a_link`).
+- **After a restored backup every reply counts as sent,** because the backup may be from before it left.
+- **A picture the person added but did not save is not there for an agent.** It is stored at once, and its cover comes only with Save. An import counts as saved.
+- **A link that waits for "Update link" is left alone altogether.** Its list was brought up to date without sending it, which made a reply look sent.
+- **The limit of 10 an hour is counted in the activity log,** so a restart does not reset it and Undo makes no room.
+- **The name of the agent is in the message,** in the field that developers' names use. Pages and apps of before know the field and say "Replied" without it. The page says "with APX"; the author's own name is not sent, so it cannot say "Budi, with APX" as planned.
+- **`finding_ready` takes the `round` that was read,** not `updated_at`: a new message does not make "fixed" wrong, a return does.
+- **A picture is made smaller for one answer only** and goes as an MCP image, never as text in the answer. The copy it is made from is the one a link shows.
+- Alternatives: ask the person before each reply (safer; the author chose "at once" in D-202); hold a reply back for a minute so that Undo is worth more (then "at once" is not true); a switch for pictures alone (one more thing to judge, and the text without it is often useless).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

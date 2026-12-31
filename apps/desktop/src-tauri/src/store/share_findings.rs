@@ -5,7 +5,9 @@ use std::collections::HashMap;
 
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
+use super::finding_messages as messages;
 use super::shares::{ShareRow, mark_mode};
+use crate::domain::findings::talk::Sender;
 use crate::domain::share_findings::SharedFinding;
 
 /// One entry of the list a link shows, or will show as soon as it is sent.
@@ -168,6 +170,12 @@ pub fn set_published(
     conn.execute("DELETE FROM share_findings WHERE share_id = ?1", [share_id])?;
     conn.execute("DELETE FROM share_pictures WHERE share_id = ?1", [share_id])?;
     for one in list {
+        // From here on it may be on its way, so an agent's reply in it cannot be taken back (D-212).
+        for message in &one.item.talk {
+            if message.from == Sender::Tester {
+                messages::set_leaving(conn, &one.finding_id, (message.at, &message.text))?;
+            }
+        }
         let item = serde_json::to_string(&one.item)
             .map_err(|error| rusqlite::Error::ToSqlConversionFailure(Box::new(error)))?;
         conn.execute(
@@ -217,10 +225,12 @@ pub fn set_list_sent(
 
 /// The database was put back to an older one. The service may have newer lists since, and has deleted pictures that these name,
 /// so no link of findings is touched until the person updates it. Then every picture is sent anew: until that is done the
-/// list names none, so none is missing and none without a cover that was put on after the backup is shown.
+/// list names none, so none is missing and none without a cover that was put on after the backup is shown. What an agent
+/// replied may have left after the backup, so none of it can be taken back.
 pub fn hold_after_restore(conn: &Connection) -> rusqlite::Result<usize> {
     const HELD: &str =
         "SELECT id FROM shares WHERE item_kind IN ('findings', 'project') AND state = 'active'";
+    messages::set_all_left(conn)?;
     conn.execute(
         &format!(
             "UPDATE share_findings SET item = json_remove(item, '$.picture', '$.more') WHERE share_id IN ({HELD})"

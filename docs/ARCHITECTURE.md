@@ -392,6 +392,10 @@ What it does and why is in `docs/PRAYER_TIMES.md`.
   move and the note of a todo; both are called inside the one transaction of `agent_writes.rs`. `services/agent_daily.rs` is
   their test file. Migration 0029 rebuilds `agent_tools` and `agent_activity` for the names of 22G and 22H, and sets
   `agents.reads_more` when there is an agent to tell the person about. A change to a todo or reminder wakes the scheduler.
+  Since 22H (D-212): `services/agent_findings.rs` holds the tools of findings, with `services/agent_developers.rs` as its test
+  file. A picture goes through `native/picture.rs` `no_larger_than` and is the one answer above 256 KiB (`domain/agent.rs`
+  `answer_limit`); the helper hands it on as an MCP image. Migration 0030 adds `finding_messages.unsent`, which
+  `store/share_findings.rs` `set_published` clears in the transaction that puts a reply in a list to be sent. Migration 0031 adds `finding_pictures.fresh`: a picture the card did not save yet.
   `store/agents.rs` holds `agents` and `agent_spaces` (migration 0012). `commands/agents.rs` serves Settings → AI
   access (`features/settings/AiAccessSection`), which only the Settings window may call.
 - `src-tauri/mcp-helper` is the `pewit-mcp` helper (D-095): MCP over stdio to the socket, its own package in the Cargo

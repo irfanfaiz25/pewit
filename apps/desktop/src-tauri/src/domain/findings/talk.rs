@@ -81,7 +81,8 @@ pub struct Message {
     pub id: String,
     pub from: Sender,
     pub kind: MessageKind,
-    /// The name a developer typed: a label, not proof. Empty for a reply.
+    /// The name a developer typed: a label, not proof. For a reply the agent that wrote it, or empty when the person did
+    /// (D-212).
     pub by: String,
     pub text: String,
     /// The round the finding was in when it arrived.

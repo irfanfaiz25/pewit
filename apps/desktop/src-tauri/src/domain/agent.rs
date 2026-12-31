@@ -25,6 +25,12 @@ pub const MAX_REQUEST_BYTES: usize = 64 * 1024;
 pub const MAX_ANSWER_BYTES: usize = 256 * 1024;
 /// Calls a minute per token.
 pub const REQUESTS_PER_MINUTE: usize = 60;
+/// Replies to developers an hour per agent (22H, D-212).
+pub const REPLIES_PER_HOUR: u32 = 10;
+/// The largest answer line with a picture (`finding_picture`), in bytes, and the most bytes of the picture in it: base64 makes
+/// four of three, and the rest of the line needs little.
+pub const MAX_PICTURE_ANSWER_BYTES: usize = 340 * 1024;
+pub const MAX_PICTURE_BYTES: usize = 250 * 1024;
 /// How long one call may take before the agent is told `timeout`.
 pub const CALL_TIME_LIMIT_MS: u64 = 2_000;
 /// Connections served at once.
@@ -52,11 +58,12 @@ pub const ACTIVITY_SHOWN: usize = 200;
 
 const MINUTE_MS: i64 = 60_000;
 
-/// A tool with a switch (14D, 14E, D-136, D-211). Each is off for an agent until the person turns it on in Settings → AI
-/// access. All but `reminders_list` change something, and none of them deletes a person's text. The edit tools
+/// A tool with a switch (14D, 14E, D-136, D-211, D-212). Each is off for an agent until the person turns it on in Settings →
+/// AI access. All but `reminders_list` and `findings_list` change something, and none of them deletes a person's text. The edit tools
 /// (`todo_update`, `note_edit`, `doc_edit`) change one field or replace one exact snippet, refuse when what they expected is
 /// not there, and can be undone; the append tools only add. `share_create` also needs the person's approval every time, and
-/// turning it on also allows `share_revoke` of the links the agent made.
+/// turning it on also allows `share_revoke` of the links the agent made. `findings_list` also allows `finding_read` and
+/// `finding_picture`. What `finding_reply` sent cannot be taken back.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
@@ -77,11 +84,14 @@ pub enum AgentTool {
     ReminderAdd,
     ReminderUpdate,
     ReminderComplete,
+    FindingsList,
+    FindingReady,
+    FindingReply,
     ShareCreate,
 }
 
 impl AgentTool {
-    pub const ALL: [Self; 17] = [
+    pub const ALL: [Self; 20] = [
         Self::TodoAdd,
         Self::TodoComplete,
         Self::TodoReopen,
@@ -98,12 +108,15 @@ impl AgentTool {
         Self::ReminderAdd,
         Self::ReminderUpdate,
         Self::ReminderComplete,
+        Self::FindingsList,
+        Self::FindingReady,
+        Self::FindingReply,
         Self::ShareCreate,
     ];
 
     /// Whether it changes something. The others only read, and have a switch because of what they read.
     pub const fn writes(self) -> bool {
-        !matches!(self, Self::RemindersList)
+        !matches!(self, Self::RemindersList | Self::FindingsList)
     }
 
     /// The tool's name on the wire and in the database.
@@ -125,6 +138,9 @@ impl AgentTool {
             Self::ReminderAdd => "reminder_add",
             Self::ReminderUpdate => "reminder_update",
             Self::ReminderComplete => "reminder_complete",
+            Self::FindingsList => "findings_list",
+            Self::FindingReady => "finding_ready",
+            Self::FindingReply => "finding_reply",
             Self::ShareCreate => "share_create",
         }
     }
@@ -135,7 +151,7 @@ impl AgentTool {
 }
 
 /// Every tool name the app serves, for the log: anything else is written as `unknown`.
-pub const TOOL_NAMES: [&str; 30] = [
+pub const TOOL_NAMES: [&str; 35] = [
     "spaces_list",
     "todos_list",
     "todos_search",
@@ -147,6 +163,9 @@ pub const TOOL_NAMES: [&str; 30] = [
     "docs_search",
     "docs_read",
     "reminders_list",
+    "findings_list",
+    "finding_read",
+    "finding_picture",
     "shares_list",
     "todo_add",
     "todo_complete",
@@ -163,6 +182,8 @@ pub const TOOL_NAMES: [&str; 30] = [
     "reminder_add",
     "reminder_update",
     "reminder_complete",
+    "finding_ready",
+    "finding_reply",
     "share_create",
     "share_status",
     "share_revoke",
@@ -179,6 +200,15 @@ pub fn log_name(tool: &str) -> &'static str {
 /// Whether a tool counts against the write limit: every one that changes something, and taking a link back.
 pub fn is_write(tool: &str) -> bool {
     AgentTool::parse(tool).is_some_and(AgentTool::writes) || tool == "share_revoke"
+}
+
+/// The largest answer line of a tool, in bytes.
+pub fn answer_limit(tool: &str) -> usize {
+    if tool == "finding_picture" {
+        MAX_PICTURE_ANSWER_BYTES
+    } else {
+        MAX_ANSWER_BYTES
+    }
 }
 
 /// An idempotency key, trimmed: 1 to `MAX_KEY_CHARS` characters, no control characters.
@@ -298,6 +328,16 @@ impl ToolError {
             retry_after_ms: Some(retry_after_ms),
         }
     }
+
+    pub fn too_many_replies(retry_after_ms: i64) -> Self {
+        Self {
+            message: format!(
+                "At most {REPLIES_PER_HOUR} replies an hour. Wait about {} minutes.",
+                (retry_after_ms / MINUTE_MS + 1).max(1)
+            ),
+            ..Self::rate_limited(retry_after_ms)
+        }
+    }
 }
 
 /// One answer line to the helper.
@@ -317,10 +357,15 @@ impl Answer {
         Self::Err { ok: false, error }
     }
 
-    /// The answer as one line (no newline inside: JSON escapes them). An answer over the limit becomes `too_large`.
+    /// The answer as one line (no newline inside: JSON escapes them). An answer over the usual limit becomes `too_large`.
     pub fn to_line(&self) -> String {
+        self.to_line_within(MAX_ANSWER_BYTES)
+    }
+
+    /// [`Self::to_line`] with another limit (`answer_limit`).
+    pub fn to_line_within(&self, limit: usize) -> String {
         let text = serde_json::to_string(self).unwrap_or_else(|_| internal_line());
-        if text.len() > MAX_ANSWER_BYTES {
+        if text.len() > limit {
             return serde_json::to_string(&Self::err(ToolError::new(
                 ErrorCode::TooLarge,
                 "The answer is too large. Ask for a smaller page.",
@@ -629,8 +674,22 @@ mod tests {
         assert_eq!(log_name(&"a".repeat(10_000)), "unknown");
         for tool in AgentTool::ALL {
             assert_eq!(log_name(tool.as_str()), tool.as_str());
-            assert_eq!(is_write(tool.as_str()), tool != AgentTool::RemindersList);
+            let reads = matches!(tool, AgentTool::RemindersList | AgentTool::FindingsList);
+            assert_eq!(is_write(tool.as_str()), !reads);
         }
         assert!(is_write("share_revoke") && !is_write("note_read"));
+        assert!(!is_write("finding_read") && !is_write("finding_picture"));
+    }
+
+    #[test]
+    fn only_the_answer_with_a_picture_may_be_larger() {
+        for tool in TOOL_NAMES {
+            let more = tool == "finding_picture";
+            assert_eq!(answer_limit(tool) > MAX_ANSWER_BYTES, more, "{tool}");
+        }
+        let picture = share_crypto::to_base64(&vec![7; MAX_PICTURE_BYTES]);
+        let answer = Answer::ok(serde_json::json!({"picture": {"data": picture}}));
+        let fits = |limit| answer.to_line_within(limit).starts_with(r#"{"ok":true"#);
+        assert!(fits(MAX_PICTURE_ANSWER_BYTES - 4096) && !fits(MAX_ANSWER_BYTES));
     }
 }

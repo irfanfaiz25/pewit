@@ -171,7 +171,12 @@ when you turn that on for it; every change is kept in an activity log in Pewit's
 Undo, and removing the agent removes its log. An agent can also create docs or add to their end, and ask for a link
 to one doc, one note or a list of todos; nothing is shared until you click Share in Pewit, and no answer in two minutes means no. Only if you
 turn it on for an agent can it also change what is already there: a todo's title, date, time, star, steps or Space, a reminder's time, whether a todo or reminder is done, or one exact place in
-a note, a doc or the note of a todo (never a deletion, and never a whole text at once); each of these is in the log with Undo too (D-136, D-211). The list of your reminders, also those without a Space, is read only by an agent you turn that on for. Details:
+a note, a doc or the note of a todo (never a deletion, and never a whole text at once); each of these is in the log with Undo too (D-136, D-211). The list of your reminders, also those without a Space, is read only by an agent you turn that on for.
+
+Findings are read only by an agent you turn that on for: their texts, where they were seen, what developers wrote, and their
+pictures with your marks and covers, never the originals (D-212). With another switch it can say that a finding is ready to check, and with a
+third it can answer a developer. **Such an answer leaves your Mac at once,** encrypted like the rest of the link, to everybody who has that
+link, with the name you gave the agent. Undo works only until it has left. Details:
 [`MCP.md`](MCP.md).
 
 ## Permissions

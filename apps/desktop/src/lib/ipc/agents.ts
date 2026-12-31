@@ -12,7 +12,7 @@ export type { Agent, AgentActivity, AgentTool, Approval, NewAgentToken };
 
 /**
  * The tools with a switch, in the order Settings shows them. Each is off for an agent until turned on. All but
- * `reminders_list` change something.
+ * `reminders_list` and `findings_list` change something.
  */
 export const AGENT_TOOLS: readonly AgentTool[] = [
   'todo_add',
@@ -31,6 +31,9 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   'reminder_add',
   'reminder_update',
   'reminder_complete',
+  'findings_list',
+  'finding_ready',
+  'finding_reply',
   'share_create',
 ];
 

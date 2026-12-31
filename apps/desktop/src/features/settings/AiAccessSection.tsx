@@ -574,6 +574,8 @@ export function AiAccessSection({ agents }: AiAccessSectionProps) {
                     <span className="text-ink-2 shrink-0 text-[12px]">
                       {t('settings.ai.undone')}
                     </span>
+                  ) : entry.sent ? (
+                    <span className="text-ink-2 shrink-0 text-[12px]">{t('settings.ai.sent')}</span>
                   ) : (
                     <button
                       type="button"

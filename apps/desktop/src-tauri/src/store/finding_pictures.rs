@@ -15,6 +15,8 @@ pub struct PictureRow {
     pub width: u32,
     pub height: u32,
     pub marks: String,
+    /// Added to the finding, but not saved with it yet: a cover may still come (D-212).
+    pub fresh: bool,
 }
 
 impl PictureRow {
@@ -24,7 +26,7 @@ impl PictureRow {
 }
 
 const COLUMNS: &str =
-    "p.id, p.original, p.shared, p.thumb, p.width, p.height, p.marks, p.finding_id";
+    "p.id, p.original, p.shared, p.thumb, p.width, p.height, p.marks, p.finding_id, p.fresh";
 
 fn from_row(row: &Row<'_>) -> rusqlite::Result<PictureRow> {
     Ok(PictureRow {
@@ -35,6 +37,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<PictureRow> {
         width: row.get(4)?,
         height: row.get(5)?,
         marks: row.get(6)?,
+        fresh: row.get(8)?,
     })
 }
 
@@ -88,8 +91,8 @@ pub fn set(conn: &Connection, finding_id: &str, pictures: &[PictureRow]) -> rusq
     )?;
     for (index, picture) in pictures.iter().enumerate() {
         conn.execute(
-            "INSERT INTO finding_pictures (id, finding_id, position, original, shared, thumb, width, height, marks)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+            "INSERT INTO finding_pictures (id, finding_id, position, original, shared, thumb, width, height, marks, fresh)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             params![
                 picture.id,
                 finding_id,
@@ -99,7 +102,8 @@ pub fn set(conn: &Connection, finding_id: &str, pictures: &[PictureRow]) -> rusq
                 picture.thumb,
                 picture.width,
                 picture.height,
-                picture.marks
+                picture.marks,
+                picture.fresh
             ],
         )?;
     }

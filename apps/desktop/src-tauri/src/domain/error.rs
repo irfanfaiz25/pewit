@@ -94,6 +94,8 @@ pub enum Reason {
     Expired,
     /// The note is private: it does not leave Pewit (D-199).
     Private,
+    /// It left the Mac, so it cannot be taken back (D-212).
+    Sent,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]

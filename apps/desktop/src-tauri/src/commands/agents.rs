@@ -10,7 +10,7 @@ use super::{DataServices, changed, run};
 use crate::domain::agent::AgentTool;
 use crate::domain::approval::Approval;
 use crate::domain::error::{AppError, Entity};
-use crate::domain::island::{IslandKind, agent_notice, share_ask_notice};
+use crate::domain::island::{IslandKind, agent_notice, agent_reply_notice, share_ask_notice};
 use crate::native::backup::DataDir;
 use crate::native::mcp::{ChangeHook, McpControl};
 use crate::scheduler::Scheduler;
@@ -50,8 +50,15 @@ fn change_hook(app: &AppHandle) -> ChangeHook {
         changed(&app, change.entity, vec![change.id.clone()]);
         scheduler_too(&app, change.entity);
         changed(&app, Entity::Agent, vec![]);
-        if change.first_today {
-            let (title, detail) = agent_notice(&language, &change.agent_name);
+        // A reply goes to somebody else, so the first of a day is said even when the agent changed something before it.
+        let notice = if change.first_reply_today {
+            Some(agent_reply_notice(&language, &change.agent_name))
+        } else {
+            change
+                .first_today
+                .then(|| agent_notice(&language, &change.agent_name))
+        };
+        if let Some((title, detail)) = notice {
             // Only the island: the activity log is the record, so no notification waits when it cannot show.
             crate::native::island::post(&app, IslandKind::Agent, &title, &detail, None);
         }

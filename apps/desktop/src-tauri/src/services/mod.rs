@@ -6,6 +6,9 @@
 
 #[cfg(test)]
 mod agent_daily;
+#[cfg(test)]
+mod agent_developers;
+mod agent_findings;
 mod agent_reminders;
 mod agent_shares;
 mod agent_todo_writes;

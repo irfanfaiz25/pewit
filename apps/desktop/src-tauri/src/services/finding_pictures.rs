@@ -106,7 +106,10 @@ pub(super) fn arranged(
     let find = |rows: &[PictureRow], id: &str| rows.iter().find(|row| row.id == id).cloned();
     let kept = wanted.iter().filter_map(|one| {
         let row = find(now, &one.id)?;
-        Some(find(drawn, &one.id).unwrap_or(row))
+        Some(PictureRow {
+            fresh: false,
+            ..find(drawn, &one.id).unwrap_or(row)
+        })
     });
     let new = now.iter().filter(|row| {
         !wanted.iter().any(|one| one.id == row.id) && !before.iter().any(|old| old.id == row.id)
@@ -220,6 +223,7 @@ impl Services {
                 width: kept.width,
                 height: kept.height,
                 marks: marks::to_text(list),
+                fresh: false,
             }),
             Err(error) => {
                 self.pictures.remove(finding, &original);
@@ -290,7 +294,10 @@ impl Services {
         }
         room(&self.read(|conn, _| existing(conn, id))?.pictures, removed)?;
         let kept = picture::take_in(bytes).map_err(picture_error)?;
-        let made = self.store_picture(id, self.ids.new_id(), &self.original_name(), &kept, &[])?;
+        let made = PictureRow {
+            fresh: true,
+            ..self.store_picture(id, self.ids.new_id(), &self.original_name(), &kept, &[])?
+        };
         let added = self.write(|tx, moment, _| {
             let mut row = existing(tx, id)?;
             let gone = room(&row.pictures, removed)?.map(|at| row.pictures.remove(at));
@@ -665,6 +672,7 @@ mod tests {
             width: 1,
             height: 1,
             marks: String::new(),
+            fresh: false,
         };
         let wanted: Vec<Wanted> = ["c", "a"]
             .map(|id| Wanted {

@@ -629,6 +629,7 @@ impl Services {
                 width: kept.width,
                 height: kept.height,
                 marks: record.marks.clone(),
+                fresh: false,
             });
         }
         findings_store::insert(

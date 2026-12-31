@@ -18,7 +18,7 @@ use super::{Moment, Services};
 use crate::domain::agent::{self, AgentTool, ToolError};
 use crate::domain::error::{AppError, Entity};
 use crate::domain::model::{Reminder, ReminderPatch, ReminderState, ReminderTarget, TargetKind};
-use crate::store::agent_activity::{self as log, ActivityRow};
+use crate::store::agent_activity::ActivityRow;
 use crate::store::reminders::{self as store, Stored};
 
 #[derive(Debug, Default, Deserialize)]
@@ -144,13 +144,7 @@ impl Services {
         scope: &AgentScope,
         query: RemindersArgs,
     ) -> Result<Value, ToolError> {
-        let tool = AgentTool::RemindersList.as_str();
-        let allowed = self
-            .read(|conn, _| Ok(log::has_tool(conn, &scope.agent_id, tool)?))
-            .map_err(tool_error)?;
-        if !allowed {
-            return Err(ToolError::forbidden());
-        }
+        self.require_tool(scope, AgentTool::RemindersList)?;
         date(query.due_to.as_deref(), "due_to")?;
         let one_space = match query.space_id.as_deref() {
             Some(space) => self.chosen_spaces(scope, Some(space))?.pop(),

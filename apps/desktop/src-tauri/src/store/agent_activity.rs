@@ -11,7 +11,7 @@ pub struct ActivityRow {
     /// The agent's name now (joined from `agents`), for the log.
     pub agent_name: String,
     pub tool: String,
-    /// `todo`, `note` or `reminder`.
+    /// `todo`, `note`, `reminder`, `doc`, `share` or `finding`.
     pub item_kind: String,
     pub item_id: String,
     /// A short line saying what was changed (a title), shown in the log.
@@ -21,6 +21,8 @@ pub struct ActivityRow {
     pub idempotency_key: String,
     pub created_at: i64,
     pub undone_at: Option<i64>,
+    /// A reply to a developer that left, so Undo cannot take it back. Read only.
+    pub sent: bool,
 }
 
 /// The write tools turned on for an agent, by name, sorted.
@@ -53,7 +55,9 @@ pub fn has_tool(conn: &Connection, agent_id: &str, tool: &str) -> rusqlite::Resu
 }
 
 const SELECT: &str = "SELECT a.id, a.agent_id, g.name, a.tool, a.item_kind, a.item_id, a.summary, a.result, \
-     a.idempotency_key, a.created_at, a.undone_at FROM agent_activity a JOIN agents g ON g.id = a.agent_id";
+     a.idempotency_key, a.created_at, a.undone_at, \
+     a.tool = 'finding_reply' AND NOT EXISTS (SELECT 1 FROM finding_messages m WHERE m.finding_id = a.item_id \
+       AND m.id = json_extract(a.result, '$.message_id') AND m.unsent = 1) FROM agent_activity a JOIN agents g ON g.id = a.agent_id";
 
 fn row(found: &rusqlite::Row<'_>) -> rusqlite::Result<ActivityRow> {
     Ok(ActivityRow {
@@ -68,6 +72,7 @@ fn row(found: &rusqlite::Row<'_>) -> rusqlite::Result<ActivityRow> {
         idempotency_key: found.get(8)?,
         created_at: found.get(9)?,
         undone_at: found.get(10)?,
+        sent: found.get(11)?,
     })
 }
 
@@ -163,6 +168,20 @@ pub fn count_since(conn: &Connection, agent_id: &str, since_ms: i64) -> rusqlite
     )
 }
 
+/// How often the agent used one tool after `since_ms`, and when that was the first time.
+pub fn uses_since(
+    conn: &Connection,
+    agent_id: &str,
+    tool: &str,
+    since_ms: i64,
+) -> rusqlite::Result<(u32, Option<i64>)> {
+    conn.query_row(
+        "SELECT COUNT(*), MIN(created_at) FROM agent_activity WHERE agent_id = ?1 AND tool = ?2 AND created_at > ?3",
+        params![agent_id, tool, since_ms],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )
+}
+
 /// Marks an entry undone (once: a second time keeps the first). Returns the rows changed.
 pub fn set_undone(conn: &Connection, id: &str, now_ms: i64) -> rusqlite::Result<usize> {
     conn.execute(
@@ -189,6 +208,7 @@ mod tests {
             idempotency_key: key.into(),
             created_at: at,
             undone_at: None,
+            sent: false,
         }
     }
 

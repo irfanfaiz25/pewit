@@ -122,12 +122,13 @@ impl Handler {
     /// One request line in, one answer line out (without the newline).
     pub fn answer(&self, line: &str) -> String {
         match self.run(line) {
-            Ok(result) => Answer::ok(result).to_line(),
+            Ok((result, limit)) => Answer::ok(result).to_line_within(limit),
             Err(error) => Answer::err(error).to_line(),
         }
     }
 
-    fn run(&self, line: &str) -> Result<serde_json::Value, ToolError> {
+    /// What the tool answers, and how large the line with it may be.
+    fn run(&self, line: &str) -> Result<(serde_json::Value, usize), ToolError> {
         let request = agent::parse_request(line)?;
         let scope = self.services.agent_authenticate(&request.token)?;
         if scope.first_use {
@@ -191,7 +192,7 @@ impl Handler {
                 error.code
             );
         }
-        outcome
+        outcome.map(|result| (result, agent::answer_limit(&request.tool)))
     }
 }
 
@@ -999,7 +1000,31 @@ mod tests {
             })
             .unwrap()
             .id;
+        let finding = |space: &str| {
+            use crate::domain::findings::{FindingInput, FindingKind, page::Seen};
+            let draft = t
+                .services
+                .findings_draft(Some(space), Seen::default(), None)
+                .unwrap();
+            let input = FindingInput {
+                space_id: space.into(),
+                project_id: None,
+                kind: FindingKind::Issue,
+                urgent: false,
+                title: "Seen".into(),
+                expected: String::new(),
+                address: String::new(),
+                page_title: String::new(),
+                system: String::new(),
+                pictures: Vec::new(),
+                draft: false,
+            };
+            t.services.findings_save(&draft.id, input).unwrap()
+        };
+        let (work_finding, home_finding) = (finding(&t.work), finding(&home));
         let known = vec![
+            work_finding.id,
+            home_finding.id.clone(),
             t.work.clone(),
             home.clone(),
             work_todo,
@@ -1010,7 +1035,7 @@ mod tests {
         ];
         let mut rng = Rng(0x5EED_1234_ABCD_0001, known);
         let mut oks = 0;
-        for round in 0..3_000 {
+        for round in 0..4_000 {
             if round == 1_000 {
                 t.services
                     .agent_set_tools(&agent_id, &AgentTool::ALL)
@@ -1032,6 +1057,8 @@ mod tests {
         assert!(oks > 150, "only {oks} calls succeeded");
         assert!(tools.len() >= 3, "writes reached only {tools:?}");
         assert!(!t.services.agent_activity_list().unwrap().is_empty());
+        let kept = t.services.findings_get(&home_finding.id).unwrap();
+        assert_eq!(kept, home_finding);
         // Whatever the fuzz added, it added in Work only.
         let hidden = |space: &str| {
             t.services

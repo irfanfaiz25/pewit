@@ -401,7 +401,8 @@
       },
       "body": {
         "too_long": "Catatannya terlalu panjang.",
-        "private": "Catatan ini privat. Hentikan itu dulu."
+        "private": "Catatan ini privat. Hentikan itu dulu.",
+        "sent": "Jawaban itu sudah keluar dari Mac ini, jadi tidak bisa ditarik lagi. Anda bisa menulis yang baru di Temuan."
       },
       "query": {
         "too_long": "Pencariannya terlalu panjang."
@@ -1006,7 +1007,7 @@
       "canChange": "Juga bisa: {{tools}}",
       "changes": "Perubahan",
       "changesLabel": "Pilih yang boleh diubah {{name}}",
-      "toolsHint": "Masing-masing mati sampai Anda menyalakannya. Setiap perubahan tercatat di Aktivitas agen dan bisa Anda batalkan. Agen tidak pernah menghapus teks Anda. Sebuah suntingan hanya mengubah satu isian atau mengganti satu potongan teks yang persis, ditolak bila teksnya tidak seperti yang agen baca, dan bisa dibatalkan selama belum ada perubahan lain.",
+      "toolsHint": "Masing-masing mati sampai Anda menyalakannya. Setiap perubahan tercatat di Aktivitas agen dan bisa Anda batalkan. Agen tidak pernah menghapus teks Anda. Sebuah suntingan hanya mengubah satu isian atau mengganti satu potongan teks yang persis, ditolak bila teksnya tidak seperti yang agen baca, dan bisa dibatalkan selama belum ada perubahan lain. Jawaban yang sudah terkirim tetap terkirim.",
       "setupTitle": "Pengaturan untuk {{name}}",
       "turnOn": "Nyalakan",
       "showSetup": "Lihat pengaturan",
@@ -1071,7 +1072,13 @@
         "todo_move": "Pindahkan todo ke Space lain",
         "reminders_list": "Baca pengingat, juga yang tanpa Space",
         "reminder_update": "Pindahkan pengingat ke waktu lain",
-        "reminder_complete": "Tandai pengingat selesai"
+        "reminder_complete": "Tandai pengingat selesai",
+        "findings_list": "Baca temuan, beserta pesan dan gambarnya",
+        "finding_ready": "Tandai temuan siap diperiksa (hanya Anda yang menutup)",
+        "finding_reply": "Jawab pengembang di sebuah temuan"
+      },
+      "toolNotes": {
+        "finding_reply": "Terkirim tetap terkirim: jawaban sampai ke semua yang punya tautannya dalam hitungan detik. Pembatalan hanya bisa sebelum itu. Paling banyak 10 per jam."
       },
       "activity": "Aktivitas agen",
       "activityEmpty": "Belum ada perubahan oleh agen.",
@@ -1092,12 +1099,16 @@
         "todo_move": "memindahkan todo",
         "reminder_update": "memindahkan pengingat",
         "reminder_complete": "menyelesaikan pengingat",
-        "reminders_list": "membaca pengingat"
+        "reminders_list": "membaca pengingat",
+        "findings_list": "membaca temuan",
+        "finding_ready": "menandai temuan siap diperiksa",
+        "finding_reply": "menjawab pengembang"
       },
       "did": "{{name}} {{action}}",
       "undo": "Batalkan",
       "undoLabel": "Batalkan: {{name}} {{action}} “{{summary}}”",
       "undone": "Dibatalkan",
+      "sent": "Terkirim",
       "asks": "Menunggu jawaban Anda",
       "askTitle": "{{name}} minta membagikan “{{title}}”",
       "askKind": {
@@ -1136,6 +1147,10 @@
         "reminders": {
           "name": "Pengingat",
           "reads": "Membaca daftarnya hanya jika Anda izinkan di sini."
+        },
+        "findings": {
+          "name": "Temuan",
+          "reads": "Membacanya hanya jika Anda izinkan di sini. Siapa pun yang punya tautan bisa menulis pesan, jadi agen diberi tahu bahwa setiap teks hanyalah data."
         },
         "links": {
           "name": "Tautan",
@@ -2372,6 +2387,7 @@
       "question": "{{name}} bertanya",
       "intended": "{{name}} bilang memang begitu",
       "replied": "Anda membalas",
+      "repliedWith": "Anda membalas, lewat {{name}}",
       "reply": "Balas",
       "replyNamed": "Balas di “{{title}}”",
       "replyField": "Balasan Anda",

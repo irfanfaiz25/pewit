@@ -83,10 +83,11 @@ part of life they belong to. Light enough to never think about, private enough t
 - Export everything to a folder (JSON + `.md`) and import it back.
 - Automatic daily local backup, keep last 7.
 
-### AI access (D-094, D-136, D-202, D-211)
+### AI access (D-094, D-136, D-202, D-211, D-212)
 
 - Off by default. An agent reads the Spaces chosen for it: todos with their note, steps and reminder, whole notes and docs. Never a private note or secret text.
-- What it may change is chosen per agent, in groups (Todos, Notes, Docs, Reminders, Links). Each switch is off at first, nothing deletes, and every change is in a log with Undo.
+- What it may change is chosen per agent, in groups (Todos, Notes, Docs, Reminders, Findings, Links). Each switch is off at first, nothing deletes, and every change is in a log with Undo. The one exception to Undo is a reply that was sent, and its switch says so.
+- Findings are read, with their pictures and messages, only with their own switch. An agent can answer a developer and mark a finding ready to check, each with a switch; only the person closes one. The page and the app say which replies came through an agent.
 - Reminders are read only with their own switch. A link, also to a list of todos, is approved by the person each time, who sees what would be shared.
 
 ### F9. Settings and onboarding

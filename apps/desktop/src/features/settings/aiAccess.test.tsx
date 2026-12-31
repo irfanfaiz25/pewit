@@ -41,6 +41,7 @@ const entry = (patch: Partial<AgentActivity> = {}): AgentActivity => ({
   summary: 'Call the vendor',
   createdAt: Date.UTC(2026, 11, 16, 10),
   undoneAt: null,
+  sent: false,
   ...patch,
 });
 
@@ -252,6 +253,7 @@ describe('Settings → AI access', () => {
       'Notes',
       'Docs',
       'Reminders',
+      'Findings',
       'Links',
     ]);
     const todos = screen.getByRole('group', { name: 'Todos' });
@@ -260,6 +262,10 @@ describe('Settings → AI access', () => {
     const reminders = screen.getByRole('group', { name: 'Reminders' });
     const read = within(reminders).getByRole('checkbox', { name: /Read reminders/ });
     expect(read).not.toBeChecked();
+    // What cannot be undone is said beside its switch, before it is on.
+    const answer = screen.getByRole('checkbox', { name: 'Answer developers on a finding' });
+    expect(answer).not.toBeChecked();
+    expect(answer).toHaveAccessibleDescription(/Sent is sent/);
     await expectAccessible(container);
     await userEvent.click(read);
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -418,6 +424,24 @@ describe('Settings → AI access', () => {
     expect(list).toHaveFocus();
     expect(within(card).getByText(/dates and stars too/)).toBeInTheDocument();
     await expectAccessible(container);
+  });
+
+  it('has no Undo for an answer that was sent, and says so when it left just then', async () => {
+    const reply = {
+      tool: 'finding_reply',
+      itemKind: 'finding',
+      summary: 'Total is wrong',
+    } as const;
+    const api = makeApi(
+      [agent()],
+      [entry({ ...reply, id: 'e2' }), entry({ ...reply, sent: true })],
+    );
+    api.undo.mockRejectedValueOnce({ code: 'invalid', field: 'body', reason: 'sent' });
+    render(<Harness api={api} />);
+    expect(await screen.findByText('Sent')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^Undo:/ }));
+    expect(api.undo).toHaveBeenCalledWith('e2');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/left this Mac already/);
   });
 
   it('says that Undo would take back too much', async () => {

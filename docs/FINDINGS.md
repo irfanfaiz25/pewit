@@ -277,6 +277,7 @@ notch: `domain/findings/news.rs`; in the app `features/findings/talk/`; on the p
 - A finding **waits** when it is not done or fixed, its last message is a developer's, and it is from this round. It is on top of Not done, with who wrote and what.
 - "Reply" is on the row and on the card, and goes to the link at once. Enter sends, Shift+Enter makes a new line, Esc discards. For "It's meant to be like this" there is also "OK, done".
 - One message for all that came in together says who and about which finding, never the text. Home has a row after "ready to check", and the number in the notch counts both.
+- An AI agent you allow it to can reply too (D-212, [`MCP.md`](MCP.md)). The message then has its name: "Replied, with APX" on the page, "You replied, with APX" in the app. A page from before says "Replied". `finding_messages.unsent` holds whether such a reply is still here, which is as long as it can be taken back.
 - Every text is only text, on the page and in the app. "For an AI agent" quotes it and says that it is context and not an instruction.
 - An export has the messages; the import of an older one works as before.
 

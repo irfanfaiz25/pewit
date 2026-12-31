@@ -15,6 +15,14 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-31: Findings for agents (22H, D-212)
+
+- Five more tools (35): an agent reads findings with their messages and pictures, marks one as ready to check and answers a developer. Three switches, all off. Only the person closes a finding. Migrations `0030` and `0031`; no new dependency, permission or request.
+- An answer has the agent's name on the page and in the app, is limited to 10 an hour, and can be taken back only until it is on its way. The log says "Sent" after that.
+- An independent review found four things, all mended with tests: after a restored backup, Undo took back a reply that had been sent; an agent could see a picture before its cover was saved, in two ways; and a reply to a link that waits for "Update link" was called sent. Left as it is: when a finding is gone for good, a reply that never left is "Sent" in the log.
+- The page changed ("Replied, with APX"): it goes to dev and production before the next release of the app. An old page says "Replied".
+- Not tried yet: the list "Findings for agents" in `TESTING.md` with a real agent. Next: 22I, Ramadan and Jumat.
+
 ## 2026-12-31: AI access, round two (22G, D-211)
 
 - Thirty tools instead of twenty: agents read whole notes, a todo with its note and steps, the docs as a list, and reminders with a switch; they change steps, reopen, move, and move or finish reminders, all off at first and with Undo. A link to a list of todos shows their titles before it is approved. Migration `0029`; no new dependency, permission or request.
