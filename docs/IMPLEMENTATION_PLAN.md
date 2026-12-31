@@ -2110,14 +2110,14 @@ Not in this phase: secrets in docs (plain `.md` files that any program on the Ma
 
 #### 22A: Repairs and two spikes
 
-- [ ] **Bold, italic and strikethrough over several lines** (KI-069, D-197). Today one pair of marks goes around the whole selection, and Markdown does not carry it over list items. Each line gets its own pair, behind its mark (`- ~~item~~`, `1.`, `- [ ]`, `>`, `#`).
-- [ ] Empty lines, code blocks and dividers are left alone. A selection that starts or ends within a word marks only what was selected. Spaces at the edges stay outside the marks, because `~~ a ~~` is not struck.
-- [ ] Pressed again it takes the marks off when every line has them; when only some have, it completes the others. One ⌘Z takes it all back. Cells of a table each get their own.
-- [ ] The buttons show as pressed only when every selected line has the mark. The same for ⌘B, ⌘I, ⇧⌘X, both toolbars and `/`: one function, a table of cases as its test.
-- [ ] A text that has the broken form from before (`~~- a` … `b~~`) is mended when the button is pressed on it, not by itself.
-- [ ] **Spike 1, sealing (for 22F):** an app with our ad-hoc signature puts a key in the Keychain, is replaced by another build, and reads it. Does macOS ask, how often, and does "Always Allow" survive the next update? Touch ID with and without a sensor, and with the lid closed.
-- [ ] **Spike 2, recording (for 22J):** `screencapture -v` with an area (`-R`) and a limit (`-V`), stopped early from Pewit; whether `-J video` returns a file; the size and sharpness of 30 s of a web page with text; how it is made smaller without a new dependency; playing it from `blob:` in the app and in Safari, Chrome and Firefox.
-- [ ] Both answers in `DECISIONS.md` (D-201, D-204), with go, change or no-go.
+- [x] **Bold, italic and strikethrough over several lines** (KI-069, D-197). Today one pair of marks goes around the whole selection, and Markdown does not carry it over list items. Each line gets its own pair, behind its mark (`- ~~item~~`, `1.`, `- [ ]`, `>`, `#`).
+- [x] Empty lines, code blocks and dividers are left alone. A selection that starts or ends within a word marks only what was selected. Spaces at the edges stay outside the marks, because `~~ a ~~` is not struck.
+- [x] Pressed again it takes the marks off when every line has them; when only some have, it completes the others. One ⌘Z takes it all back. Cells of a table each get their own.
+- [x] The buttons show as pressed only when every selected line has the mark. The same for ⌘B, ⌘I, ⇧⌘X, both toolbars and `/`: one function, a table of cases as its test.
+- [x] A text that has the broken form from before (`~~- a` … `b~~`) is mended when the button is pressed on it, not by itself.
+- [x] **Spike 1, sealing (for 22F):** an app with our ad-hoc signature puts a key in the Keychain, is replaced by another build, and reads it. Does macOS ask, how often, and does "Always Allow" survive the next update? **Answer: go, with the Secure Enclave instead of the Keychain (D-201).** The prompt itself, without a sensor and with the lid closed, is tried on a build in 22F.
+- [ ] **Spike 2, recording (for 22J):** `screencapture -v` with an area (`-R`) and a limit (`-V`), stopped early from Pewit; whether `-J video` returns a file; the size and sharpness of 30 s of a web page with text; how it is made smaller without a new dependency; playing it from `blob:` in the app and in Safari, Chrome and Firefox. **Size, sharpness, parts and playing: answered (D-204).** Open: a real recording with `-R`, `-V` and an early stop, which needs the person's Screen Recording permission, and `-J video`.
+- [ ] Both answers in `DECISIONS.md` (D-201, D-204), with go, change or no-go. D-201 is there; D-204 waits for the real recording.
 
 Exit: the author's list of two is struck and unstruck with one key each; the spikes have an answer in writing.
 
@@ -2187,13 +2187,15 @@ Exit: a marker value put into a secret is searched for in every answer of every 
 
 #### 22F: Secrets sealed, and Touch ID
 
-Only when spike 1 says go (D-201). If macOS asks for the Keychain again after every update, this waits for a Developer ID (R-008) and 22E ships without it, and Settings then says plainly that secrets are hidden but not encrypted.
+Spike 1 said go, with the Secure Enclave instead of the Keychain (D-201). No Developer ID, no entitlement and no permission is needed. Until this part is in, Settings says plainly that secrets are hidden but not encrypted.
 
-- [ ] A key of 256 random bits in the login Keychain, for this Mac only. Values are sealed with AES-256-GCM (`aes-gcm` is there already), bound to the id of the note and of the secret, so two values cannot be swapped.
+- [ ] A key of 256 random bits seals the values with AES-256-GCM (`aes-gcm` is there already), bound to the id of the note and of the secret, so two values cannot be swapped. That key is itself sealed for a key made in the Secure Enclave, which never leaves this Mac's chip; only its sealed form and the enclave's own blob are stored.
+- [ ] Rust calls Security.framework directly. `security-framework` is in the lock file already (through `reqwest`); whether it becomes a direct dependency is asked first.
 - [ ] Existing values are sealed in one go after a backup: write, read back, compare, then remove the plain one. A stop at any point continues at the next start.
-- [ ] **Touch ID** or the password of the Mac before Show and Copy, then quiet for 5 minutes or until the screen locks. A switch in Settings, on at first.
+- [ ] **Touch ID** or the password of the Mac before Show and Copy, asked by the enclave key itself (user presence) and not only by Pewit. The opened key stays in memory for 5 minutes or until the screen locks, then it is wiped. A switch in Settings, on at first.
+- [ ] Saving a new secret while locked: decided in this part. Sealing for the enclave needs only its public key, so it can work without asking.
 - [ ] **Never lose a value:** no key, access refused, another Mac, a restored backup: the secret says "Cannot be opened on this Mac" and keeps what it has. Nothing is ever deleted or written again because opening failed.
-- [ ] An export with secrets asks for a password and seals them with a key made from it. How that key is made is part of the spike, since it may need a dependency.
+- [ ] An export with secrets asks for a password and seals them with a key made from it. PBKDF2 with 600,000 rounds from CommonCrypto, which is part of macOS (78 ms in the spike), so no dependency.
 - [ ] Two reviews of this part alone before it is merged; `SECURITY.md` has the threat model: what it protects from (a copied disk, a backup, an agent, another program that reads the file) and what not (a program that acts as the person).
 
 Exit: `grep` for the value in the whole data folder finds nothing, backups made after sealing included; ten updates in a row from build to build open the same secret.
@@ -2250,12 +2252,12 @@ Exit: a false clock runs from two days before Ramadan to two days after, in both
 
 #### 22J: A screen recording in a finding
 
-Only when spike 2 says go (D-204). **A preview first.**
+Spike 2 has answered the file, the parts and the playing; the recording itself is still to be tried (D-204). **A preview first.**
 
-- [ ] **Take one:** "Record" beside the picture on the card and in the menu; choose an area, a border shows what is recorded, and the notch shows the seconds with Stop. At most 30 s, without sound, with clicks shown. Esc throws it away.
+- [ ] **Take one:** "Record" beside the picture on the card and in the menu; choose an area (Pewit's own choice, since `screencapture` cannot pick one for a video outside its toolbar), a border shows what is recorded, and the notch shows the seconds with Stop. At most 30 s, without sound, with clicks shown. Esc throws it away.
 - [ ] It is seen before it is kept: the card plays it, with "Cut" for the start and the end. **Covers cannot be put on a recording,** and the card says so before it is saved, because someone who relies on them must not be surprised.
 - [ ] One recording per finding, beside its pictures. Its first frame is an ordinary picture with marks, so the list, print, PDF and old pages show that.
-- [ ] Stored as H.264 in MP4, at most 1,280 px and 8 MB, without data about the Mac. One that is too large is made smaller, and otherwise refused with a sentence. The original goes once the finding is saved.
+- [ ] Stored as H.264 in MP4, at most 1,600 px wide, 30 frames and about 2 Mbit a second, and 8 MB, without data about the Mac or the time it was made. At 1,280 px small text was blurred, for the same size of file. Made smaller with AVFoundation, whose bindings are in the tree already. One that is too large is made smaller, and otherwise refused with a sentence. The original goes once the finding is saved.
 - [ ] **In a link:** cut into encrypted parts of at most 900 KB, each bound to its place in the recording. So the limits and routes of the service stay as they are; the parts count toward the 200 files of a link.
 - [ ] The list gets one more field, `video`, which an old page does not know and ignores. `media-src blob:` is added to the rules of the page and of the app, and nothing else.
 - [ ] On the page it loads only when it is played, with its size beside the button, and a part that fails is asked for again. Where the browser cannot play it: "Download".
@@ -2283,7 +2285,7 @@ Exit: the author's six points are ticked in their own note, by them.
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | The phase is large and Ramadan does not wait            | The release goes out by 1 February with what is finished; video last; each part stands alone                  |
 | A secret gets out by a way nobody thought of            | The value is not in the text at all, so a new way out has nothing to carry; a test with a marker value        |
-| A key is lost and the secrets with it                   | Nothing is deleted when opening fails; the export with a password; said before sealing is turned on           |
+| A key is lost and the secrets with it (new Mac, erased) | Nothing is deleted when opening fails; the export with a password; said before sealing is turned on           |
 | People take Pewit for a password manager                | The words say "hidden" until it is encrypted; no filling in, no sharing of secrets                            |
 | An agent is talked into something by a developer's text | No secrets or private notes to read, replies off until turned on, 10 an hour, logged, named as from an agent  |
 | Saving by itself loses an edit or overwrites another    | Undo to the moment of opening, one transaction, the person's text wins, tests that stop between any two steps |

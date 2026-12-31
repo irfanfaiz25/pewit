@@ -2648,12 +2648,15 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - The cost: secrets do not travel with copied text, and a note in another program shows only the reference.
 - **Pewit offers it when a note looks like it holds a password,** on the Mac, once per note, never blocking.
 
-## D-201: Secrets sealed with a key in the Keychain (2026-12-31, proposed; decided by the spike in 22A)
+## D-201: Secrets sealed with a key of the Secure Enclave (2026-12-31, accepted after the spike in 22A)
 
-- **Wanted:** AES-256-GCM with a key in the login Keychain and Touch ID before a secret is shown. The author agreed, if the spike succeeds.
-- **The doubt:** Pewit has no Developer ID. macOS ties access to the signature, and an ad-hoc one changes with every build, so it may ask again after each update. Then this waits for R-008.
-- Until then the words say "hidden", not "encrypted".
-- Alternatives: a password for Pewit (one more to forget, and lost means lost); a key in a file beside the database (protects from nothing); SQLCipher for the whole database (a large dependency, and the same question about the key).
+- **AES-256-GCM for the values, with one random key that is itself sealed for a key in the Mac's Secure Enclave.** The enclave asks for Touch ID or the Mac's password before it opens it. The author had agreed to encryption if the spike succeeds.
+- **Not the Keychain, which was the plan.** Pewit has no Developer ID, and an ad-hoc signature is another one with every build. The spike built the same app three times: the login Keychain gave the key to the first build and refused the next two, so macOS would ask after every update. The data protection Keychain refused at once (it needs an entitlement).
+- **The enclave's key is a file only this Mac's chip can use.** All three builds opened it, in 5 ms. With user presence asked for and no prompt allowed it refused, so the question is asked by the hardware and not only by Pewit.
+- **It works on this Mac only.** After a new or erased Mac, or with a backup opened elsewhere, a secret cannot be read there. Its value is kept and the words say so; an export with a password (PBKDF2 of the system, 600,000 rounds, 78 ms) is the way to move.
+- Pewit's download is for Apple silicon, so every Mac it runs on has an enclave.
+- Not tried yet: a real Touch ID prompt, cancelling it, a closed lid, a Mac without a sensor. They are in 22F, on a build. Until 22F the words say "hidden", not "encrypted".
+- Alternatives: wait for a Developer ID (R-008; no longer needed for this); a password for Pewit (one more to forget, and lost means lost); a key in a plain file beside the database (protects from nothing); SQLCipher for the whole database (a large dependency, and the same question about the key).
 
 ## D-202: Agents get the daily work, and answer developers (2026-12-31, accepted; extends D-094, D-136, D-179)
 
@@ -2670,11 +2673,14 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **Enter saves, ⇧Enter is a new line** in "Expected": the quick finding stays quick.
 - Alternatives: send the original (it can hold what a cover hides); a library for zoom (a few lines of pointer events do it).
 
-## D-204: A recording in a finding (2026-12-31, proposed; decided by the spike in 22A)
+## D-204: A recording in a finding (2026-12-31, proposed; the spike in 22A has answered all but the recording itself)
 
 - **Wanted by the author in this release:** 30 s, no sound, one per finding, its first frame as an ordinary picture.
-- **In parts of 900 KB** under the routes that exist, so the service does not change and an old page shows the first frame.
+- **1,600 px wide, not 1,280.** 30 s of a scrolling page with text, made smaller by AVFoundation at 2 Mbit a second, is about 7.3 MB at 1,280, 1,600 and 1,920 px alike. At 1,280 small text is blurred, at 1,600 it is sharp.
+- **In parts of 900 KB** (9 for those 30 s) under the routes that exist, so the service does not change and an old page shows the first frame. Joined again to a `blob:` it plays and seeks in WebKit, Chrome, Edge and Firefox, with only `media-src blob:` added to the page's rules.
+- The file made by AVFoundation holds the time it was made. That is removed.
 - **No covers on it,** and the card says so before it is saved. Drawing them into every frame is a later step.
+- **Open:** whether `screencapture -v` keeps to an area and a limit and leaves a whole file when it is stopped early. It needs the Screen Recording permission of a person, so a small test app waits for the author. If it does not, the choice is ScreenCaptureKit or leaving 22J out.
 - Alternatives: a GIF (large, few colours, blurred text); larger files at the service (a new limit for everybody, also for links that hold none).
 
 ## D-205: Ramadan by the calendar, confirmed by the person (2026-12-31, accepted)

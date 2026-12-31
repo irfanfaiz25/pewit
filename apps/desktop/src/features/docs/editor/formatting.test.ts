@@ -23,12 +23,14 @@ function at(text: string): EditorState {
     return EditorState.create({
       doc: text.replace('|', ''),
       selection: EditorSelection.cursor(start),
+      extensions: [markdownSupport()],
     });
   }
   const end = text.indexOf(']') - 1;
   return EditorState.create({
     doc: text.replace('[', '').replace(']', ''),
     selection: EditorSelection.range(start, end),
+    extensions: [markdownSupport()],
   });
 }
 

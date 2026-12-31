@@ -6,6 +6,10 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Notes and docs: bold, italic and strikethrough over several lines give each line its own marks, so a whole list can be struck, and unstruck again with the same key. Cells of a table too. A list broken by the old marks is mended when you press the button on it.
+
 ## [1.0.0-beta.21] - 2026-12-30
 
 ### Added

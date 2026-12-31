@@ -2,6 +2,7 @@ import { syntaxTree } from '@codemirror/language';
 import { EditorSelection, type EditorState, type TransactionSpec } from '@codemirror/state';
 import type { Command } from '@codemirror/view';
 import { kindOfLine, turnInto, type LineKind } from './blockKinds';
+import { allMarked, toggleMarks, type InlineMark } from './inlineMarks';
 import { HEADING, QUOTED } from './lines';
 
 /**
@@ -12,8 +13,8 @@ import { HEADING, QUOTED } from './lines';
  * takes the format off. The functions are pure: state in, change out. `commands.ts` names them.
  */
 
-/** Wraps each selection in `mark` (`**`, `_`), or unwraps it when it is already wrapped. */
-export function toggleInline(state: EditorState, mark: string): TransactionSpec {
+/** Wraps each selection in `mark`, or unwraps it when it is already wrapped. With nothing selected the cursor goes between. */
+function wrap(state: EditorState, mark: string): TransactionSpec {
   const size = mark.length;
   return state.changeByRange((range) => {
     const { from, to } = range;
@@ -46,6 +47,15 @@ export function toggleInline(state: EditorState, mark: string): TransactionSpec 
       range: EditorSelection.range(from + size, to + size),
     };
   });
+}
+
+/**
+ * Turns bold, italic, strikethrough or inline code on or off. Words that are selected get marks on each line
+ * (`inlineMarks.ts`); code has no line but its own, so it is one pair.
+ */
+export function toggleInline(state: EditorState, mark: InlineMark | '`'): TransactionSpec {
+  const nothing = state.selection.ranges.every((range) => range.empty);
+  return mark === '`' || nothing ? wrap(state, mark) : toggleMarks(state, mark);
 }
 
 const LINK_PLACEHOLDER = 'https://';
@@ -173,6 +183,10 @@ export function insideNode(state: EditorState, name: string): boolean {
   return false;
 }
 
+/** True when the cursor is in text of this style, or when all that is selected has it. */
+export const isMarked = (state: EditorState, mark: InlineMark, name: string): boolean =>
+  state.selection.main.empty ? insideNode(state, name) : allMarked(state, mark);
+
 /** True when every non-blank selected line is a list of `kind`. */
 export function isList(state: EditorState, kind: ListKind): boolean {
   const lines = selectedLines(state).filter(
@@ -210,8 +224,10 @@ export function command(spec: (state: EditorState) => TransactionSpec): Command 
 }
 
 /** Marks mean nothing in a block of code, so there they would only spoil it. */
-const inline = (mark: string) =>
-  command((state) => (insideNode(state, 'FencedCode') ? {} : toggleInline(state, mark)));
+const inline = (mark: InlineMark) =>
+  command((state) =>
+    state.selection.main.empty && insideNode(state, 'FencedCode') ? {} : toggleInline(state, mark),
+  );
 
 export const toggleBold = inline('**');
 export const toggleItalic = inline('_');

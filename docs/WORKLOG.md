@@ -15,6 +15,14 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-31: Marks on every line, and two spikes (22A, KI-069, D-201, D-204)
+
+- Bold, italic and strikethrough read the syntax tree (`editor/inlineMarks.ts`): which letters have the style, then marks per line or cell behind list, quote and heading marks. One function for keys, toolbars and `/`. A test with 3,000 random texts asks markdown-it for the style of every letter; a layout test in WebKit does the author's list.
+- The first version took 2.6 s on 5,000 lines. It reads the text once now: 45 ms.
+- **Spike 1: go, but not with the Keychain.** It asks again after every update of an app without a Developer ID. A key of the Secure Enclave does not, and asks for Touch ID by itself. Tried with three builds of one test app.
+- **Spike 2: the file, the parts and playing are fine,** at 1,600 px instead of 1,280. The recording itself waits for the author to allow a test app (`tmp/uji-rekam`, not in Git) to record the screen.
+- All checks and tests pass. Not tried in a built app yet.
+
 ## 2026-12-31: Phase 22 planned (D-197 to D-205)
 
 - From the author's six points after beta.21, with private notes, more for agents and Ramadan. Eleven parts for beta.22; the author wants them in one release. Ramadan sets the date: out by 1 February 2027, video is what waits if time is short.
