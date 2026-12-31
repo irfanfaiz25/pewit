@@ -85,6 +85,7 @@ describe('what each window may ask of the system', () => {
       'note',
       'reader',
       'sticky',
+      'zoom',
     ]);
     const windows = capabilities.flatMap((c) => c.windows).sort();
     expect(windows).toEqual([
@@ -95,6 +96,7 @@ describe('what each window may ask of the system', () => {
       'note-*',
       'reader-*',
       'sticky',
+      'zoom-*',
     ]);
   });
 

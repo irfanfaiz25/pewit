@@ -12,6 +12,7 @@ use super::findings::{act, checked, existing};
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::findings::marks::{self, Mark, MarkKind};
 use crate::domain::findings::state::{FindingAction, apply};
+use crate::domain::findings::zoom::ZoomLook;
 use crate::domain::findings::{Finding, FindingPicture, MAX_PICTURES, PictureInput};
 use crate::native::picture::{self, Picture, PictureError};
 use crate::store::finding_pictures::{self as store, PictureRow};
@@ -327,6 +328,43 @@ impl Services {
             .map_err(picture_error)
     }
 
+    /// A picture for the viewer (D-203): the copy with its marks, never the original. Marks that are not saved yet are drawn
+    /// for this look only, and nothing is stored. `taken` is what the check took, for `ZoomLook::Now`.
+    pub fn findings_zoomed(
+        &self,
+        finding: &str,
+        look: ZoomLook,
+        taken: Option<Vec<u8>>,
+    ) -> Result<Vec<u8>, AppError> {
+        let gone = || AppError::not_found(Entity::Finding);
+        let rows = self.read(|conn, _| existing(conn, finding))?.pictures;
+        let row_of = |id: &str| rows.iter().find(|row| row.id == id).ok_or_else(gone);
+        match look {
+            ZoomLook::Now { id } => {
+                self.findings_retake_shown(finding, id.as_deref(), taken.ok_or_else(gone)?)
+            }
+            ZoomLook::Stored { id } => self.findings_picture(&row_of(&id)?.id, PictureSize::Shared),
+            ZoomLook::Marked { picture } => {
+                let row = row_of(&picture.id)?;
+                let wanted = wanted_pictures(vec![picture])?;
+                same_pictures(&wanted, &rows)?;
+                let [one] = &wanted[..] else {
+                    return Err(gone());
+                };
+                if one.marks == row.marks {
+                    return self.findings_picture(&row.id, PictureSize::Shared);
+                }
+                let original = self
+                    .pictures
+                    .read(finding, &row.original)
+                    .map_err(|_| gone())?;
+                picture::draw(&original, &one.list)
+                    .map(|copies| copies.shared.bytes)
+                    .map_err(picture_error)
+            }
+        }
+    }
+
     /// "Still wrong" with pictures of how it looks now, each in the place of an old one (D-164, D-176). The files are
     /// written first, so the finding is returned with all of them or not at all.
     pub fn findings_return_with(
@@ -457,7 +495,7 @@ mod tests {
     use crate::domain::findings::{FindingInput, FindingKind};
     use crate::domain::model::NewSpace;
     use crate::native::picture::Format;
-    use crate::native::picture::testing::sample;
+    use crate::native::picture::testing::{green, sample};
     use crate::services::testing::fixture;
     use crate::store::pictures::testing::TempPictures;
 
@@ -654,6 +692,56 @@ mod tests {
         );
         // Let go meanwhile: there is nothing to draw on.
         assert!(arranged(&wanted, &before, &[], &[row("a")]).is_empty());
+    }
+
+    #[test]
+    fn the_viewer_never_gets_what_a_cover_hides() {
+        let w = world(1);
+        // Large enough for its green block to be seen (`sample`).
+        w.services
+            .findings_add_picture(&w.id, sample(600, 400, Format::Png), &[])
+            .unwrap();
+        let picture = |marks: &[Mark]| w.now().pictures_with(marks).swap_remove(1);
+        let look = |look: ZoomLook, taken| w.services.findings_zoomed(&w.id, look, taken).unwrap();
+        let marked = |marks: &[Mark]| ZoomLook::Marked {
+            picture: picture(marks),
+        };
+        let id = picture(&[]).id;
+        let stored = || ZoomLook::Stored { id: id.clone() };
+        let files = w.files();
+        assert!(green(&look(stored(), None)) > 1000);
+        // A cover that is only on the card yet: drawn for this look, and nothing is stored.
+        assert_eq!(green(&look(marked(&[COVER]), None)), 0);
+        assert_eq!(w.files(), files);
+        assert!(green(&look(stored(), None)) > 1000);
+
+        // Saved: the very file that a link shows.
+        let mut pictures = w.now().pictures_with(&[]);
+        pictures[1].marks = vec![COVER];
+        w.save(pictures).unwrap();
+        let shown = look(stored(), None);
+        assert_eq!(green(&shown), 0);
+        let shared = |id: &str| {
+            w.services
+                .findings_picture(id, PictureSize::Shared)
+                .unwrap()
+        };
+        assert_eq!(shown, shared(&id));
+        assert_eq!(look(marked(&[COVER]), None), shown);
+        // And how it looks now is covered at the same place.
+        let now = ZoomLook::Now {
+            id: Some(id.clone()),
+        };
+        let taken = Some(sample(600, 400, Format::Png));
+        assert_eq!(green(&look(now.clone(), taken)), 0);
+
+        // Not of this finding, not taken, or not the picture the marks were put on.
+        let refused = |one: ZoomLook| w.services.findings_zoomed(&w.id, one, None).is_err();
+        assert!(refused(ZoomLook::Stored { id: "x".into() }));
+        assert!(refused(now));
+        let mut other = picture(&[]);
+        other.original = "another.png".into();
+        assert!(refused(ZoomLook::Marked { picture: other }));
     }
 
     #[test]

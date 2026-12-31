@@ -2216,6 +2216,7 @@
       "atNew": "{{place}}, ada gambar baru",
       "new": "baru",
       "add": "Tambah gambar",
+      "addShort": "Gambar",
       "addTip": "Ambil gambar lagi dari layar. Bisa juga seret file ke sini atau ⌘V",
       "remove": "Hapus gambar",
       "removed": "Gambar {{at}} dihapus.",
@@ -2225,6 +2226,21 @@
       "moveTip": "Seret untuk memindah, atau tekan ⌥← dan ⌥→",
       "moved": "Gambar sekarang di urutan {{at}} dari {{count}}",
       "drop": "Lepaskan gambar untuk ditambahkan ke temuan ini"
+    },
+    "zoom": {
+      "open": "Perbesar",
+      "space": "Spasi",
+      "of": "Perbesar: {{picture}}",
+      "label": "Gambar “{{title}}”",
+      "one": "Gambar",
+      "nowAt": "Sekarang, gambar {{at}}",
+      "size": "{{percent}}%",
+      "larger": "Perbesar",
+      "smaller": "Perkecil",
+      "fit": "Tampilkan semuanya",
+      "previous": "Gambar sebelumnya",
+      "next": "Gambar berikutnya",
+      "close": "Tutup"
     }
   },
   "prayer": {

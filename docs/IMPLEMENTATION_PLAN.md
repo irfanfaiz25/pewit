@@ -2138,16 +2138,19 @@ Left for a build by hand: how the window grows while writing, and the shape on a
 
 #### 22C: Zoom
 
-- [ ] **One viewer, in Pewit:** a click on the picture in the check, Space on the card (a click there still draws), and a "Zoom" button in both. It is a window of its own, made when it is needed and taken down when it closes, as large as the screen allows.
-- [ ] Fit, 100% and up to 400%: pinch, ⌘+ and ⌘-, 0, a double click where the pointer is. Drag or scroll to move. ← and → go through the pictures. Esc closes only the viewer, and the focus goes back to where it was.
-- [ ] It shows the marked copy, never the original: what a cover hides stays hidden when zoomed. A test checks which file is read.
-- [ ] **On the page:** a click or Enter opens the picture over the page in a `<dialog>`, with the same keys, pinch on a phone, and its number and title. Back on a phone closes it. No library.
-- [ ] **The copy has to be worth zooming** (D-203). Today it has at most 1,600 px, so a 5K screen loses two thirds of its detail. New copies get up to 2,560 px when that fits the 900 KB of a file: PNG first, then JPEG down to 0.7, then 1,600 px as before.
-- [ ] Links that exist keep their pictures until the person changes one; nothing is sent again by itself. The page says nothing about it.
-- [ ] Reduce Motion: it opens without growing. VoiceOver says the picture, its number and the zoom.
-- [ ] Measured: how long a copy takes to make (budget: at most 1.5 times beta.21), the size of a link with 50 findings, the memory of the viewer after it is closed.
+- [x] **One viewer, in Pewit:** a click on the picture in the check, Space on the card (a click there still draws), and a "Zoom" button in both. It is a window of its own, made when it is needed and taken down when it closes, as large as the screen allows.
+- [x] Fit, 100% and up to 400%: pinch, ⌘+ and ⌘-, 0, a double click where the pointer is. Drag or scroll to move. ← and → go through the pictures. Esc closes only the viewer, and the focus goes back to where it was.
+- [x] It shows the marked copy, never the original: what a cover hides stays hidden when zoomed. A test checks which file is read.
+- [x] **On the page:** a click or Enter opens the picture over the page in a `<dialog>`, with the same keys, pinch on a phone, and its number and title. Back on a phone closes it. No library.
+- [x] **The copy has to be worth zooming** (D-203). It had at most 1,600 px, so a 5K screen lost two thirds of its detail. New copies get up to 2,560 px when that fits the 900 KB of a file: PNG first, then JPEG down to 0.6 (0.7 was planned; a full screen of small text did not fit then), then 1,600 px as before. Marks keep their size on both.
+- [x] Links that exist keep their pictures until the person changes one; nothing is sent again by itself. The page says nothing about it.
+- [x] Reduce Motion: it opens without growing. VoiceOver says the picture, its number and the zoom.
+- [x] Measured (`PERFORMANCE.md`): a copy takes 1.0 to 1.3 times as long as in beta.21 (budget: 1.5); a link with 50 full screens is about 42 MB instead of 23 to 33.
+- [ ] Measured in a built app: the memory of the viewer after it is closed.
 
 Exit: text of 12 px on a 5K screenshot can be read on the page at 100%.
+
+Left for a build by hand: the window itself, the keyboard going back to the card and the notch, a pinch on a trackpad and on a phone (`TESTING.md`).
 
 #### 22D: A todo with room
 

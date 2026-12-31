@@ -61,6 +61,9 @@ function makeApi(finding: Finding) {
     uncovered: vi.fn(() => Promise.resolve<StillShown>({ uncovered: [], removed: false })),
     updateLinks: vi.fn(() => Promise.resolve()),
     makeRoom: vi.fn<FindingCardApi['makeRoom']>(() => Promise.resolve()),
+    zoom: vi.fn<FindingCardApi['zoom']>((_id, _title, _pictures, at) =>
+      Promise.resolve({ at, back: true }),
+    ),
     close: vi.fn(() => Promise.resolve()),
     onLeave: vi.fn(() => Promise.resolve(() => {})),
     testing: vi.fn(() => Promise.resolve<TestingSession | null>(null)),
@@ -507,6 +510,35 @@ describe('the card of a finding', () => {
     await userEvent.type(await titleField(), 'Written{Enter}');
     await waitFor(() => expect(api.close).toHaveBeenCalled());
     expect(marksOf(api)).toEqual([{ ...at('text', 0.1, 0.2), text: 'Should be 10%' }]);
+  });
+
+  it('looks closely at the pictures with the marks they have now, saved or not', async () => {
+    const cover = { kind: 'cover' as const, x1: 0.1, y1: 0.1, x2: 0.5, y2: 0.5 };
+    const pictures = [aPicture(), aPicture({ id: 'p2', marks: [cover] })];
+    const api = makeApi(draft({ title: 'Total', pictures }));
+    render(<Harness api={api} />);
+    const title = await titleField();
+    // In a field Space is a space.
+    await userEvent.type(title, ' x');
+    expect(api.zoom).not.toHaveBeenCalled();
+    drag(await canvas(), [40, 40], [200, 120]);
+    api.zoom.mockResolvedValueOnce({ at: 1, back: true });
+    act(() => screen.getByRole('main').focus());
+    await userEvent.keyboard(' ');
+    const [id, sentence, list, start] = api.zoom.mock.lastCall ?? [];
+    expect([id, sentence, start]).toEqual(['f1', 'Total x', 0]);
+    expect(list?.map(({ name }) => name)).toEqual(['Picture 1 of 2', 'Picture 2 of 2']);
+    const marks = list?.map(({ look }) => (look.kind === 'marked' ? look.picture.marks : null));
+    expect(marks).toEqual([[expect.objectContaining({ kind: 'box' })], [cover]]);
+    // The one that was looked at last stays on show, and the button does the same.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Picture 2 of 2/ })).toHaveAttribute(
+        'aria-current',
+        'true',
+      ),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Zoom' }));
+    expect(api.zoom.mock.lastCall?.[3]).toBe(1);
   });
 
   it('never takes a cover away when a mark is dragged while a text is open', async () => {

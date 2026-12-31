@@ -25,6 +25,10 @@ const FindingWindow = lazy(() =>
   import('@/app/finding/FindingWindow').then((module) => ({ default: module.FindingWindow })),
 );
 
+const ZoomWindow = lazy(() =>
+  import('@/app/zoom/ZoomWindow').then((module) => ({ default: module.ZoomWindow })),
+);
+
 const container = document.getElementById('root');
 if (!container) {
   throw new Error('Root element #root not found');
@@ -41,10 +45,11 @@ document.documentElement.dataset.window = windowName;
 
 function Root() {
   // Every window shows the look and the language chosen in Settings.
-  // The notch is hardware and always black, so its panel is always Ink (D-100). The card of a finding belongs to it.
+  // The notch is hardware and always black, so its panel is always Ink (D-100). The card of a finding belongs to it, and so
+  // does the viewer of its pictures.
   useAppearanceSync(
     tauriAppearanceApi,
-    windowName === 'notch' || windowName === 'finding' ? 'ink' : undefined,
+    ['notch', 'finding', 'zoom'].includes(windowName) ? 'ink' : undefined,
   );
   if (windowName === 'notch') return <NotchPanel />;
   if (windowName === 'sticky') return <StickyPanel />;
@@ -71,6 +76,13 @@ function Root() {
           offer={offerFrom(params)}
           problem={problem === 'permission' || problem === 'picture' ? problem : null}
         />
+      </Suspense>
+    );
+  }
+  if (windowName === 'zoom') {
+    return (
+      <Suspense fallback={null}>
+        <ZoomWindow />
       </Suspense>
     );
   }

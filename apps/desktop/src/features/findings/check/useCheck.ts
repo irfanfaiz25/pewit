@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { toCaptureErrorCode } from '@/lib/ipc/capture';
 import { toUiError, type UiError } from '@/lib/ipc/data';
-import type { Finding, FindingPicture, FindingsApi } from '@/lib/ipc/findings';
+import type { Finding, FindingPicture, FindingsApi, ZoomPicture } from '@/lib/ipc/findings';
 
 /** What became of a finding in this check. */
 export type Outcome = 'done' | 'returned' | 'skipped' | 'gone';
@@ -35,6 +35,13 @@ interface Retaken {
   src: string;
 }
 
+/** One picture to look at closely: as it was found, or as it looks now. */
+interface Look {
+  of: string | null;
+  now: boolean;
+  look: ZoomPicture['look'];
+}
+
 const EMPTY: Draft = { note: null, shown: null, retaken: [] };
 
 export interface CheckStep {
@@ -55,6 +62,10 @@ export interface Check {
   picture: FindingPicture | null;
   pictureAt: number;
   showPicture: (id: string) => void;
+  /** Looks closely at them, then and now, from the one on show. `name` says which one it is, from 1. */
+  zoom: (now: boolean, name: (at: number, now: boolean) => string) => void;
+  /** They are looked at, in a window over this one. */
+  zooming: boolean;
   /** How the picture on show looks now. */
   retaken: string | null;
   /** Whether this picture has a new look. */
@@ -82,7 +93,7 @@ export interface Check {
  * It lives with the panel's session and not with the view: the panel folds away while a picture is taken.
  */
 export function useCheck(
-  api: Pick<FindingsApi, 'act' | 'giveBack' | 'retake'>,
+  api: Pick<FindingsApi, 'act' | 'giveBack' | 'retake' | 'zoom'>,
   spaceId: string | null,
   /** The findings of the Space as they are now; `null` until they are read. */
   live: readonly Finding[] | null,
@@ -91,6 +102,7 @@ export function useCheck(
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<CheckProblem | null>(null);
+  const [zooming, setZooming] = useState(false);
   // Another Space is on show: its findings are not these.
   const here = session && session.spaceId === spaceId ? session : null;
   const index = here?.outcomes.length ?? 0;
@@ -175,6 +187,41 @@ export function useCheck(
     picture,
     pictureAt,
     showPicture: (shown) => setDraft((before) => ({ ...before, shown })),
+    zoom: (fromNow, name) => {
+      if (!step || zooming) return;
+      const looks = (pictures.length > 0 ? pictures.map((one) => one.id) : [null]).flatMap(
+        (of, index) => {
+          const then = of === null ? [] : [{ of, now: false, look: { kind: 'stored', id: of } }];
+          const now = retaken.some((one) => one.of === of)
+            ? [{ of, now: true, look: { kind: 'now', id: of } }]
+            : [];
+          return ([...then, ...now] as Look[]).map((one) => ({
+            ...one,
+            name: name(index + 1, one.now),
+          }));
+        },
+      );
+      const start = looks.findIndex((one) => one.of === place && one.now === fromNow);
+      if (start < 0) return;
+      setZooming(true);
+      api
+        .zoom(
+          step.finding.id,
+          step.finding.title,
+          looks.map(({ name: called, look }) => ({ name: called, look })),
+          start,
+        )
+        .then(
+          (closed) => {
+            // The one that was looked at last stays on show.
+            const last = looks[closed.at]?.of ?? null;
+            if (last !== null) setDraft((before) => ({ ...before, shown: last }));
+          },
+          (failure: unknown) => setProblem(toUiError(failure)),
+        )
+        .finally(() => setZooming(false));
+    },
+    zooming,
     retaken: retaken.find((one) => one.of === place)?.src ?? null,
     isRetaken: (of) => retaken.some((one) => one.of === of),
     anyRetaken: retaken.length > 0,

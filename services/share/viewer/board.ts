@@ -18,6 +18,7 @@ import { boardStrings, type Filter } from './board-strings';
 import { composeForm, nameField, type Compose } from './compose';
 import { node } from './dom';
 import type { Drafts } from './drafts';
+import { lookAt } from './lightbox';
 import {
   findingNode,
   findingsHead,
@@ -362,7 +363,20 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
     const shot =
       before?.shown === shown
         ? before.shot
-        : shotOf(item.title, picturesOf(item), { t: words, load: pictures.load });
+        : shotOf(item.title, picturesOf(item), {
+            t: words,
+            load: pictures.load,
+            zoom: {
+              label: t.zoom.open,
+              labelOf: t.zoom.openOf,
+              open: (shots, at, closed) => {
+                // Its number may be another one by now.
+                const place = list.items.findIndex(({ key }) => key === item.key) + 1;
+                const title = t.zoom.title(place, item.title);
+                lookAt({ title, pictures: shots, at, closed }, t.zoom);
+              },
+            },
+          });
     const held =
       before?.element.contains(document.activeElement) === true
         ? (document.activeElement as HTMLElement)

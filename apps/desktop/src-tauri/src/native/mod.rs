@@ -48,3 +48,4 @@ pub mod testing;
 pub mod tray;
 pub mod updater;
 pub mod usage_watch;
+pub mod zoom;

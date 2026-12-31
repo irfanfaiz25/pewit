@@ -526,13 +526,61 @@ for (const lang of ['en', 'id']) {
       // All of each picture is seen.
       const cut = await place.locator('figure img').evaluateAll((all) =>
         all.map((one) => {
-          const frame = one.parentElement?.getBoundingClientRect().height ?? 0;
+          const frame = one.closest('figure > div')?.getBoundingClientRect().height ?? 0;
           return Math.round(one.getBoundingClientRect().height - frame);
         }),
       );
       expect(cut).toEqual([0, 0]);
       expect(await faults(place)).toEqual([]);
       await page.screenshot({ path: info.outputPath('check.png') });
+    });
+  }
+
+  for (const [width, high] of [
+    [1416, 850],
+    [700, 420],
+  ] as const) {
+    test(`the viewer in a window of ${width} px, ${lang}: all of it, 100%, and the next one`, async ({
+      page,
+    }, info) => {
+      const id = lang === 'id';
+      await page.setViewportSize({ width: width + 48, height: high + 48 });
+      await open(page, { show: 'zoom', width: String(width), room: String(high), lang });
+      const place = page.getByTestId('place');
+      const stage = await rect(place.locator('.zoom-stage'));
+      const image = place.getByRole('img');
+      const status = place.getByRole('status');
+      await expect(image).toBeVisible();
+      // All of it is in view, in the middle, and nothing else is on it.
+      const fit = await rect(image);
+      expect(fit.x).toBeGreaterThanOrEqual(stage.x - 1);
+      expect(fit.y).toBeGreaterThanOrEqual(stage.y - 1);
+      expect(fit.x + fit.width).toBeLessThanOrEqual(stage.x + stage.width + 1);
+      expect(fit.y + fit.height).toBeLessThanOrEqual(stage.y + stage.height + 1);
+      expect(Math.abs(fit.x + fit.width / 2 - stage.x - stage.width / 2)).toBeLessThan(1.5);
+      expect(await faults(place)).toEqual([]);
+      await page.screenshot({ path: info.outputPath('zoom.png') });
+
+      // A double click goes to 100% where the pointer is, and a drag moves it.
+      const from = { x: fit.x + fit.width / 4, y: fit.y + fit.height / 2 };
+      await page.mouse.dblclick(from.x, from.y);
+      await expect(status).toContainText('100%');
+      const large = await rect(image);
+      expect(large.width).toBeCloseTo(2560, 0);
+      expect(Math.abs((from.x - large.x) / large.width - 0.25)).toBeLessThan(0.01);
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(from.x - 40, from.y, { steps: 3 });
+      await page.mouse.up();
+      expect((await rect(image)).x).toBeCloseTo(large.x - 40, 0);
+
+      await page.keyboard.press('ArrowRight');
+      await expect(status).toContainText(id ? 'Sekarang, gambar 2' : 'Now, picture 2');
+      await expect(status).not.toContainText('100%');
+      await page.keyboard.press('Escape');
+      expect(await page.evaluate(() => (window as { zoomClosed?: unknown }).zoomClosed)).toEqual({
+        ...{ at: 1, back: true },
+      });
     });
   }
 

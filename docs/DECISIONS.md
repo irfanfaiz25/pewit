@@ -2672,7 +2672,11 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **"Expected" makes the window higher and the picture stays as large as it was.** A card never gets lower. Pewit used to keep "Expected" as one line; it keeps the lines now, and an older Pewit or page shows them as one.
 - **For an agent several lines are one quoted text,** in Markdown they stand on one line with `/` between them, so none of them can look like the next finding or a heading.
 - **Copies get up to 2,560 px** when that fits the 900 KB of a file. Zoom without it would only make blurred text larger. The limit of the service stays.
-- **The viewer shows the marked copy,** so a cover hides at every zoom.
+- **As JPEG down to 0.6, not 0.7 (22C).** A 5K screen full of 12 px text is 1,043 KB at 0.7 and would have fallen back to 1,600 px, where it cannot be read; at 0.6 it is 874 KB and sharp. A PNG that has no chance to fit is told by a few strips of it and not written, or a copy would take 2.6 times as long as before instead of 1.3.
+- **The viewer shows the marked copy,** so a cover hides at every zoom. Its window names a place in the list it was opened with; it cannot ask for a picture by its id, nor for one without marks. Marks that are not saved yet are drawn for that look and not stored.
+- **One zoom for Pewit and the page (22C):** `services/share/viewer/zoom.ts`, without a framework, as the preview shares the page's code (D-093). 100% is one pixel of the copy for one of the page.
+- **The viewer closes when it loses the keyboard,** like the notch, because it covers the whole screen. The notch stays open under it and takes the keyboard back only when the viewer was closed on purpose.
+- **Back closes it on the page.** It adds an entry to the browser's history with the same address, since the key is in it.
 - **Enter saves, ⇧Enter is a new line** in "Expected": the quick finding stays quick.
 - Alternatives: send the original (it can hold what a cover hides); a library for zoom (a few lines of pointer events do it).
 

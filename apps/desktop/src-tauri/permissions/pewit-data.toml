@@ -91,6 +91,7 @@ permissions = [
   "allow-finding-add-picture",
   "allow-finding-retake",
   "allow-finding-return",
+  "allow-zoom-look",
   "allow-testing-get",
   "allow-testing-start",
   "allow-testing-finish",

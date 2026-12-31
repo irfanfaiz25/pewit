@@ -19,6 +19,7 @@ import type { NotesState } from '@/features/notes/useNotes';
 import { FindingsSection } from '@/features/findings/FindingsSection';
 import { FindingCardView } from '@/features/findings/card/FindingCardView';
 import { useFindingCard } from '@/features/findings/card/useFindingCard';
+import { ZoomView } from '@/features/findings/zoom/ZoomView';
 import { useFindings } from '@/features/findings/useFindings';
 import { useShares } from '@/features/share/useShares';
 import { PanelSizeContext, sizeFor } from '@/features/panel/panelSize';
@@ -130,9 +131,12 @@ const finding = (id: string, title: string, over: Partial<Finding> = {}): Findin
   ...over,
 });
 /** A made-up screen with its number, as large as `ask` says. */
-function shot(at: number): string {
+function shot(
+  at: number,
+  w = Number(ask.get('wide') ?? 1600),
+  h = Number(ask.get('high') ?? 900),
+): string {
   const canvas = document.createElement('canvas');
-  const [w, h] = [Number(ask.get('wide') ?? 1600), Number(ask.get('high') ?? 900)];
   Object.assign(canvas, { width: w, height: h });
   const pen = canvas.getContext('2d') as CanvasRenderingContext2D;
   pen.fillStyle = '#ffffff';
@@ -518,6 +522,28 @@ function TodosHome() {
   );
 }
 
+/** The viewer in a window of its own: `width` by `room`, with pictures of 2,560 by 1,440. */
+const nameOfStep = (at: number) =>
+  i18n.t(at % 2 ? 'findings.zoom.nowAt' : 'findings.check.thenAt', { at: at + 1, count: 3 });
+const zoomApi = {
+  shown: () =>
+    Promise.resolve({
+      title: 'The total leaves out the tax '.repeat(4).trim(),
+      names: [0, 1, 2].map(nameOfStep),
+      at: 0,
+    }),
+  picture: (at: number) => Promise.resolve(shot(at, 2560, 1440)),
+  close: (at: number, back: boolean) => {
+    (window as { zoomClosed?: unknown }).zoomClosed = { at, back };
+    return Promise.resolve();
+  },
+};
+const Viewer = () => (
+  <div style={{ height: Number(ask.get('room') ?? 600) }}>
+    <ZoomView api={zoomApi} />
+  </div>
+);
+
 const PARTS: Record<string, () => ReactNode> = {
   tabs: Tabs,
   'findings-message': FindingsMessage,
@@ -525,6 +551,7 @@ const PARTS: Record<string, () => ReactNode> = {
   note: Notes,
   findings: Findings,
   card: Card,
+  zoom: Viewer,
   prayer: PrayerPlace,
   'prayer-settings': PrayerSettings,
   'prayer-message': PrayerMessage,

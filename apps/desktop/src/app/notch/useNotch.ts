@@ -37,7 +37,7 @@ export interface NotchOptions {
   openDelayMs?: number;
   /** Wait from the pointer leaving the peek to the peek closing (D-109). Default: `PEEK_LEAVE_MS`. */
   closeDelayMs?: number;
-  /** A question of macOS has the keyboard: losing the focus does not close the panel. Default: false. */
+  /** A question of macOS, or a window over the panel, has the keyboard: losing the focus does not close the panel. Default: false. */
   holdOpen?: boolean;
 }
 

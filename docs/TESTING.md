@@ -1432,6 +1432,20 @@ Automated: `domain::findings::card`, `services::findings`, `FindingCard`, `check
 - [ ] A card without a picture, then "Add picture" with a tall one: it turns to the other shape once. Another, wide picture does not turn it back.
 - [ ] VoiceOver on "What it should be" says which keys save and start a line.
 
+### Zoom (22C)
+
+Automated: `domain::findings::zoom`, `native::zoom`, `native::picture`, `native::draw_marks`, `services::finding_pictures` (which file is read, and that a cover hides), `ZoomView`, `FindingCard`, `check`, `permissions`, the layout tests in WebKit, and for the page `zoom.test.ts` and `e2e/findings.spec.ts` in Chromium and WebKit. In a real build:
+
+- [ ] On a card: draw a cover, then Space at once. The viewer shows it covered. Esc, and typing goes on in the card.
+- [ ] In the check in the notch: click a picture, → to how it is now, Esc. The panel is still open at that picture and Esc closes it then. The same in the floating panel.
+- [ ] With the viewer open, ⌘Tab to another app: the viewer goes, the notch folds, and the other app keeps the keyboard.
+- [ ] Pinch and scroll with two fingers on a trackpad; a mouse wheel; ⌘+, ⌘−, 0 and a double click.
+- [ ] On a second display, with the Dock at the side, and over a full-screen app.
+- [ ] ⌃⌥B while the viewer is open: it is not in the picture.
+- [ ] Memory in Activity Monitor: open and close it ten times with a 5K picture; no web page of Pewit stays behind.
+- [ ] The page on an iPhone and an Android phone: tap, pinch, two taps, Back closes it and the list is where it was.
+- [ ] VoiceOver says the picture, its number and the zoom, in both.
+
 ### Writing as in Notion (21C)
 
 Automated: `blockKeys`, `codeBlocks`, `blockLooks`, `htmlToMarkdown`, `pasteText` and `slashUses` tests, and in WebKit `e2e/editor.spec.ts`: 32 scripts of keys, Esc then Tab, the handle, a paste from Notion, the head of a block, and the time of a key in 5,000 lines.

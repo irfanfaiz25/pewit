@@ -29,6 +29,7 @@ use super::note_window::ShownSpace;
 use super::panel_observers;
 use super::picture::MAX_FILE_BYTES;
 use super::testing;
+use super::zoom;
 use crate::commands::{changed, run};
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::findings::page::{Browser, Page, Seen};
@@ -38,7 +39,7 @@ use crate::services::finding_pictures::Retaken;
 
 const PREFIX: &str = "finding-";
 /// Tells the notch to fold, so it is not in the picture.
-const FOLD_EVENT: &str = "notch://fold";
+pub(super) const FOLD_EVENT: &str = "notch://fold";
 /// Tells the cards that a new picture is taken: one that holds a draft keeps it and closes.
 const LEAVE_EVENT: &str = "finding://leave";
 /// Tells a card that was made ready ahead that its finding is stored now.
@@ -95,7 +96,7 @@ pub fn any_open(app: &AppHandle) -> bool {
 }
 
 /// Runs AppKit work on the main thread, where panels must be used.
-fn on_main(app: &AppHandle, work: impl FnOnce(&AppHandle) + Send + 'static) {
+pub(super) fn on_main(app: &AppHandle, work: impl FnOnce(&AppHandle) + Send + 'static) {
     let handle = app.clone();
     if let Err(error) = app.run_on_main_thread(move || work(&handle)) {
         eprintln!("findings: the main thread is gone: {error}");
@@ -165,7 +166,7 @@ impl Opening {
     }
 }
 
-fn screens(app: &AppHandle) -> Vec<ScreenRect> {
+pub(super) fn screens(app: &AppHandle) -> Vec<ScreenRect> {
     super::sticky::screens(app)
         .into_iter()
         .map(|(_, rect)| rect)
@@ -236,21 +237,31 @@ fn grow(
 
 /// Makes the panel of a card, not shown yet. On the main thread.
 fn make(app: &AppHandle, id: &str, frame: Placement, opening: Opening, offer: Option<Offer>) {
+    let page = format!(
+        "index.html?w=finding&finding={id}{}{}",
+        opening.query(),
+        Offer::query(offer)
+    );
+    build(app, &label_for(id), page, frame, PanelLevel::Floating);
+}
+
+/// Makes a panel that takes the keyboard but does not make Pewit the active app, not shown yet: a card, or the viewer
+/// (`zoom.rs`). On the main thread.
+pub(super) fn build(
+    app: &AppHandle,
+    label: &str,
+    page: String,
+    frame: Placement,
+    level: PanelLevel,
+) {
     // SAFETY: `CardPanel` is made below from `NSPanel`, without storage.
     unsafe { panel_observers::teach(RawCardPanel::class()) };
-    let made = PanelBuilder::<_, CardPanel>::new(app, label_for(id))
-        .url(WebviewUrl::App(
-            format!(
-                "index.html?w=finding&finding={id}{}{}",
-                opening.query(),
-                Offer::query(offer)
-            )
-            .into(),
-        ))
+    let made = PanelBuilder::<_, CardPanel>::new(app, label)
+        .url(WebviewUrl::App(page.into()))
         .title("Pewit")
         .position(Position::Logical(LogicalPosition::new(frame.x, frame.y)))
         .size(Size::Logical(LogicalSize::new(frame.width, frame.height)))
-        .level(PanelLevel::Floating)
+        .level(level)
         .has_shadow(true)
         .transparent(true)
         .hides_on_deactivate(false)
@@ -278,8 +289,8 @@ fn make(app: &AppHandle, id: &str, frame: Placement, opening: Opening, offer: Op
                 unsafe { panel_observers::was(panel.as_panel(), card.original_class) };
             }
         }
-        // The draft is kept and waits in the list.
-        Err(error) => eprintln!("could not open the card of a finding: {error}"),
+        // The draft of a card is kept and waits in the list.
+        Err(error) => eprintln!("could not open the panel {label}: {error}"),
     }
 }
 
@@ -314,19 +325,22 @@ fn show(app: &AppHandle, finding: Finding, opening: Opening, offer: Option<Offer
 /// Closes the card of a finding, if it is open. The page has saved or discarded by then.
 pub fn close(app: &AppHandle, id: &str) {
     let label = label_for(id);
-    on_main(app, move |app| {
-        let Ok(panel) = app.get_webview_panel(&label) else {
-            return;
-        };
-        panel.hide();
-        // It stays a panel until it is freed (`panel_observers.rs`): changing it back here crashed on a Mac with a Touch Bar.
-        app.remove_webview_panel(&label);
-        // Tauri frees the window; AppKit may not do it as well.
-        panel.set_released_when_closed(false);
-        if let Some(window) = app.get_webview_window(&label) {
-            let _ = window.destroy();
-        }
-    });
+    on_main(app, move |app| take_down(app, &label));
+}
+
+/// Closes a panel of [`build`] and frees its page. On the main thread.
+pub(super) fn take_down(app: &AppHandle, label: &str) {
+    let Ok(panel) = app.get_webview_panel(label) else {
+        return;
+    };
+    panel.hide();
+    // It stays a panel until it is freed (`panel_observers.rs`): changing it back here crashed on a Mac with a Touch Bar.
+    app.remove_webview_panel(label);
+    // Tauri frees the window; AppKit may not do it as well.
+    panel.set_released_when_closed(false);
+    if let Some(window) = app.get_webview_window(label) {
+        let _ = window.destroy();
+    }
 }
 
 /// Hides these cards while a picture is taken, or brings back those that are still there.
@@ -444,6 +458,7 @@ pub fn start(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let _ = app.emit_to("notch", FOLD_EVENT, ());
+        zoom::leave(&app);
         let others = open_cards(&app);
         for label in &others {
             let _ = app.emit_to(label.as_str(), LEAVE_EVENT, ());
@@ -657,7 +672,7 @@ impl Retake {
     }
 
     /// What was taken for these places of a finding. `None` when one of them is not there.
-    fn of(&self, finding: &str, places: &[Option<String>]) -> Option<Vec<Retaken>> {
+    pub(super) fn of(&self, finding: &str, places: &[Option<String>]) -> Option<Vec<Retaken>> {
         let kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         let taken = kept
             .as_ref()

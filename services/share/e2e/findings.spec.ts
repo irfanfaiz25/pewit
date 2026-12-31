@@ -244,9 +244,9 @@ for (const [width, colorScheme] of [
     // By mouse, and by keyboard with the focus on what is shown.
     await one.getByRole('button', { name: 'Previous picture' }).click();
     await expect(one.locator('.turn')).toContainText('6 of 6');
-    await one.getByRole('button', { name: 'Picture 2 of 6' }).click();
+    await one.getByRole('button', { name: 'Picture 2 of 6', exact: true }).click();
     await page.keyboard.press('ArrowRight');
-    await expect(one.getByRole('button', { name: 'Picture 3 of 6' })).toBeFocused();
+    await expect(one.getByRole('button', { name: 'Picture 3 of 6', exact: true })).toBeFocused();
     await expect(one.getByRole('img', { name: 'Picture 3 of 6, Finding a' })).toBeVisible();
     // Another state is no reason to lose the place.
     await one.getByRole('button', { name: /^Mark as fixed/ }).click();
@@ -470,5 +470,97 @@ for (const width of [390, 1280]) {
     const words = card(page, 'a').locator('.said');
     expect((await words.innerText()).split('\n')).toEqual(['Expected', ...expected.split('\n')]);
     await page.screenshot({ path: info.outputPath('tall.png'), fullPage: true });
+  });
+}
+
+for (const { width, height, colorScheme, language } of [
+  { width: 1280, height: 800, colorScheme: 'light', language: 'en-US' },
+  { width: 390, height: 780, colorScheme: 'dark', language: 'id-ID' },
+] as const) {
+  test(`looks closely at the pictures of a finding at ${width} points, in ${language}`, async ({
+    browser,
+    baseURL,
+  }, info) => {
+    const context = await browser.newContext({
+      ...{ baseURL, colorScheme, locale: language, viewport: { width, height } },
+      reducedMotion: 'reduce',
+    });
+    const page = await context.newPage();
+    const seen = watch(page);
+    const two = {
+      ...picture(SHOT),
+      more: [{ file: FAKE, width: 1000, height: 2000 }],
+    };
+    const link = await makeFindingsLink(
+      baseURL ?? '',
+      'Shop',
+      [finding('b'), finding('a', { ...two, title: `Long ${'word '.repeat(30)}` })],
+      { [SHOT]: await pngOf(page, 2560, 1440), [FAKE]: await pngOf(page, 1000, 2000) },
+    );
+    await page.goto(link.path);
+    const address = page.url();
+    const first = card(page, 'a').locator('.step.now .shot.ready img');
+    await first.click();
+    const dialog = page.getByRole('dialog');
+    const status = dialog.getByRole('status');
+    const image = dialog.getByRole('img');
+    await expect(dialog.locator('.stage')).toHaveClass(/ready/);
+    await expect(dialog).toHaveAccessibleName(/^2\. Long word/);
+
+    // All of it is in view, under the bar, and the page keeps its address: it holds the key.
+    const box = await image.boundingBox();
+    const stage = await dialog.locator('.stage').boundingBox();
+    if (!box || !stage) throw new Error('not shown');
+    expect(box.x).toBeGreaterThanOrEqual(stage.x - 1);
+    expect(box.y).toBeGreaterThanOrEqual(stage.y - 1);
+    expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(height + 1);
+    expect(stage.height).toBeGreaterThan(height * 0.7);
+    expect(page.url()).toBe(address);
+    for (const button of await dialog.getByRole('button').all()) {
+      const at = await button.boundingBox();
+      expect(at && at.x >= 0 && at.x + at.width <= width).toBe(true);
+    }
+    // Before the first screenshot, which puts a style of its own in the page.
+    expect(seen.problems).toEqual([]);
+    await page.screenshot({ path: info.outputPath('fit.png') });
+
+    // At 100% each pixel of the picture is one of the page, and what was under the pointer is still there.
+    const from = { x: stage.x + stage.width * 0.3, y: stage.y + stage.height / 2 };
+    const part = (from.x - box.x) / box.width;
+    await page.mouse.dblclick(from.x, from.y);
+    await expect(status).toHaveText(
+      language === 'en-US' ? 'Picture 1 of 2, 100%' : 'Gambar 1 dari 2, 100%',
+    );
+    const large = await image.boundingBox();
+    if (!large) throw new Error('not shown');
+    expect(large.width).toBeCloseTo(2560, 0);
+    expect(Math.abs((from.x - large.x) / large.width - part)).toBeLessThan(0.01);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x - 50, from.y, { steps: 3 });
+    await page.mouse.up();
+    expect((await image.boundingBox())?.x).toBeCloseTo(large.x - 50, 0);
+    await page.screenshot({ path: info.outputPath('large.png') });
+
+    // The keys: another picture starts with all of it, and Esc closes only this and gives the focus back.
+    await page.keyboard.press('ArrowRight');
+    await expect(status).toHaveText(/2 (of|dari) 2, \d\d%/);
+    await expect.poll(async () => (await image.boundingBox())?.height).toBeLessThanOrEqual(height);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(card(page, 'a').locator('.step.now .look')).toBeFocused();
+    await expect(card(page, 'a').locator('.strip [aria-current]')).toHaveText('2');
+    expect(page.url()).toBe(address);
+
+    // The keyboard opens it, and Back closes it and stays on the page.
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+    await page.goBack();
+    await expect(dialog).toHaveCount(0);
+    expect(page.url()).toBe(address);
+    await expect(card(page, 'a')).toBeVisible();
+    expect(seen.problems.filter((one) => !one.includes('stylesheet'))).toEqual([]);
+    await context.close();
   });
 }

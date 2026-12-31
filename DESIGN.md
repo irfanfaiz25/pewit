@@ -340,9 +340,12 @@ right · align left, centre, right (the column's one pressed) · delete row, del
 (then "Number again" and the bin, only when they have something to do) and close; the picture; the sentence at 15px; "what it should be"; the address of the page, with "Fill in from …" beside it when the browser
 may be asked (D-160); its title and the system as one 12px `ink-2` line with a remove button; the kind as words, with the switch "Urgent" at the right end; the project after a dot in the colour of its Space (the Space's pill when there is no project, D-193), the app's name in `ink-2`, and Save. Lines and
 handles keep their size whatever the picture's. From the second picture on, small ones of 72×42 with their number stand under the large one, the one on show with an ember ring, then a
-dashed "+", and one 12px `ink-2` line: "Picture 2 of 4", Move, Move, Remove picture. With one picture there is only "Remove picture" and "Add picture" as quiet words in the top row (D-188). A problem is said in the row of the kind, so nothing moves.
+dashed "+", and one 12px `ink-2` line: "Picture 2 of 4", Move, Move, Remove picture. With one picture there is only "Remove picture" and "+ Picture" (its name stays "Add picture") as quiet words in the top row (D-188): the shorter word leaves room for Zoom on a card of 560 pt. A problem is said in the row of the kind, so nothing moves.
 "What it should be" grows from one line to six and then scrolls; the window grows with it. While it is written in, the row of the kind says its keys, and from 900 characters how much is left.
 **With a tall picture (D-203)** the card is up to 760 pt wide: the picture at the left, up to 520 pt high, and a form of 380 pt at the right, with the small pictures on top of it, the problem under the kind, and Save at the bottom.
+
+**Looking closely at a picture (D-203):** a window of its own on `bg.notch`, 12 pt inside the visible screen with a 20 pt radius, always Ink. One row at the top: the sentence in 14px semibold, under it in 12px `ink-2` which picture it is and the zoom ("Picture 2 of 4, 150%"); at the right previous, next, smaller, larger, all of it, close. The rest is the picture, in the middle, never larger than it is until it is asked.
+It opens without a movement. On the card its button is `expand` in the top row; in the check each picture has the same sign in its corner on `bg.raised`. The developer's page has the same over the whole page, dark in both themes, with buttons of 40 px and a fade of 160 ms that Reduce Motion leaves out.
 
 **Popped note (D-071):** a small window (300×320 to start, 220×180 to 640×800) in the note's colour
 over `bg.card`; a 36 pt title row (drag area, the traffic lights over its first 76 pt) with the title

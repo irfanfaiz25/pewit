@@ -9,6 +9,7 @@ pub mod pins;
 pub mod session;
 pub mod state;
 pub mod talk;
+pub mod zoom;
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;

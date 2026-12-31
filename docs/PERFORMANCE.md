@@ -5,6 +5,20 @@ startup, panels, lists or windows, and compare with the table below.
 
 Memory is the footprint (`footprint -p <pid>`) summed over Pewit and its WebKit helpers, not RSS (D-015).
 
+## Copies of a finding's pictures (2026-12-31, 22C, release build)
+
+`cargo test --release --lib picture_cost -- --ignored --nocapture`, the middle of five, all of 5120×2880. The screens are made up: one full of 12 px text, one with a photo of 2400×1600 in it.
+
+| Picture      | beta.21 (1,600 px)  | Now                          | Times |
+| ------------ | ------------------- | ---------------------------- | ----- |
+| Text         | 94 ms, PNG 667 KB   | 121 ms, 2,560 px JPEG 861 KB | 1.28  |
+| With a photo | 122 ms, JPEG 476 KB | 127 ms, 2,560 px JPEG 822 KB | 1.04  |
+| Noise        | 170 ms, JPEG 255 KB | 195 ms, 2,560 px JPEG 582 KB | 1.14  |
+
+- The budget was 1.5 times. Trying every PNG would have been 1.9 to 2.6 times.
+- **A link with 50 findings** of such screens: about 42 MB, before 23 to 33 MB. One of ordinary windows changes less, since a picture that is smaller than 1,600 px is the same as before.
+- **The page:** its findings script went from 13.7 to 16.1 KB and the style sheet from 7.6 to 8.2 KB (gzip). Both budgets were raised for it (17 and 8.5 KB).
+
 ## Phase 21 against beta.20, 2026-12-30 (21L)
 
 Debug bundles, first-run setup done, an empty home folder, the same data folder made by beta.20 and filled with 500 made-up findings that each

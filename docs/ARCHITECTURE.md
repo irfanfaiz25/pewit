@@ -108,6 +108,7 @@ window stays in sync without polling.
 - **finding** (`native/finding_card.rs`, D-155; closed through `native/panel_observers.rs`, D-173): a non-activating panel per finding that is being written, beside the pointer (pure rules in
   `domain/findings/card.rs`), so the app under test stays the active one. A web view needs about 0.4 s to start, so the card is made hidden
   while the person still selects the area, with the id the draft will get, and reads its finding on `finding://stored`.
+- **zoom** (`native/zoom.rs`, D-203): a panel like the card's, over the visible screen and above the open notch, for the pictures of one finding. Each has its own label (`zoom-<n>`), so the page of one that is closing cannot read or end the next. The command that opens it answers when it is closed.
 - **settings / onboarding**: normal windows, created lazily and destroyed on close to save memory.
 
 Displays without a notch (external monitor, older Macs) fall back to sticky automatically.

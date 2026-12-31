@@ -75,7 +75,9 @@ html[data-window='notch'] body,
 html[data-window='sticky'],
 html[data-window='sticky'] body,
 html[data-window='finding'],
-html[data-window='finding'] body {
+html[data-window='finding'] body,
+html[data-window='zoom'],
+html[data-window='zoom'] body {
   background: transparent;
   overflow: hidden;
   user-select: none;
@@ -153,6 +155,38 @@ html[data-window='finding'] body {
   color: var(--ink-1);
   padding: 14px 16px;
   container: finding-card / inline-size;
+}
+/* The viewer of its pictures (D-203). `zoom.ts` puts the picture where it belongs, from the middle of the stage. */
+.zoom-view {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line-default);
+  border-radius: 20px;
+  outline: none;
+  background: var(--bg-notch);
+  color: var(--ink-1);
+}
+.zoom-stage {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  touch-action: none;
+}
+.zoom-stage img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  transform-origin: 0 0;
+}
+.zoom-stage.can-move {
+  cursor: grab;
+}
+.zoom-stage.moving {
+  cursor: grabbing;
 }
 /* The picture above the form, or beside it when it is tall (D-203): `domain/findings/card.rs` makes the window wider then. */
 .finding-body {

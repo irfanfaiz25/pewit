@@ -102,6 +102,9 @@ export const aFindingsApi = <T extends Partial<FindingsApi>>(over: T) => ({
   actAll: vi.fn((ids: string[]) => Promise.resolve(ids)),
   setUrgent: vi.fn((id: string, urgent: boolean) => Promise.resolve(aFinding({ id, urgent }))),
   look: vi.fn(() => Promise.resolve()),
+  zoom: vi.fn<FindingsApi['zoom']>((_id, _title, _pictures, at) =>
+    Promise.resolve({ at, back: true }),
+  ),
   retake: vi.fn(() => Promise.resolve('data:image/jpeg;base64,BB')),
   giveBack: vi.fn((id: string) => Promise.resolve(aFinding({ id, round: 2 }))),
   onReady: vi.fn(() => Promise.resolve(() => {})),

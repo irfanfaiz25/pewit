@@ -81,6 +81,14 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
   const root = useRef<HTMLElement>(null);
   const ready = card.phase === 'ready';
   const { undo, redo, save, leave, setMarks, edit, addPictures, removedAt } = card;
+  const { zoom: zoomIn } = card;
+  const zoom = useCallback(
+    () =>
+      zoomIn((at, count) =>
+        count > 1 ? t('findings.pictures.at', { at, count }) : t('findings.zoom.one'),
+      ),
+    [zoomIn, t],
+  );
   const { urgent } = card.form;
 
   useEffect(() => {
@@ -114,6 +122,9 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
         if (event.shiftKey) redo();
         else undo();
         node.focus();
+      } else if (event.key === ' ' && (target === node || target.closest('.mark'))) {
+        event.preventDefault();
+        if (!event.repeat) zoom();
       } else if (
         event.key.length === 1 &&
         event.key !== ' ' &&
@@ -127,7 +138,7 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
     };
     node.addEventListener('keydown', onKey);
     return () => node.removeEventListener('keydown', onKey);
-  }, [leave, save, undo, redo, edit, urgent, setSelected]);
+  }, [leave, save, undo, redo, edit, urgent, setSelected, zoom]);
 
   const count = card.pictures.length;
   const addFiles = useCallback(
@@ -293,6 +304,16 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
           </p>
         )}
         <span data-tauri-drag-region className="min-w-3 flex-1 self-stretch" />
+        {picture && (
+          <IconButton
+            icon="expand"
+            label={t('findings.zoom.open')}
+            tip={`${t('findings.zoom.open')} (${t('findings.zoom.space')})`}
+            disabled={!drawable}
+            onClick={zoom}
+            className="disabled:opacity-40"
+          />
+        )}
         {/* With a mark chosen the bin beside the tools is for the mark: one thing to remove at a time. */}
         {count === 1 && picture && selected === null && (
           <QuietButton onClick={() => remove(picture.id)}>
@@ -301,13 +322,14 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
         )}
         {count < 2 && (
           <QuietButton
+            aria-label={t('findings.pictures.add')}
             title={t('findings.pictures.addTip')}
             disabled={card.adding}
             onClick={add}
             className="flex items-center gap-1"
           >
             <Icon name="plus" className="h-3.5 w-3.5" />
-            {t('findings.pictures.add')}
+            {t('findings.pictures.addShort')}
           </QuietButton>
         )}
         <IconButton

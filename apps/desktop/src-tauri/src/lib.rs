@@ -145,6 +145,7 @@ pub fn run() {
         .manage(native::music::Music::default())
         .manage(native::updater::Pending::default())
         .manage(native::finding_card::Retake::default())
+        .manage(native::zoom::Zoomed::default())
         .manage(native::archive::PendingImport::default())
         .manage(native::docs_folder::PendingMove::default())
         .setup(|app| {
@@ -284,6 +285,10 @@ pub fn run() {
             native::finding_card::finding_card_close,
             native::finding_card::finding_retake,
             native::finding_card::finding_return,
+            native::zoom::zoom_look,
+            native::zoom::zoom_shown,
+            native::zoom::zoom_picture,
+            native::zoom::zoom_close,
             native::testing::testing_get,
             native::testing::testing_start,
             native::testing::testing_finish,

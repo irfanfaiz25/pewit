@@ -62,6 +62,44 @@ const pictureHeight = (narrow: boolean, picture: FindingPicture | null) => {
   return narrow ? 'h-28' : 'h-40';
 };
 
+/** A picture that opens the viewer. */
+function Closer({
+  src,
+  alt,
+  onZoom,
+  onLoad,
+}: {
+  src: string;
+  alt: string;
+  onZoom: () => void;
+  onLoad?: (image: HTMLImageElement) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      aria-label={t('findings.zoom.of', { picture: alt })}
+      onClick={onZoom}
+      className="group relative h-full w-full cursor-zoom-in"
+    >
+      <img
+        src={src}
+        alt={alt}
+        draggable={false}
+        onLoad={(event) => onLoad?.(event.currentTarget)}
+        className="h-full w-full object-contain"
+      />
+      <span
+        aria-hidden="true"
+        title={t('findings.zoom.open')}
+        className="bg-raised text-ink-2 group-hover:text-ink absolute right-1 bottom-1 grid h-6 w-6 place-items-center rounded-md"
+      >
+        <Icon name="expand" size="sm" />
+      </span>
+    </button>
+  );
+}
+
 interface BeforeProps {
   title: string;
   picture: FindingPicture;
@@ -69,10 +107,11 @@ interface BeforeProps {
   at: number;
   count: number;
   load: CheckViewProps['picture'];
+  onZoom: () => void;
 }
 
 /** One picture of the finding. Its words are beside it, so it only says what it is. */
-function Before({ title, picture, at, count, load }: BeforeProps) {
+function Before({ title, picture, at, count, load, onZoom }: BeforeProps) {
   const { t } = useTranslation();
   const narrow = usePanelSize() === 'narrow';
   // Read again only for another picture, not for every new copy of the same finding.
@@ -81,12 +120,7 @@ function Before({ title, picture, at, count, load }: BeforeProps) {
     <figure className="flex min-w-0 flex-col gap-1">
       <div className={`${FRAME} ${pictureHeight(narrow, picture)}`}>
         {src ? (
-          <img
-            src={src}
-            alt={t('findings.check.before', { title })}
-            draggable={false}
-            className="h-full w-full object-contain"
-          />
+          <Closer src={src} alt={t('findings.check.before', { title })} onZoom={onZoom} />
         ) : src === null ? (
           <span className="text-ink-2 px-3 text-center text-[12px]">
             {t('findings.pictureGone')}
@@ -101,7 +135,7 @@ function Before({ title, picture, at, count, load }: BeforeProps) {
 }
 
 /** How it looks now: a picture that goes with "Still wrong", or the button to take one. */
-function Now({ check, finding }: { check: Check; finding: Finding }) {
+function Now({ check, finding, onZoom }: { check: Check; finding: Finding; onZoom: () => void }) {
   const { t } = useTranslation();
   const narrow = usePanelSize() === 'narrow';
   if (check.retaken === null) {
@@ -126,13 +160,12 @@ function Now({ check, finding }: { check: Check; finding: Finding }) {
   return (
     <figure className="flex min-w-0 flex-col gap-1">
       <div className={`${FRAME} ${pictureHeight(narrow, check.picture)}`}>
-        <img
+        <Closer
           src={check.retaken}
           alt={t('findings.check.after', { title: finding.title })}
-          draggable={false}
+          onZoom={onZoom}
           // In a narrow panel it is under the first one: what was just taken should be seen.
-          onLoad={(event) => event.currentTarget.scrollIntoView({ block: 'nearest' })}
-          className="h-full w-full object-contain"
+          onLoad={(image) => image.scrollIntoView({ block: 'nearest' })}
         />
       </div>
       <figcaption className="text-ink-2 flex min-w-0 items-center gap-3 text-[12px]">
@@ -174,6 +207,11 @@ function Step({
   const shown = check.picture;
   const count = finding.pictures.length;
   const covered = shown?.marks.some((mark) => mark.kind === 'cover') ?? false;
+  const zoom = (now: boolean) =>
+    check.zoom(now, (at, isNow) => {
+      if (count < 2) return t(isNow ? 'findings.check.now' : 'findings.check.then');
+      return isNow ? t('findings.zoom.nowAt', { at }) : t('findings.check.thenAt', { at, count });
+    });
   const lines = [
     finding.expected &&
       t('findings.check.expected', {
@@ -244,9 +282,10 @@ function Step({
                 at={check.pictureAt}
                 count={count}
                 load={picture}
+                onZoom={() => zoom(false)}
               />
             )}
-            <Now check={check} finding={finding} />
+            <Now check={check} finding={finding} onZoom={() => zoom(true)} />
           </div>
         )}
       </div>

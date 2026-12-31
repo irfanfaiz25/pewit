@@ -6,7 +6,7 @@ import type { Mark } from '@/lib/ipc/findings';
  * in points of the copy.
  */
 
-/** The longest side of the copy, `SHARED_SIDE` in Rust. */
+/** The longest side of the copy in points, as in Rust. A larger copy has more pixels for each. */
 const COPY_SIDE = 1600;
 const SIZE_SHARE = 0.028;
 const MIN_SIZE = 14;

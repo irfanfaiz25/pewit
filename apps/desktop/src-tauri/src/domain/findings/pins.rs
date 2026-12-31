@@ -2,10 +2,12 @@
 //!
 //! The card draws the marks itself (`features/findings/card/pins.ts`) and the copies are drawn in Rust
 //! (`native/draw_marks.rs`). Both follow this one rule, and `pins.cases.json` holds what both must answer. All sizes are
-//! in points of the copy, whose longest side is at most 1600.
+//! in points of the copy: its longest side is at most [`COPY_SIDE`] of them, whatever number of pixels it has.
 
 use super::marks::{Mark, MarkKind};
 
+/// The longest side of a copy in points. A larger one has more pixels for each.
+pub const COPY_SIDE: f64 = 1600.0;
 /// The letters' size: this part of the longest side, and never too small to read.
 const SIZE_SHARE: f64 = 0.028;
 const MIN_SIZE: f64 = 14.0;

@@ -17,6 +17,19 @@ interface ShotOptions {
   t: FindingStrings;
   /** The address of a picture, by the name in the list. */
   load: (file: string) => Promise<string>;
+  /** Opens a picture of these to look at it closely (`lightbox.ts`); not in Pewit's preview. */
+  zoom?: ZoomIn;
+}
+
+/** The pictures with their names, the one to begin with, and what to do when it is closed at one of them. */
+export interface ZoomIn {
+  label: string;
+  labelOf: (picture: string) => string;
+  open: (
+    pictures: { load: () => Promise<string>; name: string }[],
+    at: number,
+    closed: (at: number) => void,
+  ) => void;
 }
 
 /** The pictures of a finding with this title, or null when it has none. */
@@ -27,9 +40,18 @@ export function shotOf(
 ): Shot | null {
   const [only, second] = pictures;
   if (!only) return null;
-  return second
-    ? stepsShot(title, pictures, options)
-    : pictureShot(only, options.t.picture(title), options);
+  if (second) return stepsShot(title, pictures, options);
+  const name = options.t.picture(title);
+  const shot = pictureShot(only, name, options, {
+    look: () =>
+      options.zoom?.open([{ load: () => options.load(only.file), name }], 0, () => shot.focus()),
+  });
+  return shot;
+}
+
+/** One picture on the page, and its button for a closer look, which gets the focus back. */
+interface PictureShot extends Shot {
+  focus: () => void;
 }
 
 function stepsShot(title: string, pictures: readonly SharedPicture[], options: ShotOptions): Shot {
@@ -64,12 +86,15 @@ function stepsShot(title: string, pictures: readonly SharedPicture[], options: S
     const line = node('li');
     line.append(small);
     strip.append(line);
-    const shot = pictureShot(picture, name, options, (address) => {
-      const image = node('img');
-      image.alt = '';
-      image.src = address;
-      small.querySelector('img')?.remove();
-      small.prepend(image);
+    const shot = pictureShot(picture, name, options, {
+      ready: (address) => {
+        const image = node('img');
+        image.alt = '';
+        image.src = address;
+        small.querySelector('img')?.remove();
+        small.prepend(image);
+      },
+      look: () => look(at),
     });
     const step = node('div', 'step');
     // Said on paper, where all of them are.
@@ -87,6 +112,19 @@ function stepsShot(title: string, pictures: readonly SharedPicture[], options: S
     });
     place.textContent = t.at(now + 1, count);
   }
+  /** A closer look at all of them. The card then shows the one that was looked at last. */
+  const look = (at: number) =>
+    options.zoom?.open(
+      pictures.map(({ file }, index) => ({
+        load: () => options.load(file),
+        name: t.pictureAt(index + 1, count),
+      })),
+      at,
+      (last) => {
+        choose(last);
+        steps[now]?.shot.focus();
+      },
+    );
   const beside = (sign: string, name: string, by: number) => {
     const button = node('button', undefined, sign);
     button.type = 'button';
@@ -107,13 +145,13 @@ function stepsShot(title: string, pictures: readonly SharedPicture[], options: S
   return { figure, show };
 }
 
-/** One picture. `name` says what it is of, and `ready` hears its address once it is there. */
+/** One picture. `name` says what it is of, `ready` hears its address once it is there, and `look` opens it closely. */
 function pictureShot(
   picture: SharedPicture,
   name: string,
-  { t, load }: ShotOptions,
-  ready?: (address: string) => void,
-): Shot {
+  { t, load, zoom }: ShotOptions,
+  { ready, look }: { ready?: (address: string) => void; look: () => void },
+): PictureShot {
   const figure = node('figure', picture.height >= picture.width * TALL ? 'shot tall' : 'shot');
   const image = node('img');
   image.alt = name;
@@ -121,6 +159,15 @@ function pictureShot(
   image.width = picture.width;
   image.height = picture.height;
   const later = node('p', 'later', t.pictureLater);
+  // A click anywhere on the picture does the same as its button, which the keyboard and a screen reader find.
+  const closer = node('button', 'look', zoom?.label);
+  closer.type = 'button';
+  if (zoom) {
+    closer.setAttribute('aria-label', zoom.labelOf(name));
+    figure.classList.add('can-zoom');
+    for (const part of [image, closer]) part.addEventListener('click', look);
+  }
+  const parts = zoom ? [image, closer, later] : [image, later];
   let shown: Promise<void> | null = null;
 
   const fail = () => {
@@ -133,7 +180,7 @@ function pictureShot(
   };
   const show = (): Promise<void> => {
     shown ??= (async () => {
-      figure.replaceChildren(image, later);
+      figure.replaceChildren(...parts);
       try {
         const address = await load(picture.file);
         image.src = address;
@@ -148,7 +195,7 @@ function pictureShot(
     return shown;
   };
   image.addEventListener('error', fail);
-  figure.append(image, later);
+  figure.append(...parts);
   whenNear(figure, () => void show());
-  return { figure, show };
+  return { figure, show, focus: () => closer.focus({ preventScroll: true }) };
 }

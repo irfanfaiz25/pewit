@@ -104,6 +104,163 @@
   display: none;
 }
 
+/* A closer look (22C): the picture opens it, and so does its button, which shows itself to the pointer and the keyboard. */
+.finding .can-zoom {
+  position: relative;
+}
+
+.finding .can-zoom.ready img {
+  cursor: zoom-in;
+}
+
+.finding .look {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  opacity: 0;
+  background: var(--card);
+  font-size: 0.8125rem;
+}
+
+.finding .can-zoom:hover .look,
+.finding .look:focus-visible {
+  opacity: 1;
+}
+
+.finding .can-zoom:not(.ready) .look {
+  display: none;
+}
+
+/* Over the whole page, dark in both themes: what is around a picture should not change how it looks. */
+dialog.zoom {
+  --paper: #161513;
+  --card: #1f1e1b;
+  --ink: #f4efe6;
+  --ink-2: #a8a194;
+  --line: rgb(244 239 230 / 0.24);
+  --accent: #f08a5e;
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  color-scheme: dark;
+}
+
+dialog.zoom[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.zoom .bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.zoom .words {
+  flex: 99 1 12rem;
+  min-width: 0;
+}
+
+.zoom .words p {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zoom .title {
+  font-weight: 600;
+}
+
+.zoom .place {
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.zoom .tools {
+  display: flex;
+  flex: 1 0 auto;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.zoom .tools button {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+}
+
+.zoom .tools button[aria-disabled='true'] {
+  opacity: 0.5;
+}
+
+/* `zoom.ts` puts the picture where it belongs, from the middle. */
+.zoom .stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.zoom .stage img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  visibility: hidden;
+  transform-origin: 0 0;
+  -webkit-touch-callout: none;
+}
+
+.zoom .stage.ready img {
+  visibility: visible;
+}
+
+.zoom .stage.can-move {
+  cursor: grab;
+}
+
+.zoom .stage.moving {
+  cursor: grabbing;
+}
+
+.zoom .gone {
+  display: none;
+  margin: 30vh 1rem 0;
+  text-align: center;
+}
+
+.zoom .stage.failed .gone {
+  display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.zoom[open] {
+    animation: zoom-open 160ms ease-out;
+  }
+
+  @keyframes zoom-open {
+    from {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
+}
+
 /* Several pictures: one large, all of them small under it. On paper they are all there. */
 @media screen {
   .steps .step:not(.now),
@@ -445,6 +602,8 @@ form.name .hint {
   .board .trouble,
   .finding .actions,
   .finding .again,
+  .finding .look,
+  dialog.zoom[open],
   .steps .turn,
   .steps .strip {
     display: none;

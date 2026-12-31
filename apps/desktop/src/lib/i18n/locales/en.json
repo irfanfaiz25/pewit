@@ -2216,6 +2216,7 @@
       "atNew": "{{place}}, with a new picture",
       "new": "new",
       "add": "Add picture",
+      "addShort": "Picture",
       "addTip": "Take another picture of the screen. You can also drop files here or press ⌘V",
       "remove": "Remove picture",
       "removed": "Picture {{at}} removed.",
@@ -2225,6 +2226,21 @@
       "moveTip": "Drag to move it, or press ⌥← and ⌥→",
       "moved": "The picture is now {{at}} of {{count}}",
       "drop": "Drop pictures to add them to this finding"
+    },
+    "zoom": {
+      "open": "Zoom",
+      "space": "Space",
+      "of": "Zoom: {{picture}}",
+      "label": "Pictures of “{{title}}”",
+      "one": "Picture",
+      "nowAt": "Now, picture {{at}}",
+      "size": "{{percent}}%",
+      "larger": "Zoom in",
+      "smaller": "Zoom out",
+      "fit": "Show all of it",
+      "previous": "Previous picture",
+      "next": "Next picture",
+      "close": "Close"
     }
   },
   "prayer": {

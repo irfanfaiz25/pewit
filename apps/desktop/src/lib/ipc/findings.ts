@@ -15,6 +15,8 @@ import type { MarkKind } from './generated/MarkKind';
 import type { Project } from './generated/Project';
 import type { StillShown } from './generated/StillShown';
 import type { TestingSession } from './generated/TestingSession';
+import type { ZoomClosed } from './generated/ZoomClosed';
+import type { ZoomPicture } from './generated/ZoomPicture';
 
 export type { FindingMessage } from './generated/FindingMessage';
 export type { FindingPicture } from './generated/FindingPicture';
@@ -33,6 +35,8 @@ export type {
   Project,
   StillShown,
   TestingSession,
+  ZoomClosed,
+  ZoomPicture,
 };
 
 /**
@@ -40,6 +44,17 @@ export type {
  * link shows.
  */
 export type PictureSize = 'thumb' | 'plain' | 'shared';
+
+/**
+ * Looks closely at pictures of a finding, starting with the one at `at` (D-203). Resolves when the viewer is closed. It shows
+ * them with their marks, whatever is asked.
+ */
+export type ZoomIn = (
+  id: string,
+  title: string,
+  pictures: ZoomPicture[],
+  at: number,
+) => Promise<ZoomClosed>;
 
 /** What the card needs (D-155). */
 export interface FindingCardApi {
@@ -70,6 +85,7 @@ export interface FindingCardApi {
   updateLinks(id: string): Promise<void>;
   /** Makes the window high enough for so many lines of "Expected" after its first, and for the notice when it is there. */
   makeRoom(id: string, moreLines: number, notice: boolean): Promise<void>;
+  zoom: ZoomIn;
   /** Closes the card. With `saved` the notch says so for a moment, with Undo. */
   close(id: string, saved?: { title: string; detail: string }): Promise<void>;
   /** Another picture is about to be taken: keep what is here and close. */
@@ -101,6 +117,7 @@ export interface FindingsApi {
    * stored only when the finding is returned with it. Rejects with a `CaptureErrorCode`.
    */
   retake(id: string, picture: string | null): Promise<string>;
+  zoom: ZoomIn;
   /** Still wrong. What `retake` took for these pictures takes their place. */
   giveBack(id: string, note: string, retaken: readonly (string | null)[]): Promise<Finding>;
   /** A click on the message about what is ready to check, with one of those findings. */
@@ -142,7 +159,7 @@ export interface FindingsApi {
 const PNG_START = 0x89;
 
 /** The bytes as a `data:` address: the page may show no other kind of picture (the CSP). */
-function asAddress(bytes: ArrayBuffer): Promise<string> {
+export function asAddress(bytes: ArrayBuffer): Promise<string> {
   const type = new Uint8Array(bytes)[0] === PNG_START ? 'image/png' : 'image/jpeg';
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -161,6 +178,9 @@ const createProject = (spaceId: string, name: string) =>
 const testing = () => invoke<TestingSession | null>('testing_get');
 
 const reply = (id: string, text: string) => invoke<Finding>('findings_reply', { id, text });
+
+const zoom: ZoomIn = (id, title, pictures, at) =>
+  invoke<ZoomClosed>('zoom_look', { id, title, pictures, at });
 
 export const tauriFindingCardApi: FindingCardApi = {
   get: (id) => invoke<Finding>('findings_get', { id }),
@@ -186,6 +206,7 @@ export const tauriFindingCardApi: FindingCardApi = {
   makeRoom: async (id, moreLines, notice) => {
     await invoke('finding_card_room', { id, moreLines, notice });
   },
+  zoom,
   close: async (id, saved) => {
     await invoke('finding_card_close', {
       id,
@@ -239,6 +260,7 @@ export const tauriFindingsApi: FindingsApi = {
   },
   retake: async (id, picture) =>
     asAddress(await invoke<ArrayBuffer>('finding_retake', { id, picture })),
+  zoom,
   giveBack: (id, note, retaken) => invoke<Finding>('finding_return', { id, note, retaken }),
   onReady: (callback) =>
     listen<string | null>('findings://ready', (event) => callback(event.payload)),

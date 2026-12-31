@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "finding",
-  "description": "The card of a finding (D-155): read and save that finding, add pictures to it (D-176), reply to what developers wrote about it (D-187), keep or discard its draft, choose or make its project, see where a testing session puts it (D-190), read the page of the browser it was seen in (D-160), update a link that still shows what was covered (D-162), and close itself.",
+  "description": "The card of a finding (D-155): read and save that finding, add pictures to it (D-176), reply to what developers wrote about it (D-187), keep or discard its draft, choose or make its project, see where a testing session puts it (D-190), read the page of the browser it was seen in (D-160), update a link that still shows what was covered (D-162), look closely at its pictures (D-203), and close itself.",
   "windows": ["finding-*"],
   "permissions": [
     "core:event:allow-listen",
@@ -18,6 +18,7 @@
     "allow-share-update-finding",
     "allow-finding-card-room",
     "allow-finding-card-close",
+    "allow-zoom-look",
     "allow-finding-browser-page",
     "allow-open-automation-settings",
     "allow-testing-get",

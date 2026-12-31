@@ -15,6 +15,14 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-31: Zoom, in Pewit and on the developer's page (22C, D-203)
+
+- One piece of code for pinch, keys, double click and drag (`services/share/viewer/zoom.ts`), used by a `<dialog>` on the page and by a new window in Pewit (`native/zoom.rs`, `ZoomView`).
+- Copies are up to 2,560 px. The plan's limit of JPEG 0.7 sent a full screen of small text back to 1,600 px, so it is 0.6; seen side by side, 12 px text is sharp. 1.0 to 1.3 times the time of beta.21.
+- Marks are drawn in points now, or numbers and lines would have been smaller on a large copy.
+- The viewer cannot ask for a picture without its marks. Tested with a cover that is only on the card yet.
+- Not seen in a built app yet, also its memory: the list is in `TESTING.md`. The page goes to production before the release.
+
 ## 2026-12-31: The finding card: long words and tall pictures (22B, D-203)
 
 - "Expected" grows to six lines and the window with it (`finding_card_room`). Its lines were lost at every save and import, which the plan did not know; they are kept now.

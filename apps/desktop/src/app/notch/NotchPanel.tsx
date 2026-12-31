@@ -205,7 +205,8 @@ export function NotchPanel() {
   // The mirror (D-170) lies over the body of the open panel until it is closed.
   const mirror = useMirror(tauriCameraApi);
   const notch = useNotch(tauriNotchApi, {
-    holdOpen: mirror.asking,
+    // The viewer of a finding's pictures has the keyboard while it is open, and gives it back (D-203).
+    holdOpen: mirror.asking || session.findings.check.zooming,
     pill:
       near !== null ||
       (statusOn && urgent > 0) ||

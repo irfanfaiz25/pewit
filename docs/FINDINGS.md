@@ -78,11 +78,11 @@ with the file, what it was made from and what it covers. A picture from before k
 
 Files in `findings/` in the app's data folder (folder `0700`, files `0600`), one folder per finding, with three files for each of its pictures (every name starts with an id):
 
-| File             | What                                                                                       | Leaves the Mac |
-| ---------------- | ------------------------------------------------------------------------------------------ | -------------- |
-| `original.png`   | What was captured, never changed. Marks can be moved later because of it                   | Never          |
-| `shared.jpg/png` | The original with marks and covers drawn into the pixels, at most 1600 px on the long side | Yes, encrypted |
-| `thumb.jpg`      | For the list, made from `shared`, so a cover also hides in the list                        | No             |
+| File             | What                                                                                                                        | Leaves the Mac |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `original.png`   | What was captured, never changed. Marks can be moved later because of it                                                    | Never          |
+| `shared.jpg/png` | The original with marks and covers drawn into the pixels, at most 2560 px on the long side when that fits 900 KB, else 1600 | Yes, encrypted |
+| `thumb.jpg`      | For the list, made from `shared`, so a cover also hides in the list                                                         | No             |
 
 - One drawing routine (Rust, AppKit) makes `shared` and `thumb`. The page and the app draw marks only while editing.
 - Written to a temporary name, synced, then renamed; the row is written after the file. A crash leaves at most a file without a row.
@@ -91,6 +91,16 @@ Files in `findings/` in the app's data folder (folder `0700`, files `0600`), one
 - Pictures never go into the database or into the web view as a file path; the page gets a `data:` image from a command.
 - A done finding keeps its text; its pictures go 30 days after it was done. The end of a check says so. Reopening before that
   keeps them, and any change to it, such as one more picture, starts the 30 days again.
+
+### A closer look
+
+Zoom (D-203), from the card (its button, or Space outside a field) and from the check (a click on a picture):
+
+- `native/zoom.rs` keeps what is shown and makes one window, `zoom-<n>`, over the whole visible screen; `zoom_look` answers when it closes, with the picture that was on show. The window is freed then.
+- The page (`features/findings/zoom/ZoomView.tsx`) knows places, not ids. `findings_zoomed` gives the stored `shared` file, or draws it from the original with the marks the card has now, or what "Take again" took with the old covers. Never the original.
+- In the check ← and → also go between then and now.
+- Pinch, ⌘+ and ⌘−, 0, a double click, drag, scroll and ⇧ with an arrow are in `services/share/viewer/zoom.ts`, which the developer's page uses too (`lightbox.ts`).
+- Esc or Space closes it and the keyboard goes back. A click in another app closes it as well, and takes nothing back.
 
 ### Numbers and texts
 

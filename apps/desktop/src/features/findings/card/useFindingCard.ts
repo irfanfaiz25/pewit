@@ -64,6 +64,8 @@ export interface FindingCard {
   at: number;
   /** The one on show as a `data:` address: `undefined` while it loads, `null` when its file is gone. */
   src: string | null | undefined;
+  /** Looks closely at the pictures as they are now, from the one on show. `name` says which one of them it is. */
+  zoom: (name: (at: number, count: number) => string) => void;
   /** The small copy of a picture. */
   thumb: (pictureId: string) => Promise<string>;
   showPicture: (id: string) => void;
@@ -401,6 +403,32 @@ export function useFindingCard(
     [api, id],
   );
 
+  const looking = useRef(false);
+  const zoom = useCallback(
+    (name: (at: number, count: number) => string) => {
+      const { input: shown, pictures: all } = now.current;
+      const at = shown.pictures.findIndex((one) => one.id === all.shown);
+      if (looking.current || at < 0) return;
+      looking.current = true;
+      const list = shown.pictures.map((one, index) => ({
+        name: name(index + 1, shown.pictures.length),
+        look: { kind: 'marked' as const, picture: one },
+      }));
+      api
+        .zoom(id, shown.title, list, at)
+        .then(
+          (closed) => {
+            // The one that was looked at last stays on show.
+            const last = shown.pictures[closed.at];
+            if (last) setPictures((current) => show(current, last.id));
+          },
+          (failure: unknown) => setError(toUiError(failure)),
+        )
+        .finally(() => (looking.current = false));
+    },
+    [api, id],
+  );
+
   const fillPage = useCallback((page: BrowserPage) => {
     noted.current = page.address;
     setForm((current) =>
@@ -436,6 +464,7 @@ export function useFindingCard(
     picture,
     at: picture ? pictures.list.indexOf(picture) : 0,
     src,
+    zoom,
     thumb: useCallback((pictureId) => api.picture(pictureId, 'thumb'), [api]),
     showPicture: useCallback((one) => setPictures((all) => show(all, one)), []),
     movePicture: useCallback((one, to) => setPictures((all) => movedTo(all, one, to)), []),

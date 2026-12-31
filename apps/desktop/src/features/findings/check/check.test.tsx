@@ -100,7 +100,9 @@ describe('checking what is ready', () => {
     const words = screen.getByText(/^Expected:/);
     expect(words.textContent).toBe('Expected: \n1. Pay\n2. See it');
     expect(words).toHaveClass('whitespace-pre-line');
-    expect((await screen.findByAltText(/when it was found/)).parentElement).toHaveClass('h-80');
+    expect((await screen.findByAltText(/when it was found/)).closest('figure > div')).toHaveClass(
+      'h-80',
+    );
     expect(button('Take again')).toHaveClass('h-80');
   });
 
@@ -197,6 +199,33 @@ describe('checking what is ready', () => {
     await userEvent.click(button('Still wrong'));
     await userEvent.click(button('Return'));
     expect(api.giveBack).toHaveBeenCalledWith('a', '', ['p3', 'p2']);
+  });
+
+  it('looks closely at them as they were and as they are now, and stays at the last one', async () => {
+    const steps = ['p1', 'p2'].map((id) => aPicture({ id }));
+    const { api } = setup([fixed('a', { pictures: steps })]);
+    await begin(1);
+    await userEvent.click(await screen.findByRole('button', { name: 'Take picture 1 again' }));
+    await screen.findByAltText('Picture of “Finding a” now');
+    api.zoom.mockResolvedValueOnce({ at: 2, back: true });
+    await userEvent.click(button('Zoom: Picture of “Finding a” now'));
+    expect(api.zoom).toHaveBeenCalledWith(
+      'a',
+      'Finding a',
+      [
+        { name: 'When it was found, picture 1 of 2', look: { kind: 'stored', id: 'p1' } },
+        { name: 'Now, picture 1', look: { kind: 'now', id: 'p1' } },
+        { name: 'When it was found, picture 2 of 2', look: { kind: 'stored', id: 'p2' } },
+      ],
+      1,
+    );
+    expect(await screen.findByText('When it was found, picture 2 of 2')).toBeInTheDocument();
+
+    // Once at a time, and what went wrong is said.
+    api.zoom.mockRejectedValueOnce({ code: 'storage' });
+    await userEvent.click(button('Zoom: Picture of “Finding a” when it was found'));
+    expect(api.zoom.mock.lastCall?.[3]).toBe(2);
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
 
   it('a picture that was removed again does not go with it', async () => {

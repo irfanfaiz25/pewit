@@ -149,6 +149,7 @@ const DATA = [
   'share_copy_with_text',
   'finding_retake',
   'finding_return',
+  'zoom_look',
   'testing_get',
   'testing_start',
   'testing_finish',
@@ -440,6 +441,7 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'share_update_finding',
       'finding_card_room',
       'finding_card_close',
+      'zoom_look',
       'finding_browser_page',
       'testing_get',
       'open_automation_settings',
@@ -449,6 +451,11 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'open_screen_recording_settings',
     ],
     core: [...EVENTS, 'core:window:allow-start-dragging'],
+  },
+  // The viewer (D-203): what it was opened with, and nothing by its id.
+  'zoom-*': {
+    commands: ['appearance_get', 'zoom_shown', 'zoom_picture', 'zoom_close'],
+    core: [],
   },
   'reader-*': {
     commands: [
