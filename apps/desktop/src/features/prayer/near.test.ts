@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import i18n from '@/lib/i18n';
 import type { IslandMessage } from '@/lib/ipc/island';
 import type { PrayerAsk, PrayerState } from '@/lib/ipc/prayer';
-import { aPrayerState, ASHAR, inBandung, OFF, PREFS } from '@/test/prayer';
-import { isPast, nearPrayer, prayersAhead } from './near';
+import { aPrayerState, ASHAR, inBandung, OFF, PREFS, RAMADAN } from '@/test/prayer';
+import { fastGoal, isPast, nearPrayer, prayersAhead } from './near';
 import { event } from '@/features/calendar/fixtures';
-import { renewAsk, renewMeeting, renewPrayer } from './renew';
+import { renewAsk, renewMeeting, renewPrayer, renewRamadan } from './renew';
 
 const names = (now: number, state = aPrayerState()) =>
-  prayersAhead(state, now).map((one) => one.prayer);
+  prayersAhead(state, now).map((one) => one.name);
 
 describe('prayers ahead', () => {
   it('are those of today that did not begin, and the first of tomorrow', () => {
@@ -16,7 +16,7 @@ describe('prayers ahead', () => {
     // Its own minute has come: it has begun.
     expect(names(inBandung('15:20'))).toEqual(['maghrib', 'isya']);
     const evening = aPrayerState({
-      next: { prayer: 'subuh', at: inBandung('04:13', '2026-12-28'), estimate: false },
+      next: { name: 'subuh', at: inBandung('04:13', '2026-12-28'), estimate: false },
     });
     expect(names(inBandung('20:00'), evening)).toEqual(['subuh']);
     expect(names(inBandung('14:00'), OFF)).toEqual([]);
@@ -34,7 +34,7 @@ describe('the prayer in the closed notch', () => {
   it('is there for the last ten minutes only, if wanted', () => {
     const near = (time: string, state = aPrayerState()) => nearPrayer(state, inBandung(time));
     expect(near('15:09')).toBeNull();
-    expect(near('15:10')).toMatchObject({ prayer: 'ashar', minutes: 10 });
+    expect(near('15:10')).toMatchObject({ name: 'ashar', minutes: 10 });
     expect(near('15:19')).toMatchObject({ minutes: 1 });
     expect(near('15:20')).toBeNull();
     expect(near('15:15', aPrayerState({ prefs: { ...PREFS, inNotch: false } }))).toBeNull();
@@ -60,6 +60,44 @@ describe('isPast', () => {
   });
 });
 
+describe('a day of fasting', () => {
+  const iftar = { name: 'iftar', at: inBandung('18:14'), estimate: false } as const;
+  const imsak = { name: 'imsak', at: inBandung('04:03', '2026-12-28'), estimate: false } as const;
+  const next = { name: 'maghrib', at: inBandung('18:14'), estimate: false } as const;
+
+  it('names what it waits for, and says when that is tomorrow', () => {
+    expect(fastGoal(aPrayerState({ fast: iftar }), inBandung('14:00'))).toMatchObject({
+      ...{ name: 'iftar', minutes: 254, tomorrow: false },
+    });
+    expect(fastGoal(aPrayerState({ fast: imsak }), inBandung('22:03'))).toMatchObject({
+      ...{ name: 'imsak', minutes: 360, tomorrow: true },
+    });
+    expect(fastGoal(aPrayerState(), inBandung('14:00'))).toBeNull();
+    expect(fastGoal(aPrayerState({ fast: iftar }), iftar.at)).toBeNull();
+    expect(isPast(aPrayerState({ next: null, fast: iftar }), iftar.at)).toBe(true);
+  });
+
+  it('gives Maghrib its other name in the closed notch, and leaves the other prayers', () => {
+    const near = (time: string, part: Partial<PrayerState>, day?: string) =>
+      nearPrayer(aPrayerState(part), inBandung(time, day))?.name;
+    expect(near('18:06', { next, fast: iftar })).toBe('iftar');
+    expect(near('18:06', { next })).toBe('maghrib');
+    expect(near('15:12', { fast: iftar })).toBe('ashar');
+    const night = { date: '2026-12-28', fast: imsak };
+    expect(near('03:55', night, '2026-12-28')).toBe('imsak');
+    expect(near('04:05', { ...night, fast: null }, '2026-12-28')).toBe('subuh');
+  });
+
+  it('calls Dzuhur Jumat when today is a Friday', () => {
+    const names = (jumat: boolean) => {
+      const state = aPrayerState({ jumat });
+      return prayersAhead(state, inBandung('10:00')).map((one) => one.name);
+    };
+    expect(names(true)).toEqual(['jumat', 'ashar', 'maghrib', 'isya']);
+    expect(names(false)).toEqual(['dzuhur', 'ashar', 'maghrib', 'isya']);
+  });
+});
+
 describe('a message that waited', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('en');
@@ -70,7 +108,7 @@ describe('a message that waited', () => {
     kind: 'prayer',
     title: 'Asr in 10 minutes',
     detail: '15:20, Kota Bandung',
-    prayer: { prayer: 'ashar', at },
+    prayer: { name: 'ashar', at },
   } as IslandMessage;
   const title = (now: number) => renewPrayer(message, now, i18n.t)?.title;
 
@@ -81,13 +119,31 @@ describe('a message that waited', () => {
     expect(title(at + 10 * 60_000)).toBe('It is time for Asr');
     expect(title(at + 11 * 60_000)).toBeUndefined();
   });
+
+  it('says nothing about imsak once it is there, and the end of a fast in its own words', () => {
+    const about = (name: 'imsak' | 'iftar', now: number) =>
+      renewPrayer({ ...message, prayer: { name, at } }, now, i18n.t)?.title;
+    expect(about('imsak', at - 60_000)).toBe('Imsak in 1 minute');
+    expect(about('imsak', at + 1)).toBeUndefined();
+    expect(about('iftar', at + 60_000)).toBe('Time to break the fast');
+    expect(about('iftar', at + 11 * 60_000)).toBeUndefined();
+  });
+
+  it('keeps the question about Ramadan only while nobody answered', () => {
+    const asked = { ...message, kind: 'ramadan', prayer: null, ramadan: '2027-02-08' } as const;
+    expect(renewRamadan(asked, null)).toBe(asked);
+    expect(renewRamadan(asked, aPrayerState({ ramadan: RAMADAN }))).toBe(asked);
+    const answered = aPrayerState({ ramadan: { ...RAMADAN, open: false } });
+    expect(renewRamadan(asked, answered)).toBeNull();
+    expect(renewRamadan(asked, aPrayerState())).toBeNull();
+  });
 });
 
 describe('a question that waited', () => {
   const message: IslandMessage = {
     ...{ id: 1, kind: 'prayer_ask', title: 'old', detail: 'old', stayMs: 15_000 },
     ...{ reminderId: null, agent: null, findingId: null, prayer: null, ask: ASHAR, later: true },
-    ...{ meeting: null },
+    ...{ meeting: null, ramadan: null },
   };
   const waiting = aPrayerState({ ask: ASHAR });
   const at = (time: string, state: PrayerState | null = waiting, ask: PrayerAsk = ASHAR) =>
@@ -114,7 +170,14 @@ describe('a question that waited', () => {
   });
 
   it('says the hour that was set for Isya, and an estimate as one', async () => {
-    const isya = { ...ASHAR, prayer: 'isya', end: 'hour', time: '22:00', estimate: true } as const;
+    const isya = {
+      ...ASHAR,
+      prayer: 'isya',
+      name: 'isya',
+      end: 'hour',
+      time: '22:00',
+      estimate: true,
+    } as const;
     const state = aPrayerState({ ask: isya });
     expect(at('17:44', state, isya)?.detail).toBe('Until 22:00, 30 minutes left, estimate');
     await i18n.changeLanguage('id');

@@ -32,7 +32,7 @@ export function PillLine({ line }: { line: Line }) {
       text = t('mascot.line.done', { count: line.count });
       break;
     case 'prayer':
-      text = t(`prayer.names.${line.prayer}`);
+      text = t(`prayer.names.${line.name}`);
       detail = line.time;
       break;
     case 'next':

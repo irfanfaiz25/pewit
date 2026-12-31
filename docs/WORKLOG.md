@@ -15,6 +15,15 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-31: Ramadan and Jumat (22I, D-213)
+
+- The tab and Home count down to imsak and to Maghrib in Ramadan, after one question about its first day. Two reminders, off at first. On Fridays Dzuhur is Jumat everywhere, with a switch. No migration, dependency, permission or request.
+- The exit criterion passes: a false clock goes from two days before Ramadan to two days after in both languages, and every message is right and comes once.
+- Found on the way: the calendar of macOS gives 29 days for 2027, so the last day of fasting is 8 March, not the 9 March of the plan.
+- An independent review found four small things, all mended: an unanswered question kept the news of an update off Home for weeks; another first day took away a last day the person had chosen; Settings that stayed open over midnight did not show the question; and the calendar of macOS was asked on a thread that never frees what it makes.
+- Left as it is: KI-073.
+- Not tried yet: the list "Ramadan and Jumat" in `TESTING.md`, and the author has yet to read the words. Next: 22J, a screen recording in a finding.
+
 ## 2026-12-31: Findings for agents (22H, D-212)
 
 - Five more tools (35): an agent reads findings with their messages and pictures, marks one as ready to check and answers a developer. Three switches, all off. Only the person closes a finding. Migrations `0030` and `0031`; no new dependency, permission or request.

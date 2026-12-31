@@ -1384,7 +1384,9 @@
         "home": "Tampilkan di Beranda",
         "homeHint": "Tanda di garis hari untuk tiap sholat yang belum lewat, dan pertanyaan yang belum dijawab.",
         "notch": "Tampilkan di notch tertutup",
-        "notchHint": "10 menit terakhir sebelum sholat."
+        "notchHint": "10 menit terakhir sebelum sholat.",
+        "jumat": "Sebut Jumat di hari Jumat",
+        "jumatHint": "Menggantikan Dzuhur di mana pun Pewit menyebutnya."
       },
       "ask": {
         "label": "Tanya apakah sudah sholat",
@@ -1403,6 +1405,16 @@
         "label": "Rapat yang melewati sholat",
         "hint": "Sepuluh menit sebelum rapat mulai, satu pesan menyebut sholat yang masuk waktunya saat rapat. Tidak ada pesan sampai Anda memilih sholatnya.",
         "which": "Sholat yang dicari di dalam rapat"
+      },
+      "ramadan": {
+        "label": "Ramadan",
+        "hint": "Menghitung mundur ke imsak di malam hari dan ke Maghrib di siang hari. Lima hari sebelumnya Pewit bertanya kapan mulainya: tanggalnya dari kalender Mac Anda, dan pemerintah bisa menetapkan hari lain.",
+        "first": "Hari pertama puasa",
+        "last": "Hari terakhir puasa",
+        "imsak": "Ingatkan sebelum imsak",
+        "off": "Mati",
+        "iftar": "Beri tahu saat waktunya buka puasa",
+        "iftarHint": "Satu pesan saat Maghrib, di hari puasa."
       }
     },
     "secretNotice": {
@@ -1741,7 +1753,8 @@
       "stopped": "Buka laporannya di Pengaturan",
       "findings_answered": "Buka yang ditulis developer: {{title}}",
       "prayer_ask": "Buka tab Sholat: {{title}}",
-      "prayer_meeting": "Buka Beranda: {{title}}"
+      "prayer_meeting": "Buka Beranda: {{title}}",
+      "ramadan": "Buka tab Sholat: {{title}}"
     },
     "action": {
       "checkin": "Buka",
@@ -1757,7 +1770,8 @@
     "prayer": {
       "near_one": "{{name}} {{count}} menit lagi",
       "near_other": "{{name}} {{count}} menit lagi",
-      "begun": "Waktunya {{name}}"
+      "begun": "Waktunya {{name}}",
+      "iftar": "Waktunya buka puasa"
     }
   },
   "share": {
@@ -2445,7 +2459,9 @@
       "maghrib": "Maghrib",
       "isya": "Isya",
       "imsak": "Imsak",
-      "terbit": "Terbit"
+      "terbit": "Terbit",
+      "jumat": "Jumat",
+      "iftar": "Buka puasa"
     },
     "left": {
       "minutes": "{{m}} mnt",
@@ -2485,6 +2501,16 @@
       "marked": "Sudah {{name}}",
       "unmark": "Sudah {{name}}, batalkan tandanya",
       "paused": "Pertanyaan dijeda sampai {{date}}."
+    },
+    "fastSaid": "{{name}}: {{time}}, {{left}} lagi.",
+    "fastLine": "{{name}} {{time}}, {{left}} lagi",
+    "ramadan": {
+      "label": "Kapan Ramadan mulai",
+      "starts": "Ramadan mulai {{date}}?",
+      "started": "Ramadan mulai {{date}}?",
+      "yes": "Ya",
+      "later": "Sehari kemudian",
+      "next": "Besoknya"
     }
   },
   "mirror": {

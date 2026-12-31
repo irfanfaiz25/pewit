@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import type { PrayerState } from '@/lib/ipc/prayer';
 import { expectAccessible } from '@/test/a11y';
-import { aPrayerState, ASHAR, BANDUNG, inBandung, OFF, PREFS, TIMES } from '@/test/prayer';
+import { aPrayerState, ASHAR, BANDUNG, inBandung, OFF, PREFS, RAMADAN, TIMES } from '@/test/prayer';
 import { PrayerTab } from './PrayerTab';
 import type { PrayerView } from './usePrayer';
 
@@ -20,6 +20,7 @@ function show(state: PrayerState, now = inBandung('14:00'), part: Partial<Prayer
     retry: vi.fn(done),
     mark: vi.fn(done),
     pause: vi.fn(done),
+    setRamadan: vi.fn(done),
     ...part,
   };
   return { prayer, ...render(<PrayerTab prayer={prayer} focusable bird onRemind={onRemind} />) };
@@ -56,7 +57,7 @@ describe('PrayerTab', () => {
   it('after Isya is about tomorrow, with nothing in ember on the arc of today', () => {
     const { container } = show(
       aPrayerState({
-        next: { prayer: 'subuh', at: inBandung('04:13', '2026-12-28'), estimate: false },
+        next: { name: 'subuh', at: inBandung('04:13', '2026-12-28'), estimate: false },
       }),
       inBandung('20:00'),
     );
@@ -69,11 +70,55 @@ describe('PrayerTab', () => {
     show(
       aPrayerState({
         place: { ...BANDUNG, name: 'Kota Jayapura', zone: 'WIT' },
-        next: { prayer: 'ashar', at, estimate: false },
+        next: { name: 'ashar', at, estimate: false },
       }),
       inBandung('12:00'),
     );
     expect(screen.getAllByText(/WIT/).length).toBeGreaterThan(0);
+  });
+
+  it('counts down to the end of the fast in Ramadan, with the next prayer on its own line', async () => {
+    const fast = { name: 'iftar', at: inBandung('18:14'), estimate: false } as const;
+    const { container, unmount } = show(aPrayerState({ fast }));
+    expect(screen.getByText('4 h 14 min')).toBeInTheDocument();
+    expect(screen.getByText('Iftar: 18:14, in 4 h 14 min.')).toBeInTheDocument();
+    // Once for the eye and once for a screen reader.
+    expect(screen.getAllByText('Next: Asr, 15:20, in 1 h 20 min.')).toHaveLength(2);
+    await expectAccessible(container);
+    unmount();
+    // Maghrib is that same moment: it is not said a second time.
+    const next = { name: 'maghrib', at: fast.at, estimate: false } as const;
+    const last = show(aPrayerState({ fast, next }), inBandung('17:00'));
+    expect(screen.getAllByText(/^Next: Maghrib/)).toHaveLength(1);
+    last.unmount();
+    const imsak = { ...fast, name: 'imsak', at: inBandung('04:03', '2026-12-28') } as const;
+    show(aPrayerState({ fast: { ...imsak, estimate: true } }), inBandung('20:03'));
+    expect(screen.getByText('8 h')).toBeInTheDocument();
+    expect(screen.getByText('tomorrow 04:03')).toBeInTheDocument();
+    expect(screen.getByText(/^Estimate/)).toBeInTheDocument();
+  });
+
+  it('asks when Ramadan starts until that is answered', async () => {
+    const date = '2027-02-05';
+    const { prayer, container, unmount } = show(aPrayerState({ date, ramadan: RAMADAN }));
+    expect(screen.getByText('Ramadan starts on Monday, February 8?')).toBeInTheDocument();
+    await expectAccessible(container);
+    await userEvent.click(screen.getByRole('button', { name: 'One day later' }));
+    expect(prayer.setRamadan).toHaveBeenLastCalledWith('2027-02-09');
+    await userEvent.click(screen.getByRole('button', { name: 'Yes' }));
+    expect(prayer.setRamadan).toHaveBeenLastCalledWith('2027-02-08');
+    unmount();
+    const begun = show(aPrayerState({ date: '2027-02-08', ramadan: RAMADAN }));
+    expect(screen.getByText('Ramadan started on Monday, February 8?')).toBeInTheDocument();
+    begun.unmount();
+    show(aPrayerState({ date, ramadan: { ...RAMADAN, open: false } }));
+    expect(screen.queryByRole('button', { name: 'Yes' })).toBeNull();
+  });
+
+  it('calls Dzuhur Jumuah on a Friday', () => {
+    show(aPrayerState({ jumat: true }));
+    const items = screen.getAllByRole('listitem').map((item) => item.textContent);
+    expect(items[1]).toBe('Jumuah 11:54');
   });
 
   it('says that a time is an estimate, of today or of tomorrow', () => {
@@ -81,7 +126,7 @@ describe('PrayerTab', () => {
     expect(screen.getByText(/^Estimate/)).toBeInTheDocument();
     expect(screen.queryByText(/^Source/)).toBeNull();
     unmount();
-    show(aPrayerState({ next: { prayer: 'ashar', at: inBandung('15:20'), estimate: true } }));
+    show(aPrayerState({ next: { name: 'ashar', at: inBandung('15:20'), estimate: true } }));
     expect(screen.getByText(/^Estimate/)).toBeInTheDocument();
   });
 

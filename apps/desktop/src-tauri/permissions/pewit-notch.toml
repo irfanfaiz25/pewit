@@ -33,6 +33,7 @@ permissions = [
   "allow-prayer-retry",
   "allow-prayer-mark",
   "allow-prayer-later",
+  "allow-prayer-ramadan",
   "allow-music-get",
   "allow-music-art",
   "allow-music-act",

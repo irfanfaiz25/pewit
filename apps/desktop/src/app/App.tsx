@@ -104,7 +104,7 @@ export function App() {
     withEvents: false,
   });
   const music = useMusic(tauriMusicApi, { withArt: false });
-  const prayer = usePrayer(tauriPrayerApi, { active: false });
+  const prayer = usePrayer(tauriPrayerApi, { active: tab === 'prayer' });
   // A link an agent asks for waits two minutes: a new request brings AI access forward so it is seen (D-097).
   const [askedSeen, setAskedSeen] = useState(0);
   const asked = agents.approvals.length;

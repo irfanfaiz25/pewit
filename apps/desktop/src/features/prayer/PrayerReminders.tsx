@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { Switch } from '@/components/ui/Switch';
 import type { Prayer, PrayerPrefs } from '@/lib/ipc/prayer';
+import { Choice } from './parts';
 import { PrayerChecks } from './PrayerChecks';
 import { toggled } from './times';
 import type { PrayerView } from './usePrayer';
@@ -75,28 +75,12 @@ export function PrayerReminders({ prefs, setPrefs }: PrayerRemindersProps) {
         checked={prefs.inNotch}
         onChange={(inNotch) => void setPrefs({ inNotch })}
       />
+      <Choice
+        label={t('settings.prayer.remind.jumat')}
+        hint={t('settings.prayer.remind.jumatHint')}
+        checked={prefs.jumat}
+        onChange={(jumat) => void setPrefs({ jumat })}
+      />
     </>
-  );
-}
-
-function Choice({
-  label,
-  hint,
-  checked,
-  onChange,
-}: {
-  label: string;
-  hint: string;
-  checked: boolean;
-  onChange: (next: boolean) => void;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <div>
-        <h4 className="text-[14px] font-medium">{label}</h4>
-        <p className="text-ink-2 text-[12px]">{hint}</p>
-      </div>
-      <Switch label={label} checked={checked} onChange={onChange} />
-    </div>
   );
 }

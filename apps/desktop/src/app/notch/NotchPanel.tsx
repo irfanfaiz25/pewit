@@ -28,13 +28,14 @@ import { useMusic } from '@/features/music/useMusic';
 import { tauriMusicApi } from '@/lib/ipc/music';
 import { PrayerTab } from '@/features/prayer/PrayerTab';
 import { PillPrayer } from '@/features/prayer/PillPrayer';
-import { nearPrayer } from '@/features/prayer/near';
+import { RamadanAsk } from '@/features/prayer/RamadanAsk';
+import { fastGoal, nearPrayer } from '@/features/prayer/near';
 import { MirrorView } from '@/features/mirror/MirrorView';
 import { useMirror } from '@/features/mirror/useMirror';
 import { pageWebcams } from '@/features/mirror/webcam';
 import { tauriCameraApi } from '@/lib/ipc/camera';
-import { renewAsk, renewMeeting, renewPrayer } from '@/features/prayer/renew';
-import { minutesUntil } from '@/features/prayer/times';
+import { renewAsk, renewMeeting, renewPrayer, renewRamadan } from '@/features/prayer/renew';
+import { leftText, minutesUntil } from '@/features/prayer/times';
 import { usePrayer } from '@/features/prayer/usePrayer';
 import { isFindings, NEEDS_YOU } from '@/features/island/homeLead';
 import { tauriPrayerApi } from '@/lib/ipc/prayer';
@@ -202,6 +203,17 @@ export function NotchPanel() {
   const near = nearPrayer(prayer.state, nowMs);
   const asked = prayer.state?.ask ?? null;
   const prayerAsk = asked && { ask: asked, minutes: minutesUntil(asked.endsAt, nowMs) };
+  const onHome = prayer.state?.prefs.onHome === true;
+  const goal = onHome ? fastGoal(prayer.state, nowMs) : null;
+  const goalLeft = goal && leftText(goal.minutes);
+  /** "Iftar 18:14, in 2 h 5 min", for Home on a day of fasting (D-205). */
+  const fastLine =
+    goalLeft &&
+    t('prayer.fastLine', {
+      name: t(`prayer.names.${goal.name}`),
+      time: goal.tomorrow ? t('prayer.tomorrow', { time: goal.time }) : goal.time,
+      left: t(goalLeft.key, goalLeft.values),
+    });
   // The mirror (D-170) lies over the body of the open panel until it is closed.
   const mirror = useMirror(tauriCameraApi);
   const notch = useNotch(tauriNotchApi, {
@@ -407,6 +419,7 @@ export function NotchPanel() {
         return nowList.list.rows.some(isFindings) ? message : null;
       }
       if (message.kind === 'prayer_ask') return renewAsk(message, prayer.state, Date.now(), t);
+      if (message.kind === 'ramadan') return renewRamadan(message, prayer.state);
       if (message.kind === 'prayer_meeting') {
         return renewMeeting(message, calendar.events, Date.now());
       }
@@ -524,7 +537,9 @@ export function NotchPanel() {
       if (todo) showTodo(todo);
     }
     if (shown.kind === 'track') setOwn('music');
-    if (shown.kind === 'prayer' || shown.kind === 'prayer_ask') setOwn('prayer');
+    if (shown.kind === 'prayer' || shown.kind === 'prayer_ask' || shown.kind === 'ramadan') {
+      setOwn('prayer');
+    }
     // The meeting leads there, with Join.
     if (shown.kind === 'prayer_meeting') openTab('home');
     if (shown.kind === 'finding') openTab('findings');
@@ -674,7 +689,7 @@ export function NotchPanel() {
   const pillLine: PillWords =
     floatingPill && !mascot.away
       ? prayerInPill
-        ? { kind: 'prayer', prayer: prayerInPill.prayer, time: prayerInPill.time }
+        ? { kind: 'prayer', name: prayerInPill.name, time: prayerInPill.time }
         : pillLineOf(
             mascot.mood,
             nowList.list.rows,
@@ -725,7 +740,7 @@ export function NotchPanel() {
             aria-label={
               visual === 'pill' && prayerInPill
                 ? t('prayer.pill', {
-                    name: t(`prayer.names.${prayerInPill.prayer}`),
+                    name: t(`prayer.names.${prayerInPill.name}`),
                     left: t('prayer.left.minutes', { m: prayerInPill.minutes }),
                   })
                 : visual === 'pill' && statusOn && urgent > 0
@@ -1072,19 +1087,31 @@ export function NotchPanel() {
                         onJoin={(id) => void calendar.join(id)}
                         onCheckCamera={openMirror}
                         prayerAsk={prayerAsk}
+                        fast={fastLine}
                         onPrayed={(asked) => prayer.mark(asked, true)}
                         bird={mascot.on}
                         elapsedMs={elapsedMs}
                         usage={homeUsage}
                         banner={
                           // One notice at a time: a reminder that fired comes first (Settings has a dot meanwhile).
-                          fired.size === 0 && (
+                          // A newer Pewit comes before the question about Ramadan,
+                          // which can stay open for weeks and waits in its tab and in Settings too.
+                          fired.size === 0 &&
+                          (onHome && !updateWaiting && prayer.state?.ramadan?.open ? (
+                            <div className="mb-3 shrink-0">
+                              <RamadanAsk
+                                state={prayer.state}
+                                focusable={expanded}
+                                onAnswer={prayer.setRamadan}
+                              />
+                            </div>
+                          ) : (
                             <UpdateBanner
                               updater={updater}
                               focusable={expanded}
                               onOpen={openUpdateCard}
                             />
-                          )
+                          ))
                         }
                         running={
                           (timer || (musicOnHome && music.track)) && (

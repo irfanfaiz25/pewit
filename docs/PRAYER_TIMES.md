@@ -4,7 +4,7 @@ How "Prayer times" (Indonesian: "Sholat") works: the official times of the perso
 The tasks are in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md), Phase 20 (20C to 20E); the choices and their reasons are D-168 and D-169 in
 [`DECISIONS.md`](DECISIONS.md).
 
-> Status (2026-12-30): built: the data (20C), Settings and the tab (20D), Home, the closed notch and the messages (20E), the question before a time ends (21J), a meeting over a prayer (21K).
+> Status (2026-12-30): built: the data (20C), Settings and the tab (20D), Home, the closed notch and the messages (20E), the question before a time ends (21J), a meeting over a prayer (21K), Ramadan and Jumat (22I).
 
 ## What it promises
 
@@ -13,7 +13,7 @@ The tasks are in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md), Phase 20 (2
 2. **It works without a connection** once a city was downloaded, for at least a year ahead.
 3. **It is never early in silence.** A time that is not the official one is marked "estimate", and is moved to the careful side.
 
-Not in this version: places outside Indonesia, districts (kecamatan), the call to prayer as a sound, the Hijri calendar, the direction of prayer, finding
+Not in this version: places outside Indonesia, districts (kecamatan), the call to prayer as a sound, the Hijri calendar (only the days of Ramadan are taken from it), the direction of prayer, finding
 the city by location (it needs a permission), prayer times for AI agents (MCP).
 
 ## Where the times come from
@@ -54,7 +54,7 @@ Migration `0022_prayer.sql`, append-only as always.
 | `prayer_days`  | `place_id`, `date` (key together), and the eight times as minutes from midnight                            |
 | `prayer_years` | `place_id`, `year` (key together), `fetched_at`, `source`; a row exists only when the whole year is stored |
 
-Settings (`prayer`): on, place, which prayers remind, how many minutes before, also when it begins, shown on Home, shown in the closed notch. They are in the export; the times are not,
+Settings (`prayer`): on, place, which prayers remind, how many minutes before, also when it begins, shown on Home, shown in the closed notch, "Jumat" on Fridays, and for Ramadan: on, how long before imsak, at Maghrib. They are in the export; the times are not,
 since they can be downloaded again. An import takes them only when nothing was chosen here, and switched off, so that it is never an import that starts a download.
 
 ### Is an answer right?
@@ -145,7 +145,23 @@ It goes where reminders go: the island, or a macOS notification while the screen
 - **On Home** the headline of a meeting has a second line with its prayers. It follows "Show on Home".
 - **Edges with a test:** begins or ends with the prayer, exactly 4 hours, moved before and after the message, shortened, made longer, deleted without a word from macOS, a repeating one and an occurrence changed apart, no id, a calendar that keeps changing.
 
-**Words.** Indonesian: Subuh, Dzuhur, Ashar, Maghrib, Isya, Terbit. English: Fajr, Dhuhr, Asr, Maghrib, Isha, Sunrise.
+**Jumat** (22I, D-205, D-213). On Fridays, by the city's clock, Dzuhur is called Jumat: tab, Home, closed notch, messages, the question, a meeting. A switch turns it off. Only the name
+changes: the prayer that is picked, marked and remembered is still Dzuhur, and Settings calls it that.
+
+**Ramadan** (22I, D-205, D-213). The tab counts down to imsak in the night and to Maghrib ("Buka puasa") in the day, with the next prayer on a line of its own. Home has the same under its headline. The closed notch
+also counts the last 10 minutes before imsak, and calls Maghrib "Buka puasa". The times are the stored ones; there is no new request.
+
+- **When it begins** is what the person says. The calendar of macOS (Umm al-Qura) gives a day, for 2027 Monday 8 February with 29 days, so the last day of fasting is 8 March. The government may decide on another.
+- **One question,** from five days before, between 09:00 and 21:00 where the city is: "Fasting Monday?", with Yes and Next day. It is said once a year. Without an answer it waits in the tab, on Home (with "Show on Home") and in Settings.
+- **Without an answer nothing about Ramadan is shown or said.** After it, Settings can move the first day (one day before the calendar's to two after) and the last (29 or 30 days), or turn it all off.
+- **A later first day** keeps the last day of the calendar, unless the month would then have fewer than 29 days.
+- **The night before the first day** counts to imsak already; the evening of the last day does not.
+- **Reminders,** both off until picked: 10, 30 or 60 minutes before imsak, and at Maghrib. Imsak is never announced after it began. "Time to break the fast" takes the place of "It is time for Maghrib", so it is said once. They follow the
+  rules of the others: never twice, never late, true when they show.
+- **What is kept:** the setting `prayer_ramadan` with the day that was asked about and the answer. It is not exported.
+- **Edges with a test:** every minute from two days before to two days after, in both languages; midnight; the first and the last day; WIB to WIT; a year that is only an estimate.
+
+**Words.** Indonesian: Subuh, Dzuhur, Jumat, Ashar, Maghrib, Isya, Terbit, Imsak, Buka puasa. English: Fajr, Dhuhr, Jumuah, Asr, Maghrib, Isha, Sunrise, Imsak, Iftar.
 
 **For everyone.** The arc is one picture for VoiceOver with a list of times behind it; "next" is said in words as well as in ember; nothing moves under Reduce Motion.
 

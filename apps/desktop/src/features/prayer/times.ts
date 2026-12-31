@@ -1,8 +1,13 @@
 import type { ArcRange } from '@/components/ui/ticks/arc';
-import type { Prayer, PrayerTimes, PrayerZone } from '@/lib/ipc/prayer';
+import type { Prayer, PrayerState, PrayerTimes, PrayerZone, TimeName } from '@/lib/ipc/prayer';
 
 /** The five prayers in the order of the day. */
 export const PRAYERS: readonly Prayer[] = ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+
+/** What this prayer of today is called: Dzuhur is Jumat on a Friday, for who wants that. */
+export function nameToday(prayer: Prayer, { jumat }: Pick<PrayerState, 'jumat'>): TimeName {
+  return prayer === 'dzuhur' && jumat ? 'jumat' : prayer;
+}
 
 /** The chosen prayers with this one added or taken out, in the order of the day. */
 export function toggled(chosen: readonly Prayer[], prayer: Prayer): Prayer[] {
@@ -63,4 +68,14 @@ export function daysAfter(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * 1440 * MINUTE)
     .toISOString()
     .slice(0, 10);
+}
+
+/** A day as a person names it, "Monday, February 8". At noon UTC, so it is the same day everywhere. */
+export function dayName(date: string, language: string): string {
+  return new Intl.DateTimeFormat(language, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T12:00:00Z`));
 }

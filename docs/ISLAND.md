@@ -113,6 +113,8 @@ while nothing shows it.
 Off until a city is picked in Settings → Prayer times. Pins on the day line, a headline from the reminder until the prayer begins, a moon and the minutes in the pill for the last ten, and
 messages for the prayers that were picked. "Prayed Asr yet?" (D-177) has Later, or Close when it would not ask again, and Done; it stays 15 seconds, and its detail may take two lines. A meeting over a prayer (D-178) names both, stays 8 seconds and opens Home, where the meeting has its Join. The rules are in `PRAYER_TIMES.md`.
 
+When Ramadan begins (D-213) is asked once, with Next day and Yes, and stays 15 seconds. Unanswered it waits on Home above the day line, after the news of an update. Home then has a line under its headline with the time until imsak or Maghrib.
+
 ## The mirror (D-170, D-172)
 
 A button in the top row, and "Check camera" beside Join while a meeting is on or about to start. It covers the tabs and the body, 16 by 9, until it is closed; the panel, search, Esc or a lock close it too, and opening

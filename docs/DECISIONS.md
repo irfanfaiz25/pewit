@@ -2780,6 +2780,19 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **A picture is made smaller for one answer only** and goes as an MCP image, never as text in the answer. The copy it is made from is the one a link shows.
 - Alternatives: ask the person before each reply (safer; the author chose "at once" in D-202); hold a reply back for a minute so that Undo is worth more (then "at once" is not true); a switch for pictures alone (one more thing to judge, and the text without it is often useless).
 
+## D-213: How Ramadan and Jumat work (2026-12-31, accepted; details of D-205)
+
+- **Without an answer nothing about Ramadan is shown or said.** A countdown on a day that is not one of fasting is worse than none. The question is one message a year and then waits where prayer times are.
+- **"One day later" keeps the last day of the calendar,** unless the month would have fewer than 29 days. The start and the end are decided apart; both can be changed in Settings. A last day the person chose stays when the first one moves.
+- **On Home the news of an update comes first.** The question can stay open for weeks and also waits in the tab and in Settings.
+- **The calendar says 8 February to 8 March 2027, 29 days.** The plan said 9 March, which is Eid.
+- **A name is not a prayer.** `TimeName` (Jumat, Imsak, Buka puasa) is what a time is called; what is picked, marked and remembered stays Dzuhur or Maghrib. So the switch loses nothing, and a message is never said twice under two names.
+- **Imsak is only announced before it,** never "has begun": it is a caution, not a prayer. At Maghrib one message, "Time to break the fast", takes the place of the one of Maghrib.
+- **Jumat and Ramadan are on at first, their reminders off.** The first is a name, and the second asks before it does anything.
+- **The answer is not exported.** It is about one month of one year; the choices are.
+- **`NSCalendar` of the Foundation bindings that are in the tree already.** No dependency, permission or request.
+- Alternatives: starting by the calendar and asking afterwards (wrong for a day in the years when it matters); a table of dates in the app (old in a few years); the pins of the day line renamed too (they are the prayers).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

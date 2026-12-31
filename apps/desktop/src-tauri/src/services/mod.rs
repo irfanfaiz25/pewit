@@ -135,6 +135,8 @@ pub struct Services {
     prayer_run: Mutex<prayer::Run>,
     /// Where events are read (D-121). None until `with_calendar`.
     calendar: Arc<dyn CalendarSource>,
+    /// Which day the calendar of macOS gives for Ramadan (D-213). None until `with_ramadan`.
+    ramadan: Arc<dyn RamadanSource>,
     /// When the calendar was read for meetings over a prayer, and when to read it next (D-192). Nothing: now.
     meeting_look: Mutex<Option<prayer::Look>>,
     /// Seals secret text (D-210). Without an enclave until `with_enclave`.
@@ -144,7 +146,7 @@ pub struct Services {
 pub use agent_writes::{AgentActivity, AgentChange};
 pub use agents::{Agent, NewAgentToken};
 pub use calendar::CalendarSource;
-pub use prayer::{PrayerMeeting, PrayerNotice, PrayerQuestion};
+pub use prayer::{PrayerMeeting, PrayerNotice, PrayerQuestion, RamadanSource};
 pub use prayer_http::MyQuran;
 pub use share::ShareTransport;
 pub use share_findings::{FindingsLink, FindingsOffer, StillShown};
@@ -175,6 +177,7 @@ impl Services {
             prayer: Arc::new(prayer::Unreachable),
             prayer_run: Mutex::new(prayer::Run::default()),
             calendar: Arc::new(calendar::NoCalendar),
+            ramadan: Arc::new(prayer::NoRamadan),
             meeting_look: Mutex::new(None),
             vault: vault::Vault::default(),
         }
@@ -195,6 +198,12 @@ impl Services {
     /// Connects prayer times to their source (the real one in the app, a fake in tests).
     pub fn with_prayer_source(mut self, source: Arc<dyn prayer::PrayerSource>) -> Self {
         self.prayer = source;
+        self
+    }
+
+    /// Connects the calendar that says when Ramadan is (that of macOS in the app, a fixed one in tests).
+    pub fn with_ramadan(mut self, source: Arc<dyn RamadanSource>) -> Self {
+        self.ramadan = source;
         self
     }
 

@@ -257,6 +257,7 @@ const COMMANDS: &[&str] = &[
     "prayer_mark",
     "prayer_later",
     "prayer_pause",
+    "prayer_ramadan",
     "usage_summary",
     "usage_sessions",
     "usage_status",

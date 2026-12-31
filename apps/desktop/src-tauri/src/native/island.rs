@@ -159,6 +159,15 @@ pub fn post_prayer_meeting(
     queue_message(app, IslandKind::PrayerMeeting, title, detail, about)
 }
 
+/// Whether Ramadan begins on this day, `YYYY-MM-DD` (D-205).
+pub fn post_ramadan(app: &AppHandle, title: &str, detail: &str, first: String) -> bool {
+    let about = About {
+        ramadan: Some(first),
+        ..About::default()
+    };
+    queue_message(app, IslandKind::Ramadan, title, detail, about)
+}
+
 /// What a message is about, for its buttons and its mark.
 #[derive(Default)]
 struct About {
@@ -168,6 +177,7 @@ struct About {
     prayer: Option<IslandPrayer>,
     ask: Option<PrayerAsk>,
     meeting: Option<IslandMeeting>,
+    ramadan: Option<String>,
     later: bool,
 }
 
@@ -204,6 +214,7 @@ fn queue_message(
         prayer: about.prayer,
         ask: about.ask,
         meeting: about.meeting,
+        ramadan: about.ramadan,
         later: about.later,
         agent: about.agent.map(|name| one_line(&name, TITLE_MAX)),
         stay_ms: kind.stay_ms(),
@@ -365,6 +376,7 @@ fn open_for(app: &AppHandle, message: &IslandMessage) {
         | IslandKind::Prayer
         | IslandKind::PrayerAsk
         | IslandKind::PrayerMeeting
+        | IslandKind::Ramadan
         | IslandKind::Track => {
             if app.get_webview_window(sticky::LABEL).is_some() {
                 sticky::reopen(app);

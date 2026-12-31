@@ -340,7 +340,7 @@ What it does and why is in `docs/PRAYER_TIMES.md`.
 - `store/prayer.rs` holds `prayer_days` and `prayer_years` (migration 0022). The choice is the setting `prayer`; `prayer_shown` names the city whose times are shown until a new one can take over.
 - `services/prayer.rs` runs the use cases against a `PrayerSource` trait (`prayer_http.rs` is the real one, a fake serves the tests; `http.rs` makes the client it shares with share links).
   `prayer_step` makes at most one request, never holds the database meanwhile, and works out what is left from what is stored. How the download is doing is in memory only.
-- `commands/prayer.rs` has eight thin commands. Settings has get, set, places, update, retry and pause; the notch may read, retry, mark and later. It also has the one thread (`Debouncer`) that runs the steps after a start, a wake and a
+- `commands/prayer.rs` has nine thin commands. Settings has get, set, places, update, retry, pause and ramadan; the notch may read, retry, mark, later and ramadan. It also has the one thread (`Debouncer`) that runs the steps after a start, a wake and a
   change. It sends `prayer:changed`. While off or without a city there is no request and no timer.
 - `features/prayer/` is the page side: `usePrayer` (reads on `prayer:changed`, and at each new minute only while the tab is seen), `PrayerTab`, `PrayerSection` with `CityPicker`, and the pure `times.ts` and
   `places.ts` (the search). The arc is `components/ui/ticks/TickArc` over the pure `arc.ts`.
@@ -350,6 +350,9 @@ What it does and why is in `docs/PRAYER_TIMES.md`.
   `prayer_meetings`. The calendar is read outside the database transaction. Home gets the prayers of an event from the same rule, in `CalendarEvent.prayers`.
 - The question before a time ends (D-191): `domain/prayer/ask.rs` is pure (the windows of the prayers, `Asked`, and `Rules` with `due`, `open`, `on` and `next_look`), `services/prayer/ask.rs` reads one moment and keeps `prayer_asked` and `prayer_pause`. The scheduler
   asks `prayer_ask_due` right after the reminders, because a question keeps away from them. The page gets facts (`PrayerAsk`) and words them in `ask.ts`, so a message that waited is worded anew (`renew.ts`). `now_list` has the row `prayer_ask`.
+- Ramadan and Jumat (D-213): `TimeName` is what a time is called, `Prayer` what is picked and marked. `domain/prayer/ramadan.rs` is pure (the days, the question, `check`, the goal of the fast), `services/prayer/season.rs` keeps the setting
+  `prayer_ramadan` and asks a `RamadanSource`; the real one is `native/hijri.rs` (`NSCalendar`, Umm al-Qura), a fixed one serves the tests. The scheduler asks `ramadan_ask_due`. The page gets the answer and the goals of the fast in
+  `PrayerState` and works out the countdown in `near.ts`.
 - The mirror (D-170, D-172): `features/mirror/` has `webcam.ts` (the web view's cameras behind an interface), `session.ts` (one look, no React, at most one camera), `useMirror` (the door, held by the notch) and `MirrorView`.
   `native/camera.rs` reads and asks for the permission, opens System Settings, and stops the camera through WebKit (`setCameraCaptureState`) when `screen_watch::on_away` says nobody sees the screen. Pictures never reach Rust.
 - Menus, pickers and bars say that they are open through `lib/overlays.ts`; the notch then takes the pointer as far down as they reach (D-181). `components/ui/menuPlace.ts` places what is drawn over the page.

@@ -156,6 +156,7 @@ Off until you switch them on and pick a city. The list of cities is in the app, 
 - **When:** 24 months after you pick a city, 12 more each new year, and both years again when you press "Update times". When a try fails, or a month is not there
   or not right yet, it is asked for again later. Otherwise nothing.
 - **What is kept:** the times, on your Mac. They work without a connection. Another city replaces them; switching prayer times off stops every request and leaves the times.
+- **Ramadan:** the days come from the calendar in macOS, so nothing is asked of a server. The first day you confirm is kept on your Mac until the next Ramadan and is not in an export.
 - **"Ask whether you have prayed"** (off until you pick a prayer): what you marked as prayed is kept until the next Subuh and then deleted. There is no count and no history. The day a pause ends is kept until then; Pewit does not
   ask why. Neither is in an export, in a shared link or told to an AI agent. A daily backup of the database, on your Mac, may hold the marks of the day it was made, until it is replaced after 7 days.
 - **Export:** your choices are in it, the times are not. An import keeps prayer times off until you switch them on there.

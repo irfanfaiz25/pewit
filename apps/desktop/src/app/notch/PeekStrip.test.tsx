@@ -41,7 +41,7 @@ beforeEach(async () => {
 });
 
 it('names a prayer that is near, over the work of an agent', () => {
-  const prayer = { prayer: 'maghrib', at: 0, time: '18:14', minutes: 8 } as const;
+  const prayer = { name: 'maghrib', at: 0, time: '18:14', minutes: 8 } as const;
   for (const middleSeen of [true, false]) {
     const { container, unmount } = strip({ ...working, middleSeen, prayer });
     expect(container).toHaveTextContent('Maghrib8 min');

@@ -20,6 +20,7 @@ pub mod export;
 pub mod finding_card;
 pub mod front;
 pub mod glass;
+pub mod hijri;
 pub mod instance;
 pub mod island;
 pub mod island_panel;

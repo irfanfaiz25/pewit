@@ -117,6 +117,18 @@ The rules have tests with a false clock and a false calendar. EventKit needs a M
 - [ ] A declined invitation and a whole day: nothing.
 - [ ] Leave it on for an hour: macOS does not report changes because Pewit reads (Activity Monitor: Pewit and `calaccessd` stay at rest).
 
+## Prayer times: Ramadan and Jumat (22I, D-213)
+
+The rules have tests with a false clock over the whole month. By hand, in the built app:
+
+- [ ] On a Friday: the tab, a pin on Home, the closed notch and a message say Jumat (English: Jumuah). With the switch off they say Dzuhur, without a restart.
+- [ ] From 3 February 2027 on (or with the date of the Mac moved, on a Mac where that harms nothing): one message asks when Ramadan begins. Unanswered, it waits in the tab, on Home and in Settings; an answer in one takes it from the others.
+- [ ] Next day: Settings has the later first day, and the last day fits.
+- [ ] In Ramadan: before Subuh the tab counts to imsak, in the day to "Buka puasa", and after Maghrib to the imsak of tomorrow. The next prayer is still named.
+- [ ] A reminder before imsak, and "Time to break the fast" at Maghrib without a second message for Maghrib.
+- [ ] The switch off: nothing about Ramadan anywhere.
+- [ ] VoiceOver reads the question with its buttons, and the tab says the goal of the fast first.
+
 ## Glass checklist (Phase 20B, D-167)
 
 - [ ] Every tab over a white window: all text is easy to read. Also the music looks other than Aura, and a dialog (Share, Repeat).

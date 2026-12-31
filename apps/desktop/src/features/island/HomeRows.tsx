@@ -133,7 +133,7 @@ export function HomeRows({
                 tone="ember"
                 tabIndex={tab}
                 disabled={busy === row.id}
-                aria-label={t('prayer.ask.doneLabel', { name: t(`prayer.names.${row.id}`) })}
+                aria-label={t('prayer.ask.doneLabel', { name: t(`prayer.names.${row.title}`) })}
                 onClick={() => onPrayed(row)}
               >
                 {t('prayer.ask.done')}

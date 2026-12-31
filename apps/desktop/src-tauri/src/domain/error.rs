@@ -68,6 +68,8 @@ pub enum Field {
     Place,
     /// How long the questions about prayers rest (D-177).
     Pause,
+    /// The first and the last day of Ramadan (D-213).
+    Ramadan,
     /// A piece of secret text in a note (D-200).
     Secret,
 }

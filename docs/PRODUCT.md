@@ -119,7 +119,7 @@ part of life they belong to. Light enough to never think about, private enough t
 - A developer can also ask, or say that it is meant to be like this, in up to 400 characters. The finding comes first in Not done, and the tester replies on its row or card. Only the
   tester closes a finding. A switch per link turns writing off; links from before the update have it off.
 
-### F11. Prayer times (D-168, D-169, D-171, D-177, D-178)
+### F11. Prayer times (D-168, D-169, D-171, D-177, D-178, D-205)
 
 - Off until switched on in Settings and a city is picked from the list in the app. Pewit never asks where the person is.
 - The official times of the Ministry of Religious Affairs, through myQuran, for this year and the next, checked before they are kept. They work offline; without this year's times, last
@@ -128,6 +128,8 @@ part of life they belong to. Light enough to never think about, private enough t
 - A message for the prayers that were picked: 5, 10, 15 or 30 minutes before, at its time, or both. Quiet, never twice, never more than ten minutes late.
 - For the prayers that were picked: "Prayed Asr yet?" before its time ends, with Done and Later. It can be marked in the tab before, and paused for up to 15 days. Nothing is counted, and marks are gone at the next Subuh.
 - With the calendar on, for the prayers that were picked: ten minutes before a meeting that falls over a prayer, one message with both and their times. The headline of the meeting on Home says it too.
+- On Fridays Dzuhur is called Jumat, with a switch.
+- In Ramadan, once the person confirmed its first day: a countdown to imsak and to Maghrib in the tab and on Home, and a reminder for each when picked.
 
 ### F12. Mirror (D-170, D-172)
 

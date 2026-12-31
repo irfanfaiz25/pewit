@@ -62,6 +62,7 @@ fn open_data(
         )))
         .with_prayer_source(std::sync::Arc::new(services::MyQuran::new()))
         .with_calendar(std::sync::Arc::new(native::calendar::EventKit))
+        .with_ramadan(std::sync::Arc::new(native::hijri::UmmAlQura))
         .with_enclave(std::sync::Arc::new(native::enclave::SecureEnclave::new(
             &native::locale::preferred_language(),
         ))),
@@ -476,6 +477,7 @@ pub fn run() {
             commands::prayer_mark,
             commands::prayer_later,
             commands::prayer_pause,
+            commands::prayer_ramadan,
             commands::calendar_state,
             commands::calendar_enabled_set,
             commands::calendar_next,

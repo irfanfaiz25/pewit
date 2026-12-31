@@ -42,6 +42,8 @@ interface HomeViewProps {
   onCheckCamera: () => void;
   /** The prayer that is asked about, and how many minutes its time has left. */
   prayerAsk?: { ask: PrayerAsk; minutes: number } | null;
+  /** What a day of fasting counts down to, already in words (D-205). */
+  fast?: string | null;
   /** Marks a prayer as prayed (D-177). */
   onPrayed: (prayer: Prayer) => Promise<unknown>;
   /** Keeps the buttons out of the tab order while the panel is closed. */
@@ -93,6 +95,7 @@ export function HomeView({
   onJoin,
   onCheckCamera,
   prayerAsk = null,
+  fast = null,
   onPrayed,
   focusable,
   usage = null,
@@ -160,9 +163,9 @@ export function HomeView({
         : null;
   const titleOf = (row: NowRow): string =>
     row.kind === 'prayer_ask'
-      ? t('prayer.ask.title', { name: t(`prayer.names.${row.id}`) })
+      ? t('prayer.ask.title', { name: t(`prayer.names.${row.title}`) })
       : row.kind === 'prayer'
-        ? t(`prayer.names.${row.id}`)
+        ? t(`prayer.names.${row.title}`)
         : isFindings(row) && several(row)
           ? t(`home.now.${row.kind}.title`, { count: row.count ?? 1 })
           : row.title;
@@ -183,7 +186,7 @@ export function HomeView({
       case 'reminder':
         return row.time ? t('home.now.at', { time: formatTime(row.time, language) }) : '';
       case 'prayer': {
-        const moment = moments.find((one) => one.kind === 'prayer' && one.id === row.id);
+        const moment = moments.find((one) => one.kind === 'prayer' && one.id === row.title);
         return moment ? `${timeOf(moment)}, ${away(moment.at)}` : (row.time ?? '');
       }
       case 'prayer_ask':
@@ -227,7 +230,7 @@ export function HomeView({
     const when = [timeOf(moment), on ? t('home.day.happening') : away(moment.at)];
     if (moment.kind === 'usage') when.push(t('home.day.used', { percent: moment.percent ?? 0 }));
     const prayers = moment.prayers
-      ?.map(({ prayer, time }) => `${t(`prayer.names.${prayer}`)} ${time}`)
+      ?.map(({ name, time }) => `${t(`prayer.names.${name}`)} ${time}`)
       .join(', ');
     const actions = {
       todo: () => (
@@ -321,7 +324,7 @@ export function HomeView({
           tone="ember"
           tabIndex={tab}
           disabled={busy === row.id}
-          aria-label={t('prayer.ask.doneLabel', { name: t(`prayer.names.${row.id}`) })}
+          aria-label={t('prayer.ask.doneLabel', { name: t(`prayer.names.${row.title}`) })}
           onClick={() => prayed(row)}
         >
           {t('prayer.ask.done')}
@@ -433,6 +436,7 @@ export function HomeView({
           {headline.also && (
             <p className="text-ink-2 truncate text-[13px] tabular-nums">{headline.also}</p>
           )}
+          {fast && <p className="text-ink-2 truncate text-[13px] tabular-nums">{fast}</p>}
         </div>
         {headline.actions}
       </div>

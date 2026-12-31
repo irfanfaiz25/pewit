@@ -124,4 +124,5 @@ permissions = [
   "allow-prayer-update",
   "allow-prayer-retry",
   "allow-prayer-pause",
+  "allow-prayer-ramadan",
 ]

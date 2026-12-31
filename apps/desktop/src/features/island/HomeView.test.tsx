@@ -122,7 +122,7 @@ describe('HomeView', () => {
       title: '',
       time: '14:08',
     });
-    const near = row({ kind: 'prayer', id: 'ashar', title: '', time: '14:08', spaceId: null });
+    const near = row({ kind: 'prayer', id: 'ashar', title: 'ashar', time: '14:08', spaceId: null });
     const { container, onOpenTab, unmount } = setup(
       { rows: [row({}), near] },
       {},
@@ -147,8 +147,8 @@ describe('HomeView', () => {
   it('leads with a question about a prayer and answers it, also from the list', async () => {
     const rows = [
       row({}),
-      row({ kind: 'prayer_ask', id: 'ashar', title: '', time: '18:14', spaceId: null }),
-      row({ kind: 'prayer', id: 'maghrib', title: '', time: '18:14', spaceId: null }),
+      row({ kind: 'prayer_ask', id: 'ashar', title: 'ashar', time: '18:14', spaceId: null }),
+      row({ kind: 'prayer', id: 'maghrib', title: 'maghrib', time: '18:14', spaceId: null }),
     ];
     const prayerAsk = { ask: ASHAR, minutes: 9 };
     const { container, onPrayed, reload, unmount } = setup({ rows }, {}, { prayerAsk });
@@ -393,8 +393,8 @@ describe('HomeView', () => {
         ...{ key: 'meeting-m1', kind: 'meeting', id: 'm1', title: 'Weekly review' },
         ...{ at: 14 * 60 + 5, ends: 16 * 60 },
         prayers: [
-          { prayer: 'ashar', time: '15:20' },
-          { prayer: 'maghrib', time: '18:14 WIB' },
+          { name: 'ashar', time: '15:20' },
+          { name: 'maghrib', time: '18:14 WIB' },
         ],
       });
       setup({}, {}, { moments: [meeting] });

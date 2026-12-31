@@ -13,22 +13,28 @@ use rusqlite::Connection;
 use super::{Moment, Services};
 use crate::domain::civil::{Date, DateTime, Shift, format_date};
 use crate::domain::error::{AppError, Field, Reason};
+use crate::domain::now::NowPrayer;
+use crate::domain::prayer::Prayer;
+use crate::domain::prayer::TimeName;
 use crate::domain::prayer::answer::{self, Answer, Days, Wrong};
 use crate::domain::prayer::day::{self, PrayerDay};
 use crate::domain::prayer::month::Month;
 use crate::domain::prayer::place::{self, PrayerPlace};
 use crate::domain::prayer::plan;
 use crate::domain::prayer::prefs::PrayerPrefs;
-use crate::domain::prayer::remind::{self, Notice, Slot, Stage, Told};
+use crate::domain::prayer::ramadan::{self, Kept, Ramadan};
+use crate::domain::prayer::remind::{self, Call, Notice, Slot, Stage, Told};
 use crate::domain::prayer::view::{NextPrayer, PrayerProblem, PrayerState};
 use crate::store::{prayer as store, settings};
 
 mod ask;
 mod meeting;
+mod season;
 
 pub use ask::PrayerQuestion;
 pub(super) use meeting::forget_meetings;
 pub use meeting::{Look, PrayerMeeting};
+pub use season::{NoRamadan, RamadanSource};
 
 /// What the person chose, as JSON.
 pub(super) const PRAYER: &str = "prayer";
@@ -40,6 +46,8 @@ const PRAYER_ASKED: &str = "prayer_asked";
 const PRAYER_PAUSE: &str = "prayer_pause";
 /// The meetings that were announced, as ids and starts (D-178). Not exported.
 const PRAYER_MEETINGS: &str = "prayer_meetings";
+/// Which Ramadan was asked about, and what the person said, as JSON (D-213). Not exported: it is about one year.
+const PRAYER_RAMADAN: &str = "prayer_ramadan";
 /// The place whose times are shown: the wanted one, or the one before it until the new one can take over.
 const PRAYER_SHOWN: &str = "prayer_shown";
 
@@ -239,6 +247,10 @@ fn prefs_of(conn: &Connection) -> Result<PrayerPrefs, AppError> {
     Ok(PrayerPrefs::parse(settings::get(conn, PRAYER)?.as_deref()))
 }
 
+fn kept_of(conn: &Connection) -> Result<Kept, AppError> {
+    Ok(Kept::parse(settings::get(conn, PRAYER_RAMADAN)?.as_deref()))
+}
+
 fn shown_of(conn: &Connection) -> Result<Option<&'static PrayerPlace>, AppError> {
     Ok(settings::get(conn, PRAYER_SHOWN)?
         .as_deref()
@@ -268,6 +280,9 @@ fn off(prefs: PrayerPrefs) -> PrayerState {
         date: None,
         today: None,
         next: None,
+        jumat: false,
+        fast: None,
+        ramadan: None,
         ask: None,
         prayed: false,
         paused_until: None,
@@ -286,6 +301,10 @@ struct Shown {
     yesterday: Option<PrayerDay>,
     today: Option<PrayerDay>,
     tomorrow: Option<PrayerDay>,
+    /// Whether Dzuhur is called Jumat on a Friday.
+    jumat: bool,
+    /// The days of fasting, once the person said when they are.
+    ramadan: Option<Ramadan>,
 }
 
 impl Shown {
@@ -301,6 +320,12 @@ impl Shown {
             yesterday: day_of(conn, place, local.date().plus_days(-1))?,
             today: day_of(conn, place, local.date())?,
             tomorrow: day_of(conn, place, local.date().plus_days(1))?,
+            jumat: prefs.jumat,
+            ramadan: if prefs.ramadan {
+                kept_of(conn)?.chosen()
+            } else {
+                None
+            },
         }))
     }
 
@@ -312,28 +337,44 @@ impl Shown {
             .then(|| self.place.zone.text())
     }
 
-    /// The prayers of today and tomorrow, as far as they are known.
-    fn slots(&self) -> Vec<Slot> {
+    /// Today and tomorrow, as far as they are known.
+    fn days(&self) -> impl Iterator<Item = (Date, PrayerDay)> {
         let date = self.local.date();
         [(date, self.today), (date.plus_days(1), self.tomorrow)]
             .into_iter()
-            .filter_map(|(date, day)| Some(day::slots(date, day?, self.place.zone)))
-            .flatten()
+            .filter_map(|(date, day)| Some((date, day?)))
+    }
+
+    /// The prayers of those days.
+    fn slots(&self) -> Vec<Slot> {
+        self.days()
+            .flat_map(|(date, day)| day::slots(date, day, self.place.zone, self.jumat))
             .collect()
+    }
+
+    /// The times with messages in those days: the prayers that remind, and what was chosen about fasting.
+    fn calls(&self, prefs: &PrayerPrefs) -> Vec<Call> {
+        let mut calls = remind::prayers(&self.slots(), prefs);
+        for (date, day) in self.days() {
+            if self.ramadan.is_some_and(|ramadan| ramadan.has(date)) {
+                remind::add_fast(&mut calls, date, day, self.place.zone, prefs);
+            }
+        }
+        calls
     }
 }
 
 /// What there is to say now, and where it is about.
 fn due(conn: &Connection, now_ms: i64) -> Result<Option<(Shown, Vec<Notice>, Told)>, AppError> {
     let prefs = prefs_of(conn)?;
-    if prefs.remind.is_empty() {
+    if !prefs.reminds() {
         return Ok(None);
     }
     let Some(shown) = Shown::read(conn, &prefs, now_ms)? else {
         return Ok(None);
     };
     let told = Told::parse(settings::get(conn, PRAYER_TOLD)?.as_deref());
-    let notices = remind::due(&shown.slots(), now_ms, &prefs, &told);
+    let notices = remind::due(&shown.calls(&prefs), now_ms, &told);
     Ok((!notices.is_empty()).then_some((shown, notices, told)))
 }
 
@@ -446,11 +487,17 @@ impl Services {
                 return Ok(off(prefs));
             };
             let asking = ask::AskView::read(conn, &prefs, &shown, moment)?;
+            let ramadan = self.ramadan_view(conn, &prefs, shown.local.date())?;
+            let fast = shown.ramadan.and_then(|ramadan| {
+                let zone = shown.place.zone;
+                ramadan::goal(ramadan, shown.local, shown.today, shown.tomorrow, zone)
+            });
             let Shown {
                 place,
                 local,
                 today,
                 tomorrow,
+                jumat,
                 ..
             } = shown;
             let date = local.date();
@@ -478,10 +525,13 @@ impl Services {
                 date: Some(format_date(date)),
                 today,
                 next: next.map(|next| NextPrayer {
-                    prayer: next.prayer,
+                    name: TimeName::of(next.prayer, next.at.date(), jumat),
                     at: place.zone.instant_of(next.at),
                     estimate: next.estimate,
                 }),
+                jumat: TimeName::of(Prayer::Dzuhur, date, jumat) == TimeName::Jumat,
+                fast,
+                ramadan,
                 ask: asking.ask,
                 prayed: asking.prayed,
                 paused_until: asking.paused_until,
@@ -521,7 +571,7 @@ impl Services {
     pub fn prayer_next_due(&self) -> Result<Option<i64>, AppError> {
         self.read(|conn, moment| {
             let prefs = prefs_of(conn)?;
-            if prefs.remind.is_empty() {
+            if !prefs.reminds() {
                 return Ok(None);
             }
             let Some(shown) = Shown::read(conn, &prefs, moment.now_ms)? else {
@@ -529,16 +579,15 @@ impl Services {
             };
             let told = Told::parse(settings::get(conn, PRAYER_TOLD)?.as_deref());
             Ok(remind::next_look(
-                &shown.slots(),
+                &shown.calls(&prefs),
                 moment.now_ms,
-                &prefs,
                 &told,
             ))
         })
     }
 
-    /// The prayer that leads Home now, as its id and its time.
-    pub(super) fn prayer_near(&self) -> Result<Option<(String, String)>, AppError> {
+    /// The prayer that leads Home now.
+    pub(super) fn prayer_near(&self) -> Result<Option<NowPrayer>, AppError> {
         self.read(|conn, moment| {
             let prefs = prefs_of(conn)?;
             if !prefs.on_home || prefs.remind.is_empty() {
@@ -547,8 +596,13 @@ impl Services {
             let Some(shown) = Shown::read(conn, &prefs, moment.now_ms)? else {
                 return Ok(None);
             };
-            Ok(remind::near(&shown.slots(), moment.now_ms, &prefs)
-                .map(|slot| (slot.prayer.id().to_owned(), remind::clock_text(slot.minute))))
+            Ok(
+                remind::near(&shown.slots(), moment.now_ms, &prefs).map(|slot| NowPrayer {
+                    id: slot.prayer.id().to_owned(),
+                    name: slot.name.id().to_owned(),
+                    time: remind::clock_text(slot.minute),
+                }),
+            )
         })
     }
 

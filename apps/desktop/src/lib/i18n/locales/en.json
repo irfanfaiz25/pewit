@@ -1384,7 +1384,9 @@
         "home": "Show on Home",
         "homeHint": "A mark on the day line for each prayer still to come, and a question that waits for an answer.",
         "notch": "Show in the closed notch",
-        "notchHint": "The last 10 minutes before a prayer."
+        "notchHint": "The last 10 minutes before a prayer.",
+        "jumat": "Say Jumuah on Fridays",
+        "jumatHint": "In the place of Dhuhr, everywhere Pewit names it."
       },
       "ask": {
         "label": "Ask whether you have prayed",
@@ -1403,6 +1405,16 @@
         "label": "Meetings over a prayer",
         "hint": "Ten minutes before a meeting starts, one message names the prayers that begin during it. Nothing is said until you pick a prayer.",
         "which": "Prayers to look for in meetings"
+      },
+      "ramadan": {
+        "label": "Ramadan",
+        "hint": "Counts down to imsak at night and to Maghrib by day. Five days before, Pewit asks when it starts: the day is from the calendar of your Mac, and the government may decide on another.",
+        "first": "First day of fasting",
+        "last": "Last day of fasting",
+        "imsak": "Remind before imsak",
+        "off": "Off",
+        "iftar": "Say when it is time to break the fast",
+        "iftarHint": "One message at Maghrib, on days of fasting."
       }
     },
     "secretNotice": {
@@ -1741,7 +1753,8 @@
       "stopped": "Open the report in Settings",
       "findings_answered": "Open what a developer wrote: {{title}}",
       "prayer_ask": "Open the Prayer times tab: {{title}}",
-      "prayer_meeting": "Open Home: {{title}}"
+      "prayer_meeting": "Open Home: {{title}}",
+      "ramadan": "Open the Prayer times tab: {{title}}"
     },
     "action": {
       "checkin": "Open",
@@ -1757,7 +1770,8 @@
     "prayer": {
       "near_one": "{{name}} in {{count}} minute",
       "near_other": "{{name}} in {{count}} minutes",
-      "begun": "It is time for {{name}}"
+      "begun": "It is time for {{name}}",
+      "iftar": "Time to break the fast"
     }
   },
   "share": {
@@ -2445,7 +2459,9 @@
       "maghrib": "Maghrib",
       "isya": "Isha",
       "imsak": "Imsak",
-      "terbit": "Sunrise"
+      "terbit": "Sunrise",
+      "jumat": "Jumuah",
+      "iftar": "Iftar"
     },
     "left": {
       "minutes": "{{m}} min",
@@ -2485,6 +2501,16 @@
       "marked": "Prayed {{name}}",
       "unmark": "Prayed {{name}}, undo",
       "paused": "Questions paused until {{date}}."
+    },
+    "fastSaid": "{{name}}: {{time}}, in {{left}}.",
+    "fastLine": "{{name}} {{time}}, in {{left}}",
+    "ramadan": {
+      "label": "When Ramadan starts",
+      "starts": "Ramadan starts on {{date}}?",
+      "started": "Ramadan started on {{date}}?",
+      "yes": "Yes",
+      "later": "One day later",
+      "next": "Next day"
     }
   },
   "mirror": {

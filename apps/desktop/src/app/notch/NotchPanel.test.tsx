@@ -6,8 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { expectAccessible } from '@/test/a11y';
 import { aState, aTrack } from '@/test/music';
-import { aPrayerState, ASHAR, OFF } from '@/test/prayer';
+import { aPrayerState, ASHAR, OFF, RAMADAN } from '@/test/prayer';
 import type { PrayerState } from '@/lib/ipc/prayer';
+import type { UpdaterState } from '@/lib/ipc/updater';
 import { dateThere } from '@/features/prayer/times';
 import type { MusicState } from '@/lib/ipc/music';
 import { reminder } from '@/features/reminders/testing';
@@ -28,6 +29,8 @@ let timer: unknown = null;
 let music: MusicState | null = null;
 /** Prayer times (Phase 20): off unless a test turns them on. */
 let prayer: PrayerState = OFF;
+/** The version that waits (D-141): none unless a test has one. */
+let updater: Partial<UpdaterState> | null = null;
 
 /** Whether the native glass is behind the open panel (D-167). */
 let glass = false;
@@ -97,6 +100,8 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
       return Promise.resolve({ rows: waiting, more: 0, urgent });
     case 'todos_counts':
       return Promise.resolve({ today: 1, upcoming: 0, overdue, open: 1, done: 0 });
+    case 'updater_state':
+      return Promise.resolve(updater);
     case 'todos_sorts_get':
       return Promise.resolve({});
     case 'todos_list':
@@ -150,6 +155,7 @@ describe('NotchPanel (the open panel)', () => {
     timer = null;
     music = null;
     prayer = OFF;
+    updater = null;
     findings = false;
     glass = false;
     await i18n.changeLanguage('en');
@@ -370,7 +376,7 @@ describe('NotchPanel (the open panel)', () => {
     return aPrayerState({
       date: dateThere(Date.now(), 'WIB'),
       today: null,
-      next: { prayer: 'ashar', at, estimate: false },
+      next: { name: 'ashar', at, estimate: false },
     });
   };
 
@@ -418,7 +424,7 @@ describe('NotchPanel (the open panel)', () => {
           kind: 'prayer',
           title: 'Asr in 8 minutes',
           detail: '15:20, Kota Bandung',
-          prayer: { prayer: 'ashar', at: prayer.next?.at },
+          prayer: { name: 'ashar', at: prayer.next?.at },
           stayMs: 8000,
         },
       }),
@@ -430,6 +436,42 @@ describe('NotchPanel (the open panel)', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Remind me' }));
     expect(invoke).toHaveBeenCalledWith('settings_open', { section: 'prayer' });
+  });
+
+  it('asks on Home when Ramadan starts, and counts down to the end of the fast', async () => {
+    prayer = aPrayerState({ date: '2027-02-05', ramadan: RAMADAN });
+    render(<NotchPanel />);
+    await act(async () => {});
+    await userEvent.click(screen.getByRole('button', { name: 'Open Pewit' }));
+    const yes = await screen.findByRole('button', { name: 'Yes' });
+    fireEvent.click(yes);
+    expect(invoke).toHaveBeenCalledWith('prayer_ramadan', { first: '2027-02-08', days: null });
+
+    const at = (Math.floor(Date.now() / 60_000) + 125) * 60_000;
+    prayer = aPrayerState({
+      ...{ date: dateThere(Date.now(), 'WIB'), today: null, next: null },
+      ...{ ramadan: { ...RAMADAN, open: false }, fast: { name: 'iftar', at, estimate: false } },
+    });
+    await act(async () => handlers.get('prayer:changed')?.({ payload: null }));
+    expect(screen.queryByRole('button', { name: 'Yes' })).toBeNull();
+    expect(screen.getByText(/^Iftar .*in 2 h [45] min$/)).toBeInTheDocument();
+    prayer = { ...prayer, prefs: { ...prayer.prefs, onHome: false } };
+    await act(async () => handlers.get('prayer:changed')?.({ payload: null }));
+    expect(screen.queryByText(/^Iftar /)).toBeNull();
+  });
+
+  it('shows a newer Pewit before the question about Ramadan, which can wait for weeks', async () => {
+    prayer = aPrayerState({ date: '2027-02-05', ramadan: RAMADAN });
+    updater = {
+      ...{ available: { version: '1.2.0', notes: null }, skipped: false },
+      phase: { kind: 'idle' },
+    };
+    await openPanel();
+    expect(await screen.findByRole('button', { name: 'Install' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Yes' })).toBeNull();
+    updater = { ...updater, skipped: true };
+    await act(async () => handlers.get('updater://changed')?.({ payload: null }));
+    expect(await screen.findByRole('button', { name: 'Yes' })).toBeInTheDocument();
   });
 
   it('answers a question about a prayer from the message, and reads Home again', async () => {

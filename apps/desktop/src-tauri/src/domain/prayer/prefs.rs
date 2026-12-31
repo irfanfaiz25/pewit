@@ -11,6 +11,9 @@ pub const LEADS: [u8; 5] = [0, 5, 10, 15, 30];
 /// How long before the time of a prayer ends it can be asked about, in minutes.
 pub const ASK_WAITS: [u8; 3] = [15, 30, 45];
 
+/// The waits offered before imsak, in minutes; 0 is no reminder.
+pub const IMSAK_WAITS: [u8; 4] = [0, 10, 30, 60];
+
 /// The hours offered for Isya: every half hour from 20:30 to 03:00.
 fn is_isya_hour(minute: Minute) -> bool {
     minute.is_multiple_of(30) && (minute <= 180 || (1230..1440).contains(&minute))
@@ -41,6 +44,14 @@ pub struct PrayerPrefs {
     pub isya_until: Minute,
     /// The prayers to name when a meeting falls over them (D-178). Only while the calendar is on.
     pub meetings: Vec<Prayer>,
+    /// Dzuhur is called Jumat on Fridays (D-213).
+    pub jumat: bool,
+    /// Ask when Ramadan begins, and count down to imsak and Maghrib in it (D-205).
+    pub ramadan: bool,
+    /// How many minutes before imsak to say so (10, 30 or 60); 0 is not at all.
+    pub imsak_minutes: u8,
+    /// Say when it is time to break the fast.
+    pub iftar: bool,
 }
 
 impl Default for PrayerPrefs {
@@ -57,6 +68,10 @@ impl Default for PrayerPrefs {
             ask_minutes: 30,
             isya_until: 1320,
             meetings: Vec::new(),
+            jumat: true,
+            ramadan: true,
+            imsak_minutes: 0,
+            iftar: false,
         }
     }
 }
@@ -82,6 +97,9 @@ impl PrayerPrefs {
         if !ASK_WAITS.contains(&self.ask_minutes) {
             self.ask_minutes = Self::default().ask_minutes;
         }
+        if !IMSAK_WAITS.contains(&self.imsak_minutes) {
+            self.imsak_minutes = Self::default().imsak_minutes;
+        }
         if !is_isya_hour(self.isya_until) {
             self.isya_until = Self::default().isya_until;
         }
@@ -89,6 +107,11 @@ impl PrayerPrefs {
             self.lead_minutes = Self::default().lead_minutes;
         }
         self
+    }
+
+    /// Whether anything about prayers or fasting is said by itself.
+    pub fn reminds(&self) -> bool {
+        !self.remind.is_empty() || (self.ramadan && (self.imsak_minutes > 0 || self.iftar))
     }
 
     /// The place to ask for, or none while it is off.
@@ -133,6 +156,10 @@ mod tests {
             ask_minutes: 45,
             isya_until: 30,
             meetings: vec![Prayer::Maghrib],
+            jumat: false,
+            ramadan: false,
+            imsak_minutes: 60,
+            iftar: true,
         };
         let text = serde_json::to_string(&prefs).unwrap();
         assert_eq!(PrayerPrefs::parse(Some(&text)), prefs);
@@ -148,7 +175,7 @@ mod tests {
     fn what_does_not_exist_is_dropped() {
         let prefs = PrayerPrefs::parse(Some(
             r#"{"enabled":true,"placeId":"gone","remind":["isya","subuh","isya"],"leadMinutes":7,
-                "ask":["isya","ashar","isya"],"askMinutes":5,"isyaUntil":1000,"meetings":["isya","ashar","isya"]}"#,
+                "ask":["isya","ashar","isya"],"askMinutes":5,"isyaUntil":1000,"meetings":["isya","ashar","isya"],"imsakMinutes":20}"#,
         ));
         assert_eq!(prefs.place_id, None);
         assert_eq!(prefs.remind, [Prayer::Subuh, Prayer::Isya]);
@@ -156,6 +183,8 @@ mod tests {
         assert_eq!(prefs.ask, [Prayer::Ashar, Prayer::Isya]);
         assert_eq!(prefs.meetings, [Prayer::Ashar, Prayer::Isya]);
         assert_eq!((prefs.ask_minutes, prefs.isya_until), (30, 1320));
+        assert_eq!(prefs.imsak_minutes, 0);
+        assert!(prefs.jumat && prefs.ramadan && !prefs.iftar, "from beta.24");
         assert!(!prefs.at_time, "saved before there was such a choice");
         assert!(prefs.enabled);
     }

@@ -10,11 +10,13 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::commands::{TIMER_CHANGED, changed};
 use crate::domain::checkin::Checkin;
+use crate::domain::civil::{Date, format_date};
 use crate::domain::error::Entity;
 use crate::domain::findings::news::{News, Ready, Wrote, news};
 use crate::domain::island::{IslandKind, stopped_notice};
 use crate::domain::model::FiredReminder;
 use crate::domain::prayer::ask::words as ask_words;
+use crate::domain::prayer::ramadan::words as ramadan_words;
 use crate::domain::prayer::remind::{IslandPrayer, words as prayer_words};
 use crate::domain::timer::{MINUTE_MS, Timer, TimerKind, TimerPhase};
 use crate::scheduler::Notifier;
@@ -204,8 +206,8 @@ impl Notifier for SystemNotifier {
         {
             let (title, detail) = prayer_words(&language, notice, place, *zone);
             let about = IslandPrayer {
-                prayer: notice.slot.prayer,
-                at: notice.slot.at,
+                name: notice.call.name,
+                at: notice.call.at,
             };
             if island::post_prayer(&self.app, &title, &detail, about) {
                 continue;
@@ -234,6 +236,15 @@ impl Notifier for SystemNotifier {
         if island::post_prayer_meeting(&self.app, &title, &detail, meeting.about()) {
             return;
         }
+        notices::send(&self.app, &title, &detail, Leads::App);
+    }
+
+    fn ramadan_asked(&self, first: Date) {
+        let (title, detail) = ramadan_words(&super::locale::preferred_language(), first);
+        if island::post_ramadan(&self.app, &title, &detail, format_date(first)) {
+            return;
+        }
+        // Without buttons: the question waits in the tab, on Home and in Settings.
         notices::send(&self.app, &title, &detail, Leads::App);
     }
 

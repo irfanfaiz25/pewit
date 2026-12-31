@@ -52,6 +52,8 @@ pub enum IslandKind {
     PrayerAsk,
     /// A meeting that starts soon falls over a prayer (D-178); a click opens Home, where the meeting is.
     PrayerMeeting,
+    /// Whether Ramadan begins on the day the calendar says (D-205). It offers Yes and one day later.
+    Ramadan,
     /// Another track started (D-143); a click opens the Music tab. The page draws the track itself.
     Track,
     /// Developers fixed findings (19H, D-164); a click opens the Findings tab on what is ready to check.
@@ -74,7 +76,7 @@ impl IslandKind {
             Self::Track => 4_000,
             Self::Reminder | Self::Timer | Self::Prayer | Self::PrayerMeeting => 8_000,
             // A question: long enough to read and answer.
-            Self::UpdateAsk | Self::PrayerAsk => 15_000,
+            Self::UpdateAsk | Self::PrayerAsk | Self::Ramadan => 15_000,
             Self::Stopped => 8_000,
             // Who, what, which finding and where: four things to take in (D-194).
             Self::FindingsReady | Self::FindingsAnswered => 12_000,
@@ -112,6 +114,8 @@ pub struct IslandMessage {
     pub ask: Option<PrayerAsk>,
     /// The meeting a message about one is about: held back by an open panel, it is dropped when it is no longer true.
     pub meeting: Option<IslandMeeting>,
+    /// The first day of Ramadan a question is about, `YYYY-MM-DD`, for its buttons.
+    pub ramadan: Option<String>,
     /// Whether "Later" would ask again.
     pub later: bool,
     pub stay_ms: u32,
@@ -290,6 +294,7 @@ mod tests {
             prayer: None,
             ask: None,
             meeting: None,
+            ramadan: None,
             later: false,
             stay_ms: kind.stay_ms(),
         }

@@ -115,6 +115,18 @@ pub async fn prayer_pause(app: AppHandle, until: Option<String>) -> Result<Praye
     prayer_get(app).await
 }
 
+/// When Ramadan begins (`YYYY-MM-DD`), as the person says, and how many days it has: 29 or 30, or none for what fits (D-213).
+#[tauri::command]
+pub async fn prayer_ramadan(
+    app: AppHandle,
+    first: String,
+    days: Option<u8>,
+) -> Result<PrayerState, AppError> {
+    run(&app, move |s| s.ramadan_set(&first, days)).await?;
+    prayer_changed(&app);
+    prayer_get(app).await
+}
+
 /// Every city there is to pick, from the list in the app.
 #[tauri::command]
 pub async fn prayer_places() -> Vec<PrayerPlace> {

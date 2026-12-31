@@ -282,6 +282,7 @@ const SETTINGS = [
   'prayer_update',
   'prayer_retry',
   'prayer_pause',
+  'prayer_ramadan',
 ];
 const SHARE = [
   'shares_list',
@@ -377,6 +378,7 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'prayer_retry',
       'prayer_mark',
       'prayer_later',
+      'prayer_ramadan',
       'music_get',
       'music_art',
       'music_act',

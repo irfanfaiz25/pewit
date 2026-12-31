@@ -5,13 +5,21 @@ import '@/styles/index.css';
 import { Reveal } from '@/app/notch/Reveal';
 import { IslandView } from '@/app/notch/IslandView';
 import { PrayerSection } from '@/features/prayer/PrayerSection';
+import { RamadanAsk } from '@/features/prayer/RamadanAsk';
 import { PrayerTab } from '@/features/prayer/PrayerTab';
 import { HomeView } from '@/features/island/HomeView';
 import { NotchTabs, type NotchTab } from '@/features/island/NotchTabs';
 import type { NowRow } from '@/lib/ipc/now';
 import { askWords } from '@/features/prayer/ask';
 import { usePrayer } from '@/features/prayer/usePrayer';
-import type { Prayer, PrayerApi, PrayerAsk, PrayerPrefs, PrayerState } from '@/lib/ipc/prayer';
+import type {
+  Prayer,
+  PrayerApi,
+  PrayerAsk,
+  PrayerPrefs,
+  PrayerState,
+  TimeName,
+} from '@/lib/ipc/prayer';
 import { MusicMessage, MusicStrip, MusicTab } from '@/features/music/MusicViews';
 import type { Music } from '@/features/music/useMusic';
 import { NotesSection } from '@/features/notes/NotesSection';
@@ -337,13 +345,21 @@ function Card() {
 // Ashar in Bandung, half an hour before Maghrib. With `prayed` it is marked, with `paused` nothing is asked.
 const MAGHRIB = Date.parse('2026-12-31T18:14:00+07:00');
 const ASHAR: PrayerAsk = {
-  ...{ prayer: 'ashar', end: 'maghrib', endsAt: MAGHRIB, time: '18:14', estimate: false },
+  ...{
+    prayer: 'ashar',
+    name: 'ashar',
+    end: 'maghrib',
+    endsAt: MAGHRIB,
+    time: '18:14',
+    estimate: false,
+  },
 };
 const ALL: Prayer[] = ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'];
 let prayerState: PrayerState = {
   prefs: {
     ...{ enabled: true, placeId: 'x', remind: ALL, leadMinutes: 10, atTime: true, onHome: true },
     ...{ inNotch: true, ask: ALL, askMinutes: 30, isyaUntil: 1320, meetings: ALL },
+    ...{ jumat: true, ramadan: true, imsakMinutes: 30, iftar: true },
   },
   place: { id: 'x', name: 'Kota Bandung', province: 'Jawa Barat', zone: 'WIB' },
   pending: null,
@@ -355,7 +371,18 @@ let prayerState: PrayerState = {
     },
     estimate: false,
   },
-  next: { prayer: 'maghrib', at: MAGHRIB, estimate: false },
+  next: ask.has('fasting')
+    ? { name: 'ashar', at: MAGHRIB - 173 * 60_000, estimate: false }
+    : { name: 'maghrib', at: MAGHRIB, estimate: false },
+  jumat: ask.has('fasting'),
+  fast: ask.has('fasting') ? { name: 'iftar', at: MAGHRIB, estimate: false } : null,
+  // Wednesday and September are the longest words there are.
+  ramadan: ask.has('ramadan')
+    ? {
+        ...{ open: ask.get('ramadan') !== 'answered', first: '2027-09-29', days: 29 },
+        offered: ['2027-09-28', '2027-09-29', '2027-09-30', '2027-10-01'],
+      }
+    : null,
   ask: ask.has('paused') ? null : ASHAR,
   prayed: ask.has('prayed'),
   pausedUntil: ask.has('paused') ? '2027-01-02' : null,
@@ -374,13 +401,19 @@ const prayerApi: PrayerApi = {
   mark: (_, prayed) => becomes({ prayed }),
   later: () => Promise.resolve(),
   pause: (pausedUntil) => becomes({ pausedUntil }),
+  ramadan: () => becomes({}),
   onChanged: () => Promise.resolve(nothing),
 };
 
 function PrayerPlace() {
   const prayer = usePrayer(prayerApi, { active: false });
+  const before = ask.has('fasting') ? 250 : 30;
   return (
-    <PrayerTab prayer={{ ...prayer, now: MAGHRIB - 30 * 60_000 }} focusable onRemind={nothing} />
+    <PrayerTab
+      prayer={{ ...prayer, now: MAGHRIB - before * 60_000 }}
+      focusable
+      onRemind={nothing}
+    />
   );
 }
 
@@ -393,13 +426,15 @@ function PrayerSettings() {
 }
 
 function PrayerMessage() {
-  const about = { ...ASHAR, prayer: (ask.get('prayer') ?? 'ashar') as Prayer };
+  const name = (ask.get('prayer') ?? 'ashar') as TimeName;
+  const about = { ...ASHAR, name };
   return (
     <div className="relative" style={{ height: 88 }}>
       <IslandView
         message={{
           ...{ id: 1, kind: 'prayer_ask', stayMs: 15_000, ask: about, later: !ask.has('last') },
           ...{ reminderId: null, agent: null, findingId: null, prayer: null, meeting: null },
+          ramadan: null,
           ...askWords(about, 30, i18n.t),
         }}
         shown
@@ -434,6 +469,7 @@ function MeetingMessage() {
         message={{
           ...{ id: 1, kind: 'prayer_meeting', stayMs: 8_000, later: false, ...words },
           ...{ reminderId: null, agent: null, findingId: null, prayer: null, ask: null },
+          ramadan: null,
           meeting: { id: 'm', startsAt: MAGHRIB - 44 * 60_000, lastAt: MAGHRIB },
         }}
         shown
@@ -444,6 +480,69 @@ function MeetingMessage() {
         api={{} as never}
       />
     </div>
+  );
+}
+
+// The words come from Rust (`domain/prayer/ramadan.rs`): here as long as they get.
+const RAMADAN: Record<'en' | 'id', { title: string; detail: string }> = {
+  en: {
+    title: 'Fasting Wednesday?',
+    detail: "Ramadan 29 September, by the Mac's calendar",
+  },
+  id: {
+    title: 'Puasa mulai Minggu?',
+    detail: 'Ramadan 29 September, menurut kalender Mac',
+  },
+};
+
+function RamadanMessage() {
+  return (
+    <div className="relative" style={{ height: 88 }}>
+      <IslandView
+        message={{
+          ...{ id: 1, kind: 'ramadan', stayMs: 15_000, later: false, ramadan: '2027-09-29' },
+          ...{ reminderId: null, agent: null, findingId: null, prayer: null, ask: null },
+          meeting: null,
+          ...RAMADAN[ask.get('lang') === 'id' ? 'id' : 'en'],
+        }}
+        shown
+        reducedMotion
+        top={32}
+        onOpen={nothing}
+        onDone={nothing}
+        api={{} as never}
+        prayer={prayerApi}
+      />
+    </div>
+  );
+}
+
+/** Home on a day of fasting, with the question above it. */
+function RamadanHome() {
+  const { t } = i18n;
+  return (
+    <HomeView
+      now={{
+        list: { rows: [], urgent: 0, more: 0 },
+        ...{ loading: false, failed: false, reload: nothing },
+      }}
+      clock={{ date: '2026-12-31', time: '14:04' }}
+      moments={[]}
+      fast={t('prayer.fastLine', {
+        ...{ name: t('prayer.names.imsak'), time: t('prayer.tomorrow', { time: '04:12 WITA' }) },
+        left: t('prayer.left.both', { h: 10, m: 59 }),
+      })}
+      api={{} as never}
+      onOpenTab={nothing}
+      onOpenTodo={nothing}
+      onFindings={nothing}
+      onOpenAgents={nothing}
+      onJoin={nothing}
+      onCheckCamera={nothing}
+      onPrayed={yes}
+      focusable
+      banner={<RamadanAsk state={prayerState} focusable onAnswer={() => Promise.resolve()} />}
+    />
   );
 }
 
@@ -461,8 +560,8 @@ function MeetingHome() {
           ...{ key: 'meeting-m', kind: 'meeting', id: 'm', at: 1050, ends: 1185, canJoin: true },
           title: 'Rapat evaluasi triwulan bersama tim',
           prayers: [
-            { prayer: 'maghrib', time: '18:14' },
-            { prayer: 'isya', time: '19:25' },
+            { name: 'maghrib', time: '18:14' },
+            { name: 'isya', time: '19:25' },
           ],
         },
       ]}
@@ -489,6 +588,7 @@ function FindingsMessage() {
         message={{
           ...{ id: 1, stayMs: 12_000, later: false, findingId: 'f1' },
           ...{ reminderId: null, agent: null, prayer: null, meeting: null, ask: null },
+          ramadan: null,
           kind: asked ? 'findings_answered' : 'findings_ready',
           title: asked
             ? id
@@ -668,6 +768,8 @@ const PARTS: Record<string, () => ReactNode> = {
   prayer: PrayerPlace,
   'prayer-settings': PrayerSettings,
   'prayer-message': PrayerMessage,
+  'ramadan-message': RamadanMessage,
+  'ramadan-home': RamadanHome,
   'meeting-message': MeetingMessage,
   'meeting-home': MeetingHome,
 };

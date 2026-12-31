@@ -17,6 +17,8 @@ All notable changes to Pewit are documented here. The format follows
 - AI access: turn on more for an agent: steps, opening a done todo again, moving a todo to another Space, a todo's note, and reminders (read, move, mark as done). Each is off until you turn it on, nothing deletes, and each has Undo. The switches are in groups now.
 - AI access: let an agent help with findings. It can read them with their pictures and messages, mark one as ready to check, and answer a developer. Each has a switch, off until you turn it on; only you close a finding, and what you covered stays covered. The page and Pewit say when an answer came through your agent. An answer is sent at once, so Undo works only until it has left.
 - AI access: an agent can ask for a link to a list of todos. You see their titles before you say yes.
+- Prayer times: in Ramadan the tab and Home count down to imsak and to breaking the fast. A few days before, Pewit asks once when it begins; Settings can change the first and last day or turn it off. Reminders before imsak and at Maghrib are off until you pick them.
+- Prayer times: on Fridays Dhuhr is called Jumuah (Indonesian: Jumat) everywhere. Settings → Prayer times turns that off.
 - Todos: an open todo has the whole panel, with its note, steps, day, reminder and repeat. It saves by itself, and one Undo brings it back as it was.
 
 - Findings: "What it should be" takes several lines. It grows while you write, ⇧Enter starts a line and Enter still saves. The check, the developer's page, print and PDF show them as you wrote them.

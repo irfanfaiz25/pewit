@@ -13,7 +13,7 @@ export function askWords(
       ? t('prayer.ask.until', { time, count: minutes })
       : t('prayer.ask.before', { end: t(`prayer.names.${end}`), time, count: minutes });
   return {
-    title: t('prayer.ask.title', { name: t(`prayer.names.${ask.prayer}`) }),
+    title: t('prayer.ask.title', { name: t(`prayer.names.${ask.name}`) }),
     detail: ask.estimate ? `${detail}, ${t('prayer.ask.estimate')}` : detail,
   };
 }

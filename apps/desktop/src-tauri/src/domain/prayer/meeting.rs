@@ -4,8 +4,8 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::Prayer;
-use super::remind::{Slot, clock_text, name};
+use super::remind::{Slot, clock_text};
+use super::{Prayer, TimeName};
 use crate::domain::calendar::RawEvent;
 use crate::domain::findings::talk::is_unseen;
 use crate::domain::island::one_line;
@@ -163,7 +163,7 @@ pub fn next_look(
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct MeetingPrayer {
-    pub prayer: Prayer,
+    pub name: TimeName,
     /// On the clock of the city; with the zone when this Mac shows another one.
     pub time: String,
 }
@@ -172,7 +172,7 @@ impl MeetingPrayer {
     pub fn of(slot: &Slot, zone: Option<&str>) -> Self {
         let clock = clock_text(slot.minute);
         Self {
-            prayer: slot.prayer,
+            name: slot.name,
             time: zone.map_or_else(|| clock.clone(), |zone| format!("{clock} {zone}")),
         }
     }
@@ -206,7 +206,7 @@ pub fn words(
             .prayers
             .iter()
             .map(|slot| {
-                let name = name(slot.prayer, indonesian);
+                let name = slot.name.text(indonesian);
                 if with_time {
                     format!("{name} {}", clock_text(slot.minute))
                 } else {
@@ -273,6 +273,7 @@ mod tests {
         .into_iter()
         .map(|(prayer, minute)| Slot {
             prayer,
+            name: TimeName::of(prayer, crate::domain::civil::Date::ZERO, false),
             minute,
             at: DAY + i64::from(minute) * MIN,
             estimate: false,

@@ -9,11 +9,14 @@ pub mod month;
 pub mod place;
 pub mod plan;
 pub mod prefs;
+pub mod ramadan;
 pub mod remind;
 pub mod view;
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
+
+use crate::domain::civil::{Date, Weekday};
 
 /// Minutes from midnight on the clock of the place.
 pub type Minute = u16;
@@ -39,6 +42,78 @@ impl Prayer {
             Self::Ashar => "ashar",
             Self::Maghrib => "maghrib",
             Self::Isya => "isya",
+        }
+    }
+}
+
+/// What a time is called where the person reads it. Dzuhur is Jumat on a Friday, for those who want that, and a day of fasting
+/// has two times of its own: imsak and Maghrib as the moment to break it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum TimeName {
+    Subuh,
+    Dzuhur,
+    Jumat,
+    Ashar,
+    Maghrib,
+    Isya,
+    Imsak,
+    Iftar,
+}
+
+impl TimeName {
+    /// What this prayer is called on that day.
+    pub fn of(prayer: Prayer, date: Date, jumat: bool) -> Self {
+        match prayer {
+            Prayer::Dzuhur if jumat && date.weekday() == Weekday::Friday => Self::Jumat,
+            Prayer::Subuh => Self::Subuh,
+            Prayer::Dzuhur => Self::Dzuhur,
+            Prayer::Ashar => Self::Ashar,
+            Prayer::Maghrib => Self::Maghrib,
+            Prayer::Isya => Self::Isya,
+        }
+    }
+
+    /// Without the names for one prayer: the switch about Jumat does not make it another one.
+    pub const fn plain(self) -> Self {
+        match self {
+            Self::Jumat => Self::Dzuhur,
+            other => other,
+        }
+    }
+
+    /// How the page names it.
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::Subuh => "subuh",
+            Self::Dzuhur => "dzuhur",
+            Self::Jumat => "jumat",
+            Self::Ashar => "ashar",
+            Self::Maghrib => "maghrib",
+            Self::Isya => "isya",
+            Self::Imsak => "imsak",
+            Self::Iftar => "iftar",
+        }
+    }
+
+    /// What a message calls it.
+    pub const fn text(self, indonesian: bool) -> &'static str {
+        match (self, indonesian) {
+            (Self::Subuh, true) => "Subuh",
+            (Self::Subuh, false) => "Fajr",
+            (Self::Dzuhur, true) => "Dzuhur",
+            (Self::Dzuhur, false) => "Dhuhr",
+            (Self::Jumat, true) => "Jumat",
+            (Self::Jumat, false) => "Jumuah",
+            (Self::Ashar, true) => "Ashar",
+            (Self::Ashar, false) => "Asr",
+            (Self::Maghrib, _) => "Maghrib",
+            (Self::Isya, true) => "Isya",
+            (Self::Isya, false) => "Isha",
+            (Self::Imsak, _) => "Imsak",
+            (Self::Iftar, true) => "Buka puasa",
+            (Self::Iftar, false) => "Iftar",
         }
     }
 }
@@ -117,7 +192,6 @@ impl PrayerTimes {
 #[cfg(test)]
 pub mod testing {
     use super::*;
-    use crate::domain::civil::Date;
 
     /// Plausible times for any day: they drift by a minute every few days, and are the same each year but for a minute.
     pub fn times_of(date: Date) -> PrayerTimes {
@@ -132,6 +206,26 @@ pub mod testing {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::civil::date;
+
+    #[test]
+    fn only_dzuhur_and_only_on_a_friday_is_jumat() {
+        let friday = date(2027, 2, 12).unwrap();
+        assert_eq!(TimeName::of(Prayer::Dzuhur, friday, true), TimeName::Jumat);
+        assert_eq!(
+            TimeName::of(Prayer::Dzuhur, friday, false),
+            TimeName::Dzuhur
+        );
+        assert_eq!(TimeName::of(Prayer::Ashar, friday, true), TimeName::Ashar);
+        let thursday = date(2027, 2, 11).unwrap();
+        assert_eq!(
+            TimeName::of(Prayer::Dzuhur, thursday, true),
+            TimeName::Dzuhur
+        );
+        for prayer in [Prayer::Subuh, Prayer::Dzuhur, Prayer::Isya] {
+            assert_eq!(TimeName::of(prayer, thursday, true).id(), prayer.id());
+        }
+    }
 
     #[test]
     fn the_times_keep_their_order_as_an_array() {

@@ -738,7 +738,7 @@ test.describe('prayers', () => {
     test(`the question, the mark and the choices have room (${lang})`, async ({ page }) => {
       const place = page.getByTestId('place');
       // As wide as the island is (`ISLAND_WIDTH`), with either button beside "Done".
-      for (const prayer of ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya']) {
+      for (const prayer of ['subuh', 'dzuhur', 'jumat', 'ashar', 'maghrib', 'isya']) {
         for (const what of [{}, { last: '' }] as Record<string, string>[]) {
           await open(page, { show: 'prayer-message', width: '360', lang, prayer, ...what });
           await expect(place.getByRole('button')).toHaveCount(3);
@@ -762,6 +762,46 @@ test.describe('prayers', () => {
         await open(page, { show: 'prayer-settings', width: '520', lang, ...what });
         await expect(place.getByRole('checkbox')).toHaveCount(15);
         expect(await faults(place)).toEqual([]);
+      }
+    });
+  }
+
+  for (const lang of ['en', 'id']) {
+    test(`Ramadan has room in the tab, on Home, in a message and in Settings (${lang})`, async ({
+      page,
+    }, info) => {
+      const place = page.getByTestId('place');
+      const yes = place.getByRole('button', { name: lang === 'id' ? 'Ya' : 'Yes', exact: true });
+      const day = { fasting: '' };
+      for (const [show, width, what] of [
+        ['ramadan-message', '360', {}],
+        ['prayer', '600', { ...day, ramadan: 'open' }],
+        ['prayer', '600', day],
+        ['ramadan-home', '600', { ramadan: 'open' }],
+        ['prayer-settings', '520', { ramadan: 'open' }],
+        ['prayer-settings', '520', { ramadan: 'answered' }],
+      ] as [string, string, Record<string, string>][]) {
+        await open(page, { show, width, lang, ...what });
+        await expect(place.getByRole('button').first()).toBeVisible();
+        await expect(yes).toHaveCount(
+          what.ramadan === 'open' || show === 'ramadan-message' ? 1 : 0,
+        );
+        const cut = await place
+          .locator('.truncate, .line-clamp-2')
+          .evaluateAll((all) =>
+            all
+              .filter(
+                (one) =>
+                  one.scrollWidth > one.clientWidth || one.scrollHeight > one.clientHeight + 1,
+              )
+              .map((one) => `${one.textContent} ${one.scrollWidth} > ${one.clientWidth}`),
+          );
+        expect.soft(cut, show).toEqual([]);
+        if (show !== 'ramadan-message') expect.soft(await faults(place), show).toEqual([]);
+        await page.screenshot({
+          path: info.outputPath(`${show}-${what.ramadan ?? 'plain'}.png`),
+          fullPage: true,
+        });
       }
     });
   }
