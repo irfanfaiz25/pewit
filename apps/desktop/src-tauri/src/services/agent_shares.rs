@@ -4,7 +4,8 @@
 //! `share_status`. Only the person can approve, through a Settings command: no tool approves.
 //!
 //! The item is checked twice: when the agent asks, and again when the person approves (it must still be in the
-//! agent's Spaces and unchanged). A link carries only that one doc or note, never the docs it links to.
+//! agent's Spaces and unchanged). A link carries only that one doc or note, never the docs it links to. Since 22G an agent
+//! can ask for a list too: the open todos it names of one Space, which the person sees by title before saying yes.
 
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -13,19 +14,24 @@ use super::Services;
 use super::agent_writes::{AgentChange, WriteOutcome};
 use super::agents::AgentScope;
 use super::note_outlet::{Outlet, leaving};
+use super::share_bundle::Body;
 use crate::domain::agent::{self, AgentTool, ToolError};
 use crate::domain::approval::{
     ALLOWED_DAYS, Approval, ApprovalState, AskError, MAX_WAITING_PER_AGENT, WAIT_MS,
 };
 use crate::domain::error::{AppError, Entity};
 use crate::domain::share::{self, ShareKind};
+use crate::domain::share_list::MAX_ITEMS;
 use crate::store::agent_activity::{self as log, ActivityRow};
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ShareCreateArgs {
     kind: ShareKind,
+    /// The doc or note; for `todos`, the Space.
     id: String,
+    #[serde(default)]
+    todo_ids: Vec<String>,
     days: u32,
     idempotency_key: String,
 }
@@ -95,10 +101,13 @@ struct Item {
     space_id: String,
     title: String,
     stamp: String,
+    /// The titles of the todos of a list.
+    todos: Vec<String>,
 }
 
 impl Services {
-    fn share_item(&self, kind: ShareKind, id: &str) -> Result<Item, AppError> {
+    /// `members` are the todos of a list, each an open todo of the Space, and nothing for the other kinds.
+    fn share_item(&self, kind: ShareKind, id: &str, members: &[String]) -> Result<Item, AppError> {
         match kind {
             ShareKind::Doc => {
                 let doc = self.docs_get(id)?;
@@ -106,6 +115,7 @@ impl Services {
                     space_id: doc.space_id,
                     title: doc.title,
                     stamp: doc.content_hash,
+                    todos: Vec::new(),
                 })
             }
             ShareKind::Note => {
@@ -115,11 +125,24 @@ impl Services {
                     space_id: note.space_id,
                     title: share::note_title(&note.title, &note.body),
                     stamp: format!("{}", note.updated_at),
+                    todos: Vec::new(),
                 })
             }
-            ShareKind::Todos | ShareKind::Findings | ShareKind::Project => {
-                Err(AppError::not_found(Entity::Share))
+            ShareKind::Todos => {
+                let members = self.share_list_members(id, members)?;
+                let shown = self.share_list_shown(id, &members)?;
+                let todos = match shown.body {
+                    Body::List(items) => items.into_iter().map(|item| item.title).collect(),
+                    _ => Vec::new(),
+                };
+                Ok(Item {
+                    space_id: id.to_owned(),
+                    title: shown.title,
+                    stamp: shown.hash,
+                    todos,
+                })
             }
+            ShareKind::Findings | ShareKind::Project => Err(AppError::not_found(Entity::Share)),
         }
     }
 
@@ -170,8 +193,14 @@ impl Services {
                 change: None,
             });
         }
-        if !matches!(args.kind, ShareKind::Doc | ShareKind::Note) {
-            return Err(ToolError::invalid("kind must be doc or note."));
+        let list = args.kind == ShareKind::Todos;
+        if !list && !matches!(args.kind, ShareKind::Doc | ShareKind::Note) {
+            return Err(ToolError::invalid("kind must be doc, note or todos."));
+        }
+        if list == args.todo_ids.is_empty() {
+            return Err(ToolError::invalid(
+                "Give todo_ids for kind todos (with the Space as id), and only for that.",
+            ));
         }
         if !ALLOWED_DAYS.contains(&args.days) {
             return Err(ToolError::invalid("days must be 1 or 7."));
@@ -181,8 +210,16 @@ impl Services {
                 "Sharing is turned off in Pewit. The person can turn it on in Settings, Sharing.",
             ));
         }
-        let item = match self.share_item(args.kind, &args.id) {
+        if list && !scope.sees(&args.id) {
+            return Err(ToolError::not_found());
+        }
+        let item = match self.share_item(args.kind, &args.id, &args.todo_ids) {
             Ok(item) if scope.sees(&item.space_id) => item,
+            Err(AppError::Invalid { .. }) if list => {
+                return Err(ToolError::invalid(format!(
+                    "todo_ids must be open todos of that Space, each once, {MAX_ITEMS} at most."
+                )));
+            }
             Ok(_) | Err(AppError::NotFound { .. }) => return Err(ToolError::not_found()),
             Err(_) => return Err(ToolError::internal()),
         };
@@ -199,7 +236,7 @@ impl Services {
             return Err(ToolError::invalid("This already has a link."));
         }
         // What the person is asked about is exactly what would be sent: the item alone.
-        let bytes = match self.share_preview(args.kind, &args.id, &[]) {
+        let bytes = match self.share_preview(args.kind, &args.id, &args.todo_ids) {
             Ok(text) => i64::try_from(text.len()).unwrap_or(i64::MAX),
             Err(AppError::Invalid { .. }) => {
                 return Err(ToolError::invalid("This is too large to share."));
@@ -214,6 +251,8 @@ impl Services {
             kind: args.kind,
             item_id: args.id,
             title: item.title.clone(),
+            todos: item.todos,
+            members: args.todo_ids,
             bytes,
             days: args.days,
             requested_at: now_ms,
@@ -339,7 +378,10 @@ impl Services {
         };
         let still_fine = self
             .agent_scope_of(&approval.agent_id)?
-            .zip(self.share_item(approval.kind, &approval.item_id).ok())
+            .zip(
+                self.share_item(approval.kind, &approval.item_id, &approval.members)
+                    .ok(),
+            )
             .is_some_and(|(scope, item)| {
                 scope.sees(&item.space_id) && item.stamp == approval.stamp
             });
@@ -347,14 +389,18 @@ impl Services {
             decide(ApprovalState::Changed);
             return Err(stale());
         }
-        let link =
-            match self.share_create_with(approval.kind, &approval.item_id, approval.days, &[]) {
-                Ok(link) => link,
-                Err(error) => {
-                    decide(ApprovalState::Failed);
-                    return Err(error);
-                }
-            };
+        let link = match self.share_create_with(
+            approval.kind,
+            &approval.item_id,
+            approval.days,
+            &approval.members,
+        ) {
+            Ok(link) => link,
+            Err(error) => {
+                decide(ApprovalState::Failed);
+                return Err(error);
+            }
+        };
         let state = ApprovalState::Approved {
             share_id: link.id.clone(),
             expires_at: link.expires_at,

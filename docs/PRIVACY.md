@@ -162,15 +162,16 @@ Off until you switch them on and pick a city. The list of cities is in the app, 
 
 ## AI agents (Phase 14, D-094)
 
-Off by default. When you turn it on in Settings → AI access, an AI agent you set up (such as APX) can read the Spaces you choose, through a local
+Off by default. When you turn it on in Settings → AI access, an AI agent you set up (such as APX) can read the todos (with their notes, steps and
+reminders), notes and docs of the Spaces you choose, never a private note or secret text, through a local
 connection on your Mac only: no network port, off by default, one revocable token per agent. Pewit sends nothing
 anywhere for this; what the agent then does with what it read (for example sending it to its model provider) is up to
 the agent, and Settings says so next to the switch. An agent can add todos, notes and reminders or complete todos only
 when you turn that on for it; every change is kept in an activity log in Pewit's own database (on this Mac) with
 Undo, and removing the agent removes its log. An agent can also create docs or add to their end, and ask for a link
-to one doc or note; nothing is shared until you click Share in Pewit, and no answer in two minutes means no. Only if you
-turn it on for an agent can it also change what is already there: a todo's title, date, time or star, or one exact place in
-a note or doc (never a deletion, and never a whole text at once); each of these is in the log with Undo too (D-136). Details:
+to one doc, one note or a list of todos; nothing is shared until you click Share in Pewit, and no answer in two minutes means no. Only if you
+turn it on for an agent can it also change what is already there: a todo's title, date, time, star, steps or Space, a reminder's time, whether a todo or reminder is done, or one exact place in
+a note, a doc or the note of a todo (never a deletion, and never a whole text at once); each of these is in the log with Undo too (D-136, D-211). The list of your reminders, also those without a Space, is read only by an agent you turn that on for. Details:
 [`MCP.md`](MCP.md).
 
 ## Permissions

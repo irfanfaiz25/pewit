@@ -453,6 +453,8 @@ pub fn run() {
             commands::agents_helper_path,
             commands::agents_set_enabled,
             commands::agents_list,
+            commands::agents_news,
+            commands::agents_news_seen,
             commands::agent_create,
             commands::agent_rotate,
             commands::agent_set_spaces,

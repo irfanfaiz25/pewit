@@ -27,8 +27,10 @@ pub struct Stored {
     pub updated_at: i64,
 }
 
-/// The reminder, the title and Space of its target, and only the rows whose target is visible.
-const SELECT: &str = "SELECT r.id, r.target_kind, r.target_id, r.title,
+/// The reminder, with the title and Space of its target.
+macro_rules! select {
+    () => {
+        "SELECT r.id, r.target_kind, r.target_id, r.title,
         COALESCE(t.title, n.title, d.title, r.title),
         COALESCE(t.space_id, n.space_id, d.space_id),
         r.fire_date, r.fire_time, r.repeat, r.repeat_days,
@@ -37,8 +39,15 @@ const SELECT: &str = "SELECT r.id, r.target_kind, r.target_id, r.title,
     LEFT JOIN todos t ON r.target_kind = 'todo' AND t.id = r.target_id
         AND t.deleted_at IS NULL AND t.done_at IS NULL
     LEFT JOIN notes n ON r.target_kind = 'note' AND n.id = r.target_id AND n.deleted_at IS NULL
-    LEFT JOIN docs d ON r.target_kind = 'doc' AND d.id = r.target_id AND d.deleted_at IS NULL
-    WHERE (r.target_kind IS NULL OR t.id IS NOT NULL OR n.id IS NOT NULL OR d.id IS NOT NULL)";
+    LEFT JOIN docs d ON r.target_kind = 'doc' AND d.id = r.target_id AND d.deleted_at IS NULL"
+    };
+}
+
+/// Only the rows whose target is visible.
+const SELECT: &str = concat!(
+    select!(),
+    " WHERE (r.target_kind IS NULL OR t.id IS NOT NULL OR n.id IS NOT NULL OR d.id IS NOT NULL)"
+);
 
 fn from_row(row: &Row<'_>) -> rusqlite::Result<Stored> {
     let kind: Option<String> = row.get(1)?;
@@ -108,6 +117,27 @@ pub fn get_deleted(conn: &Connection, id: &str) -> rusqlite::Result<Option<Store
     .optional()
 }
 
+/// A reminder that is not deleted, and whether it is done, also while its target is not visible: for Undo, which may put
+/// back a reminder that stays silent until its target is back.
+pub fn get_with_done(conn: &Connection, id: &str) -> rusqlite::Result<Option<(Stored, bool)>> {
+    let Some(stored) = conn
+        .query_row(
+            concat!(select!(), " WHERE r.id = ?1 AND r.deleted_at IS NULL"),
+            [id],
+            from_row,
+        )
+        .optional()?
+    else {
+        return Ok(None);
+    };
+    let done = conn.query_row(
+        "SELECT done_at IS NOT NULL FROM reminders WHERE id = ?1",
+        [id],
+        |row| row.get(0),
+    )?;
+    Ok(Some((stored, done)))
+}
+
 /// Every open reminder. Reminders are few, so the service sorts them by their due instant.
 pub fn list_open(conn: &Connection) -> rusqlite::Result<Vec<Stored>> {
     let mut statement = conn.prepare(&format!(
@@ -170,6 +200,15 @@ pub fn update(conn: &Connection, reminder: &Stored) -> rusqlite::Result<()> {
 pub fn set_done(conn: &Connection, id: &str, now_ms: i64) -> rusqlite::Result<()> {
     conn.execute(
         "UPDATE reminders SET done_at = ?2, updated_at = ?2 WHERE id = ?1",
+        params![id, now_ms],
+    )?;
+    Ok(())
+}
+
+/// Opens a done reminder again.
+pub fn set_open(conn: &Connection, id: &str, now_ms: i64) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE reminders SET done_at = NULL, updated_at = ?2 WHERE id = ?1",
         params![id, now_ms],
     )?;
     Ok(())

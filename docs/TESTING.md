@@ -958,7 +958,7 @@ the log-name test and the doc title traversal test. By hand:
 ## Phase 14C checklist: the helper and APX (D-095)
 
 - [ ] A release build has `Pewit.app/Contents/MacOS/pewit-mcp`; `codesign -dv` on it shows the same signature as the app; `scripts/check-signing.sh` passes.
-- [ ] Copy settings from Settings → AI access, paste into APX (Integrate & Skills, MCP server): APX lists the Pewit tools (seven at 14C, eleven from 14D, sixteen from 14E, twenty from D-136).
+- [ ] Copy settings from Settings → AI access, paste into APX (Integrate & Skills, MCP server): APX lists the Pewit tools (seven at 14C, eleven from 14D, sixteen from 14E, twenty from D-136, thirty from 22G).
 - [ ] Ask APX "what are my open todos in Work?": the answer matches the panel. Ask about a Space not chosen for the token: APX cannot see it.
 - [ ] Quit Pewit and ask again: APX says Pewit is not running, at once. Turn AI access off: the same. Revoke the token: `unauthorized`.
 - [ ] Ask APX to read a doc: it reads it by id; a long doc comes in parts.
@@ -1444,6 +1444,19 @@ By hand, in the built app:
 - [ ] Hide text in a note with a live link: Pewit says that the link still shows it, and "Update the link" changes the page.
 - [ ] Ask an agent to read the note and to change its password.
 - [ ] Hide text in a note in its own window.
+
+### AI access, round two (22G)
+
+Automated: `services::agent_daily` (an agent plans a day, reads a note of 20,000 characters to its end and changes its last line; scope, switches, Undo, an older helper, the news); `services::note_outlet` (the marker word through every tool); `store::db` (0029 on a filled database); `domain::agent` (every page of a text fits in one answer); the helper's own tests; `aiAccess.test.tsx` and `agentAccess.test.ts`.
+
+By hand, with an agent connected:
+
+- [ ] Settings → AI access → Add agent → Custom: five groups, each with a line on what is read, readable in Paper and Ink, in both languages, by keyboard and with VoiceOver.
+- [ ] With an agent from before the update: "Your agents can read more now" shows once, and not again after "Got it".
+- [ ] Turn on steps, reopen, move and the reminder tools. Ask the agent to add and tick a step, open a done todo, move a todo and move a reminder by a few minutes: the panel shows each at once, and the reminder rings at its new time, not minutes later.
+- [ ] Undo one of them. Then change a todo yourself after the agent did: Undo refuses and says why.
+- [ ] Ask for a link to more than 8 todos: the request lists 8 and "Show all". Deny it. Ask again, complete one of them, then Share: nothing is shared.
+- [ ] Ask the agent for your reminders with the switch off: it says that it may not.
 
 ### Sealed secrets (22F)
 

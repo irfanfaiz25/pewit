@@ -55,7 +55,10 @@ mod tests {
     use crate::domain::agent::{AgentTool, ErrorCode, TOOL_NAMES};
     use crate::domain::archive::ArchiveError;
     use crate::domain::error::{AppError, Field, Reason};
-    use crate::domain::model::{NewNote, NewSpace, NotePatch, TrashKind};
+    use crate::domain::model::{
+        NewNote, NewReminder, NewSpace, NotePatch, ReminderTarget, RepeatKind, TargetKind,
+        TrashKind,
+    };
     use crate::domain::secrets::{DOTS, FOR_AGENTS, reference};
     use crate::domain::share::ShareKind;
     use crate::services::Services;
@@ -72,6 +75,9 @@ mod tests {
         online: Arc<FakeService>,
         work: String,
         note: String,
+        /// A reminder about the note, and its `updated_at`.
+        reminder: String,
+        rung: i64,
         scope: AgentScope,
         _docs: TempDocs,
     }
@@ -96,6 +102,19 @@ mod tests {
             })
             .unwrap()
             .id;
+        let reminder = services
+            .reminders_create(NewReminder {
+                target: Some(ReminderTarget {
+                    kind: TargetKind::Note,
+                    id: note.clone(),
+                }),
+                title: None,
+                date: "2027-01-04".into(),
+                time: "09:00".into(),
+                repeat: RepeatKind::None,
+                repeat_days: 0,
+            })
+            .unwrap();
         let made = services
             .agent_create("APX", std::slice::from_ref(&work))
             .unwrap();
@@ -108,6 +127,8 @@ mod tests {
             online,
             work,
             note,
+            reminder: reminder.id,
+            rung: reminder.updated_at,
             scope,
             _docs: docs,
         }
@@ -120,9 +141,19 @@ mod tests {
                 .into_iter()
                 .map(|tool| {
                     let input = match tool {
-                        "spaces_list" | "todos_list" | "notes_list" | "shares_list" => json!({}),
-                        "notes_search" | "docs_search" => json!({"query": MARKER}),
-                        "docs_read" => json!({"id": self.note}),
+                        "spaces_list" | "todos_list" | "notes_list" | "docs_list" | "shares_list"
+                        | "reminders_list" => json!({}),
+                        "notes_search" | "docs_search" | "todos_search" => {
+                            json!({"query": MARKER})
+                        }
+                        "docs_read" | "note_read" | "todo_read" => json!({"id": self.note}),
+                        "reminder_update" => json!({
+                            "id": self.reminder, "date": "2027-01-05", "if_updated_at": self.rung,
+                            "idempotency_key": tool,
+                        }),
+                        "reminder_complete" => json!({
+                            "id": self.reminder, "if_updated_at": self.rung, "idempotency_key": tool,
+                        }),
                         "note_append" => {
                             json!({"id": self.note, "text": "x", "idempotency_key": tool})
                         }
@@ -173,9 +204,18 @@ mod tests {
                 assert!(!text.contains(&t.note), "{tool} names it: {text}");
             }
         }
-        for tool in ["note_append", "note_edit", "share_create"] {
+        for tool in [
+            "note_read",
+            "note_append",
+            "note_edit",
+            "reminder_update",
+            "reminder_complete",
+            "share_create",
+        ] {
             assert_eq!(answers[tool], Err(ErrorCode::NotFound), "{tool}");
         }
+        let listed = answers["reminders_list"].as_ref().unwrap();
+        assert_eq!(listed["items"], json!([]));
         assert_eq!(
             t.services.notes_get(&t.note).unwrap().body,
             format!("{MARKER} is the word")
@@ -457,9 +497,10 @@ mod tests {
 
     /// The files that read notes, and what keeps a private one back there. A new one belongs in this list only once its way
     /// out goes through `leaving`, or shows notes to nobody but the person.
-    const READERS: [(&str, &str); 16] = [
+    const READERS: [(&str, &str); 17] = [
         ("commands/notes.rs", "Pewit's own windows"),
         ("native/note_window.rs", "Pewit's own window for the note"),
+        ("services/agent_reminders.rs", "may_leave(Agent)"),
         ("services/agent_shares.rs", "leaving(Agent)"),
         ("services/agent_tools.rs", "leaving(Agent), search_open"),
         ("services/agent_writes.rs", "leaving(Agent)"),

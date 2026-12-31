@@ -227,6 +227,8 @@ const COMMANDS: &[&str] = &[
     "agents_helper_path",
     "agents_set_enabled",
     "agents_list",
+    "agents_news",
+    "agents_news_seen",
     "agent_create",
     "agent_rotate",
     "agent_set_spaces",

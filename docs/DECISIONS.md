@@ -2754,6 +2754,18 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - The enclave does nothing while the screen is locked. Values of before are therefore tried again every hour.
 - Alternatives: one key for all, in memory for 5 minutes (as planned; saving while locked needs a second way then); asking at every Show (tiresome with ten passwords in a note); CryptoKit through Swift (a second language in the build for four calls).
 
+## D-211: How agents do the daily work (2026-12-31, accepted; details of D-202)
+
+- **Reminders have a switch to read, and it covers those without a Space.** They belong to no todo, note or doc, so no choice of Spaces can keep them in. The switch says so. The reminder about a private note stays with the note.
+- **What an agent read is the guard.** `todo_move`, `reminder_update` and `reminder_complete` take `if_updated_at`, as `todo_update` does; a step is renamed by quoting its old title.
+- **The note of a todo has a third form, `append`,** beside the two of `note_edit`: an empty note has no text to quote.
+- **Undo of steps looks only at the steps it touched,** so ticking another one does not take Undo away. The other Undos need the todo or reminder unchanged. All refuse with one sentence that says why.
+- **A list to share is shown by its titles.** "Work" says nothing of what is in it. Eight first, then all.
+- **The person is told once that agents read more,** and only one who has an agent. Asking for each agent again would have been safer and would have stopped agents that work today; private notes came first for this reason (D-202).
+- **Only an open todo takes its repeat to another Space, and only from the Space the repeat is in.** Opening a done one again removes the next only when it is the latest that was done, the next is in the same Space and nothing was put on it. Both hold for the person too: two open occurrences are easier to put right than lost steps.
+- **Migration `0029` holds the names of 22H too,** so the tables are rebuilt once. The app knows no such tool until 22H is in.
+- Alternatives: reminders without a Space left out (then "what is today?" misses half of them); one switch per group (moving a todo and ticking a step are not the same trust); deleting steps (nothing deletes, D-136).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

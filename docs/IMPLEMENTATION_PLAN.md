@@ -2206,7 +2206,7 @@ Spike 1 said go, with the Secure Enclave instead of the Keychain (D-201). No Dev
 - [x] An export with secrets asks for a password and seals them with a key made from it. PBKDF2 with 600,000 rounds from CommonCrypto, which is part of macOS (78 ms in the spike), so no dependency.
 - [x] Two reviews of this part alone before it is merged; `SECURITY.md` has the threat model: what it protects from (a copied disk, a backup, an agent, another program that reads the file) and what not (a program that acts as the person).
 
-Still to do by hand on a build: the list "Sealed secrets" in `TESTING.md`, first of all the real question of macOS.
+The author tried the real question of macOS (2026-12-31). Still to do by hand on a build: the rest of the list "Sealed secrets" in `TESTING.md`.
 
 Exit: `grep` for the value in the whole data folder finds nothing, backups made after sealing included; ten updates in a row from build to build open the same secret.
 
@@ -2227,15 +2227,17 @@ Today there are 20 tools. An agent cannot read a note past its first 2,000 chara
 | `reminder_update`, `reminder_complete` | Moves a reminder; marks it as done                                    | their own, off |
 | `share_create` for a list of todos     | Asks for a link to a list; approved by the person each time, as today | the one it has |
 
-- [ ] Every rule of D-094 to D-098 and D-136 holds: scope by id, `untrusted_content`, one transaction with the log, an idempotency key, Undo only while nothing else changed, limits per minute. **Nothing deletes.**
-- [ ] `notes_list` keeps its 2,000 characters and says `truncated`; its description names `note_read`.
-- [ ] Reading a todo's note and steps is new to agents that exist. After the update Settings says once what they can read now, with the way to change it.
-- [ ] A repeating todo: `todo_update` and `todo_steps` change this one only.
-- [ ] The switches are in groups (Todos, Notes, Docs, Reminders, Findings, Links), each with read and write, since a list of 30 is not one a person can judge. "Read and add" keeps its meaning: nothing new is on after the update.
-- [ ] The helper and the app: an old helper with a new Pewit works; `tools.json`, `MCP.md` and the app are held together by the test that exists.
-- [ ] Migration `0027` rebuilds `agent_tools` and `agent_activity` for the new names, as 0014 and 0017 did, with a test on a filled database.
+- [x] Every rule of D-094 to D-098 and D-136 holds: scope by id, `untrusted_content`, one transaction with the log, an idempotency key, Undo only while nothing else changed, limits per minute. **Nothing deletes.**
+- [x] `notes_list` keeps its 2,000 characters and says `truncated`; its description names `note_read`.
+- [x] Reading a todo's note and steps is new to agents that exist. After the update Settings says once what they can read now, with the way to change it.
+- [x] A repeating todo: `todo_update` and `todo_steps` change this one only.
+- [x] The switches are in groups (Todos, Notes, Docs, Reminders, Links; Findings comes with 22H), each with read and write, since a list of 30 is not one a person can judge. "Read and add" keeps its meaning: nothing new is on after the update.
+- [x] The helper and the app: an old helper with a new Pewit works; `tools.json`, `MCP.md` and the app are held together by the test that exists.
+- [x] Migration `0029` rebuilds `agent_tools` and `agent_activity` for the new names, as 0014 and 0017 did, with a test on a filled database.
 
 Exit: an agent plans a day from the todos, their steps and reminders, reads a note of 20,000 characters to its end and changes its last line, without a private note or a secret ever in an answer.
+
+Built as D-211 says. Still to do by hand: the list "AI access, round two" in `TESTING.md`.
 
 #### 22H: Findings for agents
 

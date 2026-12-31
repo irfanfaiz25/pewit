@@ -467,7 +467,8 @@
       "doc": "That doc was changed in another app. Reload it to see the new text.",
       "reminder": "That item already has a reminder.",
       "share": "This request is no longer waiting: it timed out, or the item changed. The agent can ask again.",
-      "finding": "The picture was changed just now. Try again."
+      "finding": "The picture was changed just now. Try again.",
+      "agent": "It changed after the agent did this, so Undo would take back more than that. Nothing was changed."
     },
     "offline": "Pewit could not reach the internet. Check your connection and try again.",
     "service": "The sharing service did not answer properly. Try again in a moment.",
@@ -1005,7 +1006,6 @@
       "canChange": "Can also: {{tools}}",
       "changes": "Changes",
       "changesLabel": "Choose what {{name}} may change",
-      "toolsLegend": "What it may change",
       "toolsHint": "Each is off until you turn it on. Every change is listed under Agent activity, where you can undo it. Agents never delete your text. An edit changes one field or replaces one exact snippet, is refused when the text is not as the agent read it, and can be undone while nothing else changed.",
       "setupTitle": "Setup for {{name}}",
       "turnOn": "Turn on",
@@ -1017,10 +1017,10 @@
         "read": "Read only",
         "add": "Read and add",
         "custom": "Custom",
-        "readHint": "It can read your todos, notes and docs in the chosen Spaces, and nothing else.",
+        "readHint": "It can read your todos with their notes and steps, your notes and your docs in the chosen Spaces, and nothing else.",
         "addHint": "It can also add todos, notes, reminders and docs. It cannot change or delete what exists.",
-        "customHint": "Choose exactly which things it may add or change.",
-        "noneChosen": "Nothing is ticked yet, so this agent can only read."
+        "customHint": "Choose exactly what it may add, change or read more of.",
+        "noneChosen": "Nothing is ticked yet, so this agent can only read what comes with its Spaces."
       },
       "connect": {
         "canRead": "It can read: {{spaces}}. It cannot change anything.",
@@ -1057,7 +1057,7 @@
       "tools": {
         "todo_add": "Add todos",
         "todo_complete": "Complete todos",
-        "todo_update": "Change todos (title, date, time, star)",
+        "todo_update": "Change todos (title, note, date, time, star)",
         "note_add": "Add notes",
         "note_append": "Add to the end of notes",
         "note_edit": "Edit notes (one exact place)",
@@ -1065,7 +1065,13 @@
         "doc_create": "Create docs",
         "doc_append": "Add to the end of docs",
         "doc_edit": "Edit docs (one exact place)",
-        "share_create": "Ask to share (you approve each link)"
+        "share_create": "Ask to share a doc, note or list (you approve each link)",
+        "todo_reopen": "Open done todos again",
+        "todo_steps": "Add, rename and tick steps",
+        "todo_move": "Move todos to another Space",
+        "reminders_list": "Read reminders, also those without a Space",
+        "reminder_update": "Move reminders to another time",
+        "reminder_complete": "Mark reminders as done"
       },
       "activity": "Agent activity",
       "activityEmpty": "No changes by agents yet.",
@@ -1080,7 +1086,13 @@
         "doc_create": "created a doc",
         "doc_append": "added to a doc",
         "doc_edit": "edited a doc",
-        "share_create": "shared"
+        "share_create": "shared",
+        "todo_reopen": "opened a todo again",
+        "todo_steps": "changed the steps of a todo",
+        "todo_move": "moved a todo",
+        "reminder_update": "moved a reminder",
+        "reminder_complete": "completed a reminder",
+        "reminders_list": "read reminders"
       },
       "did": "{{name}} {{action}}",
       "undo": "Undo",
@@ -1107,7 +1119,41 @@
         "note_add": "notes",
         "reminder_add": "reminders",
         "doc_create": "docs"
-      }
+      },
+      "groups": {
+        "todos": {
+          "name": "Todos",
+          "reads": "Reads them with their note, steps and reminder, in the chosen Spaces."
+        },
+        "notes": {
+          "name": "Notes",
+          "reads": "Reads them whole, in the chosen Spaces. Never private notes or secret text."
+        },
+        "docs": {
+          "name": "Docs",
+          "reads": "Reads them whole, in the chosen Spaces."
+        },
+        "reminders": {
+          "name": "Reminders",
+          "reads": "Reads the list only if you allow it here."
+        },
+        "links": {
+          "name": "Links",
+          "reads": "Sees which links there are, never the links themselves."
+        }
+      },
+      "news": {
+        "title": "Your agents can read more now",
+        "reads": "In the Spaces you chose, agents now also read the note, steps and reminder of a todo, notes to their end, and the list of docs. An agent that may change todos can change their note too. Nothing else was turned on.",
+        "change": "To keep something from an agent, make the note private, or change the agent’s Spaces below.",
+        "ok": "Got it"
+      },
+      "askListTitle_one": "{{name}} asks to share a list of {{count}} todo from “{{title}}”",
+      "askListTitle_other": "{{name}} asks to share a list of {{count}} todos from “{{title}}”",
+      "askTodos": "Todos that would be shared",
+      "askAll_one": "Show all {{count}}",
+      "askAll_other": "Show all {{count}}",
+      "askListHint": "The page shows their dates and stars too, never notes or steps."
     },
     "nav": {
       "label": "Settings sections",

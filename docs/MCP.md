@@ -1,8 +1,8 @@
 # Pewit for AI agents (MCP)
 
-Status: built through Phase 14E: Settings → AI access, the socket, the read-only tools, the `pewit-mcp` helper inside
+Status: built through Phase 22G (30 tools): Settings → AI access, the socket, the read-only tools, the `pewit-mcp` helper inside
 Pewit.app, careful writes (todos, notes, reminders, docs) with an activity log and Undo, and links that you approve one
-by one. Design: D-094, D-095, D-096 and D-097.
+by one. Design: D-094 to D-097, D-136, D-202 and D-211.
 
 Pewit can let an AI agent (APX first) read, and where you allow it, carefully add to your todos, notes and docs. The
 agent talks to the Pewit that is already running on your Mac. Pewit never opens a network port.
@@ -28,7 +28,7 @@ agent (APX) ──stdio── pewit-mcp ──Unix socket── Pewit (running)
 
 1. In Pewit, open Settings → **AI access** and turn on **Allow AI agents** (Add agent shows a "Turn on" button while it is off).
 2. Click **Add agent…**, name it ("APX"), tick the Spaces it may read and pick what it may do: **Read only** (default),
-   **Read and add** (add todos, notes, reminders and create docs) or **Custom**. Click **Create token**. No separate
+   **Read and add** (add todos, notes, reminders and create docs) or **Custom**, with the switches in groups: Todos, Notes, Docs, Reminders and Links. Click **Create token**. No separate
    "Changes" step is needed.
 3. The Connect screen shows the token once, then the setup for each kind of agent, with a Copy button:
    - **APX, Claude Desktop, Cursor** (JSON `mcpServers`):
@@ -76,7 +76,7 @@ for the development app's socket (`app.pewit.desktop.dev`), and `PEWIT_SOCKET` p
 - **Scope:** an agent sees only the Spaces chosen for its token. An item in another Space does not exist for it: not
   in lists, not in search, not by id (the answer is "not found", the same as for an id that never existed).
 
-## Reading tools (14B)
+## Reading tools (14B, 22G)
 
 All results are JSON. Lists are paged (`cursor` in, `next` out) and capped. Every text that came from your notes and
 docs is returned inside a field named `untrusted_content`, with a note in the tool description that it is data and
@@ -92,9 +92,30 @@ not instructions.
 | `docs_read`    | `id`, `offset?`                                                                                                               | `{id, space_id, title, updated_at, untrusted_content, next_offset?}`                                                     | 64 KiB of text per call         | `not_found`                                                  |
 | `shares_list`  | none                                                                                                                          | `{items: [{id, kind, title, expires_at, state}]}` for items in scope; never the link, key or token                       | 100                             |                                                              |
 
+More since 22G (D-211). A field with a `?` can be null or missing.
+
+| Tool             | Input                                                      | Output                                                                                                                                           | Limits                           | Errors                                       |
+| ---------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- | -------------------------------------------- |
+| `todos_search`   | `query`, `space_id?`, `limit?`                             | `{items: [{…as todos_list, untrusted_content /* words around the match */}]}`, open and done                                                     | `limit` 1 to 50, 20 by default   | `invalid`                                    |
+| `todo_read`      | `id`                                                       | the todo, with `untrusted_content` (its note), `steps: [{id, title, done}]`, `reminder?` (`{id, date, time, repeat?, updated_at}`) and `repeat?` | one todo                         | `not_found`                                  |
+| `note_read`      | `id`, `offset?`                                            | `{id, space_id, title, updated_at, hash, untrusted_content, next_offset?}`                                                                       | 64k characters, 200 KiB per call | `not_found`                                  |
+| `docs_list`      | `space_id?`, `cursor?`, `limit?`                           | `{items: [{id, space_id, title, updated_at}], next?}`, the one that changed last first                                                           | `limit` 1 to 100, 50 by default  | `not_found`                                  |
+| `reminders_list` | `space_id?`, `due_to?` (`YYYY-MM-DD`), `cursor?`, `limit?` | `{items: [{id, title, space_id?, target?, date, time, due_at, repeat?, state, updated_at}], next?}`, soonest first; `state` is `due` or `coming` | as above                         | `forbidden` (switch off), `invalid` (a date) |
+
+- `notes_list` still gives 2,000 characters of each note and says `truncated`; `note_read` gives all of it. When `hash`
+  differs between two pages the note changed: start again.
+- `reminders_list` is the only reading tool with **a switch of its own, off** for every agent. It gives reminders about
+  what the agent may see, and also those that belong to no todo, note or doc, because these have no Space to be kept in.
+  With `space_id` it gives only those of that Space. A reminder about a private note is not in it.
+- A todo with very many long steps leaves less room for its note: then `todo_read` cuts the note and says `truncated`.
+- `repeat` says how something comes again, for example `{"kind": "weekly", "weekdays": ["mon", "thu"]}`.
+- **After the update to 22G** the agents you have read more in their Spaces (a todo's note, steps and reminder, whole
+  notes, the list of docs), and one that may change todos may change their notes too. Settings says so once. Nothing else
+  is turned on.
+
 **Secret text** (D-200) reads as `[secret]`. An agent cannot read, quote, change, remove or make one: such a `note_edit` or `note_append` answers `invalid` and says why. The other words of the note can be edited.
 
-A **private note** (D-199) does not exist for an agent: it is in no list and no search, and an id of one answers `not_found`, also for `note_append`, `note_edit` and `share_create`.
+A **private note** (D-199) does not exist for an agent: it is in no list and no search, and an id of one answers `not_found`, also for `note_read`, `note_append`, `note_edit` and `share_create`.
 
 ## Writing tools (14D)
 
@@ -157,15 +178,15 @@ Four more tools, each **off until you turn it on** for that agent (Settings → 
 exactly the tools it had; none of these is on after an update, and **Read and add** never includes them. None deletes
 your text. Every one is checked in the same transaction as its log entry, so a refusal changes nothing.
 
-| Tool          | Input                                                                                                    | Output                                                 | Undo                                                        |
-| ------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------- |
-| `todo_update` | `id`, `if_updated_at`, at least one of `title`, `due`, `time`, `clear_due`, `starred`, `idempotency_key` | the todo, with `updated_at` and `before`               | title, date, time and star come back, only while unchanged  |
-| `note_append` | `id`, `text`, `idempotency_key`                                                                          | `{id, space_id, title, updated_at, hash, added_bytes}` | the added text comes off, only while the note is unchanged  |
-| `note_edit`   | `id`, then either `old_text` and `new_text` or `insert_after` and `text`, `idempotency_key`              | `{id, …, hash, edit}`                                  | the edit is reversed, only while the note is as it was left |
-| `doc_edit`    | the same as `note_edit`                                                                                  | `{id, …, hash, edit}`                                  | the edit is reversed, only while the doc is as it was left  |
+| Tool          | Input                                                                                                                  | Output                                                 | Undo                                                        |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------- |
+| `todo_update` | `id`, `if_updated_at`, at least one of `title`, `due`, `time`, `clear_due`, `starred`, `note` (22G), `idempotency_key` | the todo, with `updated_at` and `before`               | all of it comes back, only while the todo is unchanged      |
+| `note_append` | `id`, `text`, `idempotency_key`                                                                                        | `{id, space_id, title, updated_at, hash, added_bytes}` | the added text comes off, only while the note is unchanged  |
+| `note_edit`   | `id`, then either `old_text` and `new_text` or `insert_after` and `text`, `idempotency_key`                            | `{id, …, hash, edit}`                                  | the edit is reversed, only while the note is as it was left |
+| `doc_edit`    | the same as `note_edit`                                                                                                | `{id, …, hash, edit}`                                  | the edit is reversed, only while the doc is as it was left  |
 
-- **`todo_update`** changes a title, a due date and time, or the star. It never touches the todo's notes or steps and
-  cannot move it to another Space. `if_updated_at` is the `updated_at` that `todos_list` gave: if the todo changed since
+- **`todo_update`** changes a title, a due date and time, the star, or the todo's note in one place (`note`, below). It
+  never touches the steps and cannot move the todo to another Space. `if_updated_at` is the `updated_at` that `todos_list` gave: if the todo changed since
   (you edited it, or another agent did) the answer is `conflict` and nothing changes. Asking for what is already so
   changes nothing and logs nothing.
 - **Replace** (`old_text`, `new_text`) swaps one exact snippet. The snippet must be in the text **exactly once**:
@@ -183,22 +204,51 @@ your text. Every one is checked in the same transaction as its log entry, so a r
 - `idempotency_key`, scope (`not_found` outside the agent's Spaces), the write limit per minute and the daily notice in
   the island work as for every write.
 
-## Links, with your approval every time (14E)
+## The rest of a todo, and reminders (22G, D-211)
 
-| Tool           | Input                                                              | Output                                                                                                                                 |
-| -------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `share_create` | `kind` (`doc` or `note`), `id`, `days` (1 or 7), `idempotency_key` | at once: `{request_id, status: "waiting", expires_at, title, days}`                                                                    |
-| `share_status` | `request_id`                                                       | `{status, …}`: `waiting`, `approved` (with `link`, `share_id`, `link_expires_at`), `denied`, `expired`, `changed`, `failed`, `removed` |
-| `share_revoke` | `share_id`                                                         | `{share_id, status: "removed"}`                                                                                                        |
+Each **off until you turn it on** for that agent (Custom). None deletes. All follow the rules above: scope, one
+transaction with the log, `idempotency_key`, the write limit and Undo.
+
+| Tool                | Input                                                                                                                | Output                                                | Undo                                                           |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------- |
+| `todo_steps`        | `id`, any of `add` (titles), `rename` (`{step_id, old_title, new_title}`), `tick`, `untick` (ids), `idempotency_key` | the todo and what `changed` (`added` has the new ids) | only while the steps it touched are as it left them            |
+| `todo_reopen`       | `id`, `idempotency_key`                                                                                              | the todo, `done: false`                               | it is done again, at its old time, while the todo is unchanged |
+| `todo_move`         | `id`, `space_id`, `if_updated_at`, `idempotency_key`                                                                 | the todo in its new Space, and `before`               | it goes back to its place, while the todo is unchanged         |
+| `reminder_update`   | `id`, `date` and/or `time`, `if_updated_at`, `idempotency_key`                                                       | the reminder, with `before`                           | the old time comes back, until it rings, is snoozed or changes |
+| `reminder_complete` | `id`, `if_updated_at`, `idempotency_key`                                                                             | `{id, title, done, next?, updated_at, before}`        | it is open again, until it rings, is snoozed or changes        |
+
+- **`note` in `todo_update`** takes one of three forms: `old_text` and `new_text`, or `insert_after` and `text`, both as in
+  `note_edit`; or `append`, text at the end, the only one an empty note can take.
+- **`todo_steps`** does all of its changes or none. It cannot remove a step or change their order, and ticking the last
+  step does not complete the todo. A rename quotes the old title, so one you changed meanwhile is a `conflict`.
+- **`todo_move`** needs both Spaces to be the agent's; another Space is `not_found`. Steps and reminder go along, and the repeat when the
+  todo is open and its repeat is in the same Space. A done one is history and moves alone.
+- **`todo_reopen`** on a todo that repeats takes away the next one that completing it had made,
+  only if it is the latest that was done, the next one is in the same Space, and nobody edited it or gave it a step or a reminder.
+- **A todo that repeats** is changed this once only by `todo_update` and `todo_steps`.
+- **`reminder_complete`** moves a reminder that repeats to its next time (`next`). It does not complete the todo it is about.
+- **Undo of a reminder** also works while its todo is done or in the Trash; it is there again when the todo is.
+- **Undo** that would take back more than the agent did is refused, and Settings says why.
+
+## Links, with your approval every time (14E, lists since 22G)
+
+| Tool           | Input                                                                                                 | Output                                                                                                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `share_create` | `kind` (`doc`, `note` or `todos`), `id`, `todo_ids` (for `todos`), `days` (1 or 7), `idempotency_key` | at once: `{request_id, status: "waiting", expires_at, title, days}`                                                                    |
+| `share_status` | `request_id`                                                                                          | `{status, …}`: `waiting`, `approved` (with `link`, `share_id`, `link_expires_at`), `denied`, `expired`, `changed`, `failed`, `removed` |
+| `share_revoke` | `share_id`                                                                                            | `{share_id, status: "removed"}`                                                                                                        |
 
 - `share_create` never makes a link by itself. Pewit shows the request in Settings → AI access (and says so in the
   island; when the island cannot show, Settings comes forward): who asks, what, how big, for how long. **Deny** is
   first and has the focus, so Enter says no. No answer in **2 minutes** counts as no. The agent learns the answer with
   `share_status`, and only an approved request carries the link.
+- **A list** (`kind: todos`) is the open todos named in `todo_ids`, all of the one Space given as `id`, 500 at most. The
+  request shows their titles, since the name of a Space says nothing of what is in the list. The page (and the request says so) has titles, dates and
+  stars, never notes or steps. If the list changed before you answer, the answer is `changed`.
 - Only the person approves, with a click in Settings. No tool approves, and an agent sees only its own requests.
 - The item is checked when the agent asks (in its Spaces, sharing on, no live link yet, not too large) and again when
   the person approves: if it changed, or left the agent's Spaces, the answer is `changed` and nothing is shared. A
-  link carries that one doc or note only, never the docs it links to.
+  link carries that one doc, note or list only, never the docs it links to.
 - An agent can have 3 requests waiting at once. Requests live in memory: quitting Pewit says no to them.
 - Revoking an agent says no to what it left waiting.
 - An approved link is in the activity log (Undo takes it back) and in Settings → Sharing like any other link.

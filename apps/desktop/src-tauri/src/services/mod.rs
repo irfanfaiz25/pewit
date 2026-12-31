@@ -4,7 +4,11 @@
 //! works in one transaction, takes the current time from the injected `Clock`, and returns the
 //! changed item, so the UI never has to guess what was saved.
 
+#[cfg(test)]
+mod agent_daily;
+mod agent_reminders;
 mod agent_shares;
+mod agent_todo_writes;
 mod agent_tools;
 mod agent_writes;
 mod agents;

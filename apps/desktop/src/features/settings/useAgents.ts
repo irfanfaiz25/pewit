@@ -17,6 +17,9 @@ export interface Agents {
   activity: AgentActivity[];
   /** Links agents asked for, waiting for an answer. */
   approvals: Approval[];
+  /** Agents of before an update read more now, and the person was not told yet (D-211). */
+  news: boolean;
+  dismissNews: () => Promise<void>;
   /** Where the helper is, for the setup snippet; empty until read. */
   helperPath: string;
   /** The open Spaces, to choose from. */
@@ -48,6 +51,7 @@ export function useAgents(api: AgentsApi): Agents {
   const [activity, setActivity] = useState<AgentActivity[]>([]);
   const [approvals, setApprovals] = useState<Approval[]>([]);
   const [spaces, setOpenSpaces] = useState<Space[]>([]);
+  const [news, setNews] = useState(false);
   const [helperPath, setHelperPath] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<UiError | null>(null);
@@ -55,17 +59,19 @@ export function useAgents(api: AgentsApi): Agents {
 
   const load = useCallback(async () => {
     try {
-      const [on, list, open, helper, log, asked] = await Promise.all([
+      const [on, list, open, helper, log, asked, told] = await Promise.all([
         api.enabled(),
         api.list(),
         api.spaces(),
         api.helperPath(),
         api.activity(),
         api.approvals(),
+        api.news(),
       ]);
       setEnabledState(on);
       setActivity(log);
       setApprovals(asked);
+      setNews(told);
       setHelperPath(helper);
       setAgents(list);
       setOpenSpaces(open);
@@ -204,6 +210,10 @@ export function useAgents(api: AgentsApi): Agents {
     [api, work],
   );
 
+  const dismissNews = useCallback(async () => {
+    await work(() => api.newsSeen());
+  }, [api, work]);
+
   const copy = useCallback((text: string) => api.copy(text), [api]);
   const dismissToken = useCallback(() => setFresh(null), []);
 
@@ -212,6 +222,8 @@ export function useAgents(api: AgentsApi): Agents {
     agents,
     activity,
     approvals,
+    news,
+    dismissNews,
     helperPath,
     spaces,
     busy,

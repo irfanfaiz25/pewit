@@ -154,63 +154,72 @@ impl Services {
     }
 
     pub fn reminders_update(&self, id: &str, patch: ReminderPatch) -> Result<Reminder, AppError> {
+        self.write(|tx, moment, _| self.update_reminder_tx(tx, moment, id, &patch))
+    }
+
+    /// `reminders_update` inside a transaction the caller holds.
+    pub(super) fn update_reminder_tx(
+        &self,
+        tx: &Transaction<'_>,
+        moment: &Moment,
+        id: &str,
+        patch: &ReminderPatch,
+    ) -> Result<Reminder, AppError> {
         let title = patch
             .title
             .as_deref()
             .map(validation::reminder_title)
             .transpose()?;
-        self.write(|tx, moment, _| {
-            let mut reminder = existing(tx, id)?;
-            if let Some(title) = title {
-                // The title of a linked reminder is the title of its target.
-                if reminder.target.is_some() {
-                    return Err(AppError::invalid(Field::Title, Reason::Invalid));
-                }
-                reminder.own_title.clone_from(&title);
-                reminder.title = title;
+        let mut reminder = existing(tx, id)?;
+        if let Some(title) = title {
+            // The title of a linked reminder is the title of its target.
+            if reminder.target.is_some() {
+                return Err(AppError::invalid(Field::Title, Reason::Invalid));
             }
+            reminder.own_title.clone_from(&title);
+            reminder.title = title;
+        }
 
-            let before = (
-                reminder.date.clone(),
-                reminder.time.clone(),
-                reminder.repeat,
-                reminder.repeat_days,
-            );
-            if patch.date.is_some() || patch.time.is_some() {
-                let (date, time) = validation::reminder_when(
-                    patch.date.as_deref().unwrap_or(&reminder.date),
-                    patch.time.as_deref().unwrap_or(&reminder.time),
-                )?;
-                reminder.date = date;
-                reminder.time = time;
-            }
-            if patch.repeat.is_some() || patch.repeat_days.is_some() {
-                let kind = patch.repeat.unwrap_or(reminder.repeat);
-                // Days only mean something for a weekly repeat; keep them if it stays weekly.
-                let days = patch.repeat_days.unwrap_or(if kind == RepeatKind::Weekly {
-                    reminder.repeat_days
-                } else {
-                    0
-                });
-                repeat_from_parts(kind, days)?;
-                reminder.repeat = kind;
-                reminder.repeat_days = days;
-            }
-            let after = (
-                reminder.date.clone(),
-                reminder.time.clone(),
-                reminder.repeat,
-                reminder.repeat_days,
-            );
-            if before != after {
-                // A new time is a new reminder: forget the snooze and the notification.
-                reminder.snoozed_until = None;
-                reminder.notified_at = None;
-            }
-            reminder.updated_at = moment.now_ms;
-            store::update(tx, &reminder)?;
-            shown(self.clock.zone(), &existing(tx, id)?)
-        })
+        let before = (
+            reminder.date.clone(),
+            reminder.time.clone(),
+            reminder.repeat,
+            reminder.repeat_days,
+        );
+        if patch.date.is_some() || patch.time.is_some() {
+            let (date, time) = validation::reminder_when(
+                patch.date.as_deref().unwrap_or(&reminder.date),
+                patch.time.as_deref().unwrap_or(&reminder.time),
+            )?;
+            reminder.date = date;
+            reminder.time = time;
+        }
+        if patch.repeat.is_some() || patch.repeat_days.is_some() {
+            let kind = patch.repeat.unwrap_or(reminder.repeat);
+            // Days only mean something for a weekly repeat; keep them if it stays weekly.
+            let days = patch.repeat_days.unwrap_or(if kind == RepeatKind::Weekly {
+                reminder.repeat_days
+            } else {
+                0
+            });
+            repeat_from_parts(kind, days)?;
+            reminder.repeat = kind;
+            reminder.repeat_days = days;
+        }
+        let after = (
+            reminder.date.clone(),
+            reminder.time.clone(),
+            reminder.repeat,
+            reminder.repeat_days,
+        );
+        if before != after {
+            // A new time is a new reminder: forget the snooze and the notification.
+            reminder.snoozed_until = None;
+            reminder.notified_at = None;
+        }
+        reminder.updated_at = moment.now_ms;
+        store::update(tx, &reminder)?;
+        shown(self.clock.zone(), &existing(tx, id)?)
     }
 
     /// Asks to be reminded again later; the reminder is scheduled again.
@@ -228,28 +237,36 @@ impl Services {
     /// Marks the reminder done. A repeating one moves to its next time and is returned; a
     /// single one is finished and nothing is returned.
     pub fn reminders_done(&self, id: &str) -> Result<Option<Reminder>, AppError> {
-        self.write(|tx, moment, _| {
-            let mut reminder = existing(tx, id)?;
-            let when = parse_when(&reminder.date, &reminder.time)
-                .ok_or_else(|| AppError::invalid(Field::Due, Reason::Invalid))?;
-            let repeat =
-                repeat_from_parts(reminder.repeat, reminder.repeat_days).unwrap_or(Repeat::None);
-            match next_when(repeat, when, moment.local) {
-                Some(next) => {
-                    reminder.date = format_date(next.date());
-                    reminder.time = format_hm(next.time());
-                    reminder.snoozed_until = None;
-                    reminder.notified_at = None;
-                    reminder.updated_at = moment.now_ms;
-                    store::update(tx, &reminder)?;
-                    Ok(Some(shown(self.clock.zone(), &existing(tx, id)?)?))
-                }
-                None => {
-                    store::set_done(tx, id, moment.now_ms)?;
-                    Ok(None)
-                }
+        self.write(|tx, moment, _| self.done_reminder_tx(tx, moment, id))
+    }
+
+    /// `reminders_done` inside a transaction the caller holds.
+    pub(super) fn done_reminder_tx(
+        &self,
+        tx: &Transaction<'_>,
+        moment: &Moment,
+        id: &str,
+    ) -> Result<Option<Reminder>, AppError> {
+        let mut reminder = existing(tx, id)?;
+        let when = parse_when(&reminder.date, &reminder.time)
+            .ok_or_else(|| AppError::invalid(Field::Due, Reason::Invalid))?;
+        let repeat =
+            repeat_from_parts(reminder.repeat, reminder.repeat_days).unwrap_or(Repeat::None);
+        match next_when(repeat, when, moment.local) {
+            Some(next) => {
+                reminder.date = format_date(next.date());
+                reminder.time = format_hm(next.time());
+                reminder.snoozed_until = None;
+                reminder.notified_at = None;
+                reminder.updated_at = moment.now_ms;
+                store::update(tx, &reminder)?;
+                Ok(Some(shown(self.clock.zone(), &existing(tx, id)?)?))
             }
-        })
+            None => {
+                store::set_done(tx, id, moment.now_ms)?;
+                Ok(None)
+            }
+        }
     }
 
     pub fn reminders_delete(&self, id: &str) -> Result<Reminder, AppError> {

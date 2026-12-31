@@ -13,6 +13,9 @@ All notable changes to Pewit are documented here. The format follows
 - Export: secret text comes along when you choose a password for it, and import asks for that password.
 - Notes: when you close a note that looks like it holds a password, Pewit offers once to hide it. Settings → General turns that off.
 - Notes: make one private from its menu. AI agents, links and check-ins do not get it, and the list shows only its title. A link it had is removed first.
+- AI access: agents can read a note to its end, a todo with its note, steps and reminder, and the list of docs, and can search todos, all only in the Spaces you chose. If you have agents already, Settings tells you once.
+- AI access: turn on more for an agent: steps, opening a done todo again, moving a todo to another Space, a todo's note, and reminders (read, move, mark as done). Each is off until you turn it on, nothing deletes, and each has Undo. The switches are in groups now.
+- AI access: an agent can ask for a link to a list of todos. You see their titles before you say yes.
 - Todos: an open todo has the whole panel, with its note, steps, day, reminder and repeat. It saves by itself, and one Undo brings it back as it was.
 
 - Findings: "What it should be" takes several lines. It grows while you write, ⇧Enter starts a line and Enter still saves. The check, the developer's page, print and PDF show them as you wrote them.
@@ -26,6 +29,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Fixed
 
+- AI access: a reminder that an agent added or moved could ring up to five minutes late. It rings on time.
+- Todos: opening a done todo that repeats no longer removes the next one when you had given it steps or a reminder, or when a later one was done. Moving a done one to another Space no longer moves the repeat.
 - Notes and docs: bold, italic and strikethrough over several lines give each line its own marks, so a whole list can be struck, and unstruck again with the same key. Cells of a table too. A list broken by the old marks is mended when you press the button on it.
 
 ## [1.0.0-beta.21] - 2026-12-30

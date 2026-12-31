@@ -467,7 +467,8 @@
       "doc": "Dokumen itu diubah di aplikasi lain. Muat ulang untuk melihat teks barunya.",
       "reminder": "Item itu sudah punya pengingat.",
       "share": "Permintaan ini sudah tidak menunggu: waktunya habis, atau isinya berubah. Agen bisa meminta lagi.",
-      "finding": "Gambarnya baru saja berubah. Coba lagi."
+      "finding": "Gambarnya baru saja berubah. Coba lagi.",
+      "agent": "Isinya berubah setelah agen melakukan ini, jadi Batalkan akan mengambil lebih dari itu. Tidak ada yang diubah."
     },
     "offline": "Pewit tidak dapat terhubung ke internet. Periksa koneksi Anda lalu coba lagi.",
     "service": "Layanan berbagi tidak merespons dengan benar. Coba lagi sebentar lagi.",
@@ -1005,7 +1006,6 @@
       "canChange": "Juga bisa: {{tools}}",
       "changes": "Perubahan",
       "changesLabel": "Pilih yang boleh diubah {{name}}",
-      "toolsLegend": "Yang boleh diubah",
       "toolsHint": "Masing-masing mati sampai Anda menyalakannya. Setiap perubahan tercatat di Aktivitas agen dan bisa Anda batalkan. Agen tidak pernah menghapus teks Anda. Sebuah suntingan hanya mengubah satu isian atau mengganti satu potongan teks yang persis, ditolak bila teksnya tidak seperti yang agen baca, dan bisa dibatalkan selama belum ada perubahan lain.",
       "setupTitle": "Pengaturan untuk {{name}}",
       "turnOn": "Nyalakan",
@@ -1017,10 +1017,10 @@
         "read": "Hanya baca",
         "add": "Baca dan tambah",
         "custom": "Khusus",
-        "readHint": "Agen bisa membaca todo, catatan, dan dokumen di Space yang dipilih, tidak lebih.",
+        "readHint": "Agen bisa membaca todo beserta catatan dan langkahnya, catatan, dan dokumen di Space yang dipilih, tidak lebih.",
         "addHint": "Agen juga bisa menambah todo, catatan, pengingat, dan dokumen. Tidak bisa mengubah atau menghapus yang sudah ada.",
-        "customHint": "Pilih persis apa yang boleh ditambah atau diubah.",
-        "noneChosen": "Belum ada yang dicentang, jadi agen ini hanya bisa membaca."
+        "customHint": "Pilih persis apa yang boleh ditambah, diubah, atau dibaca lebih banyak.",
+        "noneChosen": "Belum ada yang dicentang, jadi agen ini hanya bisa membaca yang ikut dengan Space-nya."
       },
       "connect": {
         "canRead": "Agen bisa membaca: {{spaces}}. Tidak bisa mengubah apa pun.",
@@ -1057,7 +1057,7 @@
       "tools": {
         "todo_add": "Tambah todo",
         "todo_complete": "Selesaikan todo",
-        "todo_update": "Ubah todo (judul, tanggal, jam, bintang)",
+        "todo_update": "Ubah todo (judul, catatan, tanggal, jam, bintang)",
         "note_add": "Tambah catatan",
         "note_append": "Tambah di akhir catatan",
         "note_edit": "Sunting catatan (satu tempat yang persis)",
@@ -1065,7 +1065,13 @@
         "doc_create": "Buat dokumen",
         "doc_append": "Tambah di akhir dokumen",
         "doc_edit": "Sunting dokumen (satu tempat yang persis)",
-        "share_create": "Minta membagikan (Anda menyetujui tiap tautan)"
+        "share_create": "Minta membagikan dokumen, catatan, atau daftar (Anda menyetujui tiap tautan)",
+        "todo_reopen": "Buka lagi todo yang selesai",
+        "todo_steps": "Tambah, ganti nama, dan centang langkah",
+        "todo_move": "Pindahkan todo ke Space lain",
+        "reminders_list": "Baca pengingat, juga yang tanpa Space",
+        "reminder_update": "Pindahkan pengingat ke waktu lain",
+        "reminder_complete": "Tandai pengingat selesai"
       },
       "activity": "Aktivitas agen",
       "activityEmpty": "Belum ada perubahan oleh agen.",
@@ -1080,7 +1086,13 @@
         "doc_create": "membuat dokumen",
         "doc_append": "menambahkan ke dokumen",
         "doc_edit": "menyunting dokumen",
-        "share_create": "membagikan"
+        "share_create": "membagikan",
+        "todo_reopen": "membuka lagi todo",
+        "todo_steps": "mengubah langkah todo",
+        "todo_move": "memindahkan todo",
+        "reminder_update": "memindahkan pengingat",
+        "reminder_complete": "menyelesaikan pengingat",
+        "reminders_list": "membaca pengingat"
       },
       "did": "{{name}} {{action}}",
       "undo": "Batalkan",
@@ -1107,7 +1119,41 @@
         "note_add": "catatan",
         "reminder_add": "pengingat",
         "doc_create": "dokumen"
-      }
+      },
+      "groups": {
+        "todos": {
+          "name": "Todo",
+          "reads": "Membacanya beserta catatan, langkah, dan pengingatnya, di Space yang dipilih."
+        },
+        "notes": {
+          "name": "Catatan",
+          "reads": "Membacanya utuh, di Space yang dipilih. Tidak pernah catatan privat atau teks rahasia."
+        },
+        "docs": {
+          "name": "Dokumen",
+          "reads": "Membacanya utuh, di Space yang dipilih."
+        },
+        "reminders": {
+          "name": "Pengingat",
+          "reads": "Membaca daftarnya hanya jika Anda izinkan di sini."
+        },
+        "links": {
+          "name": "Tautan",
+          "reads": "Melihat tautan apa saja yang ada, tidak pernah tautannya sendiri."
+        }
+      },
+      "news": {
+        "title": "Agen Anda sekarang bisa membaca lebih banyak",
+        "reads": "Di Space yang Anda pilih, agen kini juga membaca catatan, langkah, dan pengingat sebuah todo, catatan sampai akhir, dan daftar dokumen. Agen yang boleh mengubah todo juga bisa mengubah catatannya. Tidak ada hal lain yang dinyalakan.",
+        "change": "Agar sesuatu tidak dibaca agen, jadikan catatannya privat, atau ubah Space agen di bawah.",
+        "ok": "Mengerti"
+      },
+      "askListTitle_one": "{{name}} minta membagikan daftar {{count}} todo dari “{{title}}”",
+      "askListTitle_other": "{{name}} minta membagikan daftar {{count}} todo dari “{{title}}”",
+      "askTodos": "Todo yang akan dibagikan",
+      "askAll_one": "Tampilkan semua ({{count}})",
+      "askAll_other": "Tampilkan semua ({{count}})",
+      "askListHint": "Halamannya juga menampilkan tanggal dan bintangnya, tidak pernah catatan atau langkah."
     },
     "nav": {
       "label": "Bagian pengaturan",

@@ -55,9 +55,12 @@ function SpacePicker({
   );
 }
 
+/** Todos of a list that are shown before "Show all". */
+const TODOS_AT_FIRST = 8;
+
 /**
  * A link an agent asked for (14E, D-097): what, how big and for how long, with Deny first and focused, so Enter or
- * Space says no. Nobody answering in two minutes is also no.
+ * Space says no. Nobody answering in two minutes is also no. A list shows its todos, since its name says nothing of them.
  */
 function ApprovalCard({
   approval,
@@ -85,10 +88,15 @@ function ApprovalCard({
   const until = new Intl.DateTimeFormat(i18n.language, { timeStyle: 'short' }).format(
     new Date(approval.expiresAt),
   );
-  const question = t('settings.ai.askTitle', {
+  const list = approval.kind === 'todos';
+  const question = t(list ? 'settings.ai.askListTitle' : 'settings.ai.askTitle', {
     name: approval.agentName,
     title: approval.title,
+    count: approval.todos.length,
   });
+  const [all, setAll] = useState(false);
+  const todosRef = useRef<HTMLUListElement>(null);
+  const shown = all ? approval.todos : approval.todos.slice(0, TODOS_AT_FIRST);
   return (
     <li
       aria-label={question}
@@ -99,6 +107,34 @@ function ApprovalCard({
         {t(`settings.ai.askKind.${approval.kind}`)} · {size} ·{' '}
         {t('settings.ai.askDays', { count: approval.days })}
       </p>
+      {list && (
+        <>
+          <ul
+            ref={todosRef}
+            tabIndex={-1}
+            aria-label={t('settings.ai.askTodos')}
+            className="list-disc pl-4 text-[12px] wrap-anywhere"
+          >
+            {shown.map((title, index) => (
+              <li key={index}>{title}</li>
+            ))}
+          </ul>
+          {shown.length < approval.todos.length && (
+            <button
+              type="button"
+              className={`${quiet} self-start`}
+              onClick={() => {
+                // The button goes away, so the focus moves to what it opened.
+                todosRef.current?.focus();
+                setAll(true);
+              }}
+            >
+              {t('settings.ai.askAll', { count: approval.todos.length })}
+            </button>
+          )}
+          <p className="text-ink-2 text-[12px]">{t('settings.ai.askListHint')}</p>
+        </>
+      )}
       <p className="text-ink-2 text-[12px]">{t('settings.ai.askHint', { until })}</p>
       <div className="flex gap-2">
         <button
@@ -181,6 +217,27 @@ export function AiAccessSection({ agents }: AiAccessSectionProps) {
         />
       </div>
       <p className="text-ink-2 text-[12px]">{t('settings.ai.privacy')}</p>
+
+      {agents.news && agents.agents.some((agent) => !agent.revoked) && (
+        <section
+          aria-labelledby="ai-news"
+          className="bg-card border-line flex flex-col gap-2 rounded-lg border p-3"
+        >
+          <h4 id="ai-news" className="text-[13px] font-semibold">
+            {t('settings.ai.news.title')}
+          </h4>
+          <p className="text-ink-2 text-[12px]">{t('settings.ai.news.reads')}</p>
+          <p className="text-ink-2 text-[12px]">{t('settings.ai.news.change')}</p>
+          <button
+            type="button"
+            disabled={busy}
+            className="bg-raised border-line text-ink h-8 self-start rounded-md border px-3 text-[12px]"
+            onClick={() => void agents.dismissNews()}
+          >
+            {t('settings.ai.news.ok')}
+          </button>
+        </section>
+      )}
 
       {agents.approvals.length > 0 && (
         <section aria-labelledby="ai-asks" className="flex flex-col gap-2">

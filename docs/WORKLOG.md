@@ -15,6 +15,15 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-31: AI access, round two (22G, D-211)
+
+- Thirty tools instead of twenty: agents read whole notes, a todo with its note and steps, the docs as a list, and reminders with a switch; they change steps, reopen, move, and move or finish reminders, all off at first and with Undo. A link to a list of todos shows their titles before it is approved. Migration `0029`; no new dependency, permission or request.
+- Settings has the switches in groups and says once that agents of before read more. Notes past 2,000 characters are fixed (KI-070).
+- Found on the way: a reminder an agent made or moved could ring up to five minutes late, because nothing woke the scheduler. Fixed; there is no automated test for it, it is on the list by hand.
+- The author tried the real question of macOS for a secret (22F): it works.
+- An independent review found five things, all mended with tests. Two were serious, both through a todo that repeats: an agent could pull a repeat out of a Space it does not see, and opening an old occurrence deleted the present one with its steps. Also: Undo of a reminder did nothing while its todo was done, a very full todo did not fit in an answer, and the request for a list did not say that dates and stars are shown.
+- Not tried yet: the list "AI access, round two" in `TESTING.md` with a real agent. Next: 22H, findings for agents.
+
 ## 2026-12-31: Secrets sealed, and Touch ID (22F, D-210)
 
 - Secret text is encrypted with a key of the Secure Enclave, and macOS asks before one is shown or copied. A switch in Settings, on at first. Exports have secrets only with a password. Migration `0028`; no new dependency, permission or entitlement.
@@ -22,7 +31,7 @@ Entry format:
 - Found on the way: the enclave refuses everything while the screen is locked (-25308), so the sealing of old values is tried again each hour.
 - Two reviews of this part alone. No path that loses or leaks a value; 13 smaller findings, all mended. The main ones: an export could not open secrets that had come closed to a new Mac, because their notes were there already (it does now); a password typed in the field was lost when it could not be stored; the news that the screen locked could arrive late while another app was in front; a value answered for just as the screen locked was still given out; turning the question off with no secret there did not ask.
 - Ten builds of a small test program, each with another signature, opened the same sealed secret, and saw that the key that asks is still usable. All 142 WebKit tests pass.
-- Not tried yet: a real question of macOS and a built app (`TESTING.md`).
+- Not tried yet: a built app (`TESTING.md`).
 
 ## 2026-12-31: Secret text in notes (second half of 22E, D-200, D-209)
 

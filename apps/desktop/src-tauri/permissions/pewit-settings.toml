@@ -18,6 +18,8 @@ permissions = [
   "allow-agents-helper-path",
   "allow-agents-set-enabled",
   "allow-agents-list",
+  "allow-agents-news",
+  "allow-agents-news-seen",
   "allow-agent-create",
   "allow-agent-rotate",
   "allow-agent-set-spaces",

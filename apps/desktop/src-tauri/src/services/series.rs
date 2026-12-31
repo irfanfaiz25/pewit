@@ -94,7 +94,8 @@ pub(super) fn advance(
 }
 
 /// A completed occurrence was opened again (an undo): the occurrence its completion made goes
-/// away for good, if nobody touched it since. One that was edited stays.
+/// away for good, if nobody touched it since. One that was edited, moved to another Space or given a
+/// step or a reminder stays, and so does the present one when an older occurrence is opened (D-211).
 pub(super) fn retract(
     tx: &rusqlite::Transaction<'_>,
     now: i64,
@@ -104,10 +105,15 @@ pub(super) fn retract(
     let Some(series_id) = &reopened.series_id else {
         return Ok(());
     };
+    if todos::done_after(tx, series_id, done_at)? {
+        return Ok(());
+    }
     for open in todos::open_in_series(tx, series_id)? {
         let made_by_it = open.id != reopened.id
             && open.created_at >= done_at
-            && open.updated_at == open.created_at;
+            && open.space_id == reopened.space_id
+            && open.updated_at == open.created_at
+            && !todos::has_additions(tx, &open)?;
         if made_by_it {
             todos::set_deleted(tx, &open.id, Some(now), now)?;
             trash::remove(tx, crate::domain::model::TrashKind::Todo, &open.id)?;

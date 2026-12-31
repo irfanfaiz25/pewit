@@ -388,6 +388,10 @@ What it does and why is in `docs/PRAYER_TIMES.md`.
   handles links agents ask for (14E, D-097): requests wait in memory (`domain/approval.rs`, a pure state machine) until
   the person approves or denies them through Settings commands; `agent_run` is the socket's one entry point. The socket handler tells
   `commands/agents.rs` about each change (windows reload, the first change of a day goes to the island).
+  Since 22G (D-211): `services/agent_reminders.rs` holds the reminder tools and `services/agent_todo_writes.rs` steps, reopen,
+  move and the note of a todo; both are called inside the one transaction of `agent_writes.rs`. `services/agent_daily.rs` is
+  their test file. Migration 0029 rebuilds `agent_tools` and `agent_activity` for the names of 22G and 22H, and sets
+  `agents.reads_more` when there is an agent to tell the person about. A change to a todo or reminder wakes the scheduler.
   `store/agents.rs` holds `agents` and `agent_spaces` (migration 0012). `commands/agents.rs` serves Settings → AI
   access (`features/settings/AiAccessSection`), which only the Settings window may call.
 - `src-tauri/mcp-helper` is the `pewit-mcp` helper (D-095): MCP over stdio to the socket, its own package in the Cargo

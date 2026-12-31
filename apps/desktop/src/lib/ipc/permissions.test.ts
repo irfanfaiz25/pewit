@@ -186,6 +186,8 @@ const SETTINGS = [
   'agents_enabled',
   'agents_helper_path',
   'agents_list',
+  'agents_news',
+  'agents_news_seen',
   'agents_set_enabled',
   'app_about',
   'app_last_stop',

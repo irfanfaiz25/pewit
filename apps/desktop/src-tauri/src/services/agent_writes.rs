@@ -1,6 +1,7 @@
 //! Careful writes by agents (Phase 14D, D-096, `docs/MCP.md`): `todo_add`, `todo_complete`, `note_add`,
 //! `reminder_add`, since 14E (D-097) `doc_create` and `doc_append`, and since D-136 `todo_update`, `note_append`,
-//! `note_edit` and `doc_edit`, each off until the person turns it on for that agent; the activity log; and Undo. Links
+//! `note_edit` and `doc_edit`, each off until the person turns it on for that agent; the activity log; and Undo. The
+//! ones of 22G (D-211) are in `agent_todo_writes.rs` and `agent_reminders.rs`, and run in the same transaction here. Links
 //! (`share_create`) go through an approval, in `agent_shares.rs`.
 //!
 //! Every write is one transaction that checks the switch, replays an earlier answer for a repeated idempotency key,
@@ -13,6 +14,8 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use ts_rs::TS;
 
+use super::agent_reminders::{ReminderCompleteArgs, ReminderUpdateArgs};
+use super::agent_todo_writes::{TodoMoveArgs, TodoNoteEdit, TodoReopenArgs, TodoStepsArgs};
 use super::agents::AgentScope;
 use super::note_outlet::{Outlet, leaving, may_leave};
 use super::{Services, todo_reminders};
@@ -148,6 +151,7 @@ struct TodoUpdateArgs {
     #[serde(default)]
     clear_due: bool,
     starred: Option<bool>,
+    note: Option<TodoNoteEdit>,
     /// The `updated_at` the agent read: the todo must not have changed since (D-136).
     if_updated_at: i64,
     idempotency_key: String,
@@ -193,7 +197,7 @@ impl EditArgs {
 
 /// What an edit that was refused means to the agent: a snippet that is not there anymore is a conflict (the item
 /// changed since it was read); the rest is a mistake in the call.
-fn refused(why: Refused) -> ToolError {
+pub(super) fn refused(why: Refused) -> ToolError {
     match why {
         Refused::NotFound => ToolError::conflict(why.message()),
         _ => ToolError::invalid(why.message()),
@@ -201,7 +205,7 @@ fn refused(why: Refused) -> ToolError {
 }
 
 /// SHA-256 of a text in hex: what Undo compares to know the text is as the agent left it.
-fn text_hash(text: &str) -> String {
+pub(super) fn text_hash(text: &str) -> String {
     Sha256::digest(text.as_bytes())
         .iter()
         .map(|byte| format!("{byte:02x}"))
@@ -216,7 +220,12 @@ enum Call {
     NoteAdd(NoteAddArgs),
     NoteAppend(NoteAppendArgs),
     NoteEdit(EditArgs),
+    TodoReopen(TodoReopenArgs),
+    TodoSteps(TodoStepsArgs),
+    TodoMove(TodoMoveArgs),
     ReminderAdd(ReminderAddArgs),
+    ReminderUpdate(ReminderUpdateArgs),
+    ReminderComplete(ReminderCompleteArgs),
     DocCreate(DocCreateArgs),
     DocAppend(DocAppendArgs),
     DocEdit(EditArgs),
@@ -240,10 +249,11 @@ impl Call {
                     args.time.is_some(),
                     args.clear_due,
                     args.starred.is_some(),
+                    args.note.is_some(),
                 ];
                 if !changes.contains(&true) {
                     return Err(ToolError::invalid(
-                        "Give at least one change: title, due, time, clear_due or starred.",
+                        "Give at least one change: title, due, time, clear_due, starred or note.",
                     ));
                 }
                 if args.clear_due && (args.due.is_some() || args.time.is_some()) {
@@ -251,8 +261,18 @@ impl Call {
                         "clear_due cannot be combined with due or time.",
                     ));
                 }
+                if let Some(note) = &args.note {
+                    note.check()?;
+                }
                 Self::TodoUpdate(args)
             }
+            AgentTool::TodoReopen => Self::TodoReopen(parse(input)?),
+            AgentTool::TodoSteps => Self::TodoSteps(parse::<TodoStepsArgs>(input)?.check()?),
+            AgentTool::TodoMove => Self::TodoMove(parse(input)?),
+            AgentTool::ReminderUpdate => {
+                Self::ReminderUpdate(parse::<ReminderUpdateArgs>(input)?.check()?)
+            }
+            AgentTool::ReminderComplete => Self::ReminderComplete(parse(input)?),
             AgentTool::NoteAdd => Self::NoteAdd(parse(input)?),
             AgentTool::NoteAppend => {
                 let args: NoteAppendArgs = parse(input)?;
@@ -289,7 +309,8 @@ impl Call {
                 Self::DocAppend(args)
             }
             // Links are asked for, not written: `agent_shares.rs` handles them before a call is parsed here.
-            AgentTool::ShareCreate => {
+            // Reading is not a write: `agent_tools.rs`.
+            AgentTool::ShareCreate | AgentTool::RemindersList => {
                 return Err(ToolError::invalid("There is no tool with that name."));
             }
         })
@@ -303,7 +324,12 @@ impl Call {
             Self::NoteAdd(args) => &args.idempotency_key,
             Self::NoteAppend(args) => &args.idempotency_key,
             Self::NoteEdit(args) | Self::DocEdit(args) => &args.idempotency_key,
+            Self::TodoReopen(args) => &args.idempotency_key,
+            Self::TodoSteps(args) => &args.idempotency_key,
+            Self::TodoMove(args) => &args.idempotency_key,
             Self::ReminderAdd(args) => &args.idempotency_key,
+            Self::ReminderUpdate(args) => &args.idempotency_key,
+            Self::ReminderComplete(args) => &args.idempotency_key,
             Self::DocCreate(args) => &args.idempotency_key,
             Self::DocAppend(args) => &args.idempotency_key,
         }
@@ -372,13 +398,55 @@ impl From<ActivityRow> for AgentActivity {
 }
 
 /// A change made inside the transaction, before it is logged.
-struct Made {
+pub(super) struct Made {
     kind: &'static str,
     id: String,
     summary: String,
     result: Value,
     /// A doc's file and what to put back if the transaction fails after it was written (`None`: a new file).
     put_back: Option<(Doc, Option<String>)>,
+}
+
+impl Made {
+    pub(super) fn new(kind: &'static str, id: String, summary: String, result: Value) -> Self {
+        Self {
+            kind,
+            id,
+            summary,
+            result,
+            put_back: None,
+        }
+    }
+}
+
+/// How a write that is not in this file went.
+pub(super) enum Tried {
+    Made(Box<Made>),
+    /// It was so already: nothing changed and nothing is logged.
+    Same(Value),
+    Refused(ToolError),
+}
+
+impl Tried {
+    pub(super) fn made(made: Made) -> Self {
+        Self::Made(Box::new(made))
+    }
+}
+
+/// The change a `try_…` made; anything else is the answer of the call.
+macro_rules! made_or_return {
+    ($tried:expr) => {
+        match $tried {
+            Tried::Made(made) => *made,
+            Tried::Same(result) => {
+                return Ok(Ok(WriteOutcome {
+                    result,
+                    change: None,
+                }));
+            }
+            Tried::Refused(error) => return Ok(Err(error)),
+        }
+    };
 }
 
 impl Services {
@@ -395,10 +463,10 @@ impl Services {
             change: None,
         };
         match (AgentTool::parse(tool), tool) {
-            (Some(write), _) => self.agent_write(scope, write, input),
+            (Some(write), _) if write.writes() => self.agent_write(scope, write, input),
             (None, "share_status") => self.agent_share_status(scope, input).map(read),
             (None, "share_revoke") => self.agent_share_revoke(scope, input),
-            (None, _) => self.agent_call(scope, tool, input).map(read),
+            _ => self.agent_call(scope, tool, input).map(read),
         }
     }
 
@@ -432,6 +500,21 @@ impl Services {
             }
             // Every check that can refuse comes before the first change, so a refusal changes nothing.
             let made = match &call {
+                Call::TodoSteps(args) => {
+                    made_or_return!(self.try_todo_steps(tx, moment, ids, scope, args)?)
+                }
+                Call::TodoReopen(args) => {
+                    made_or_return!(self.try_todo_reopen(tx, moment, ids, scope, args)?)
+                }
+                Call::TodoMove(args) => {
+                    made_or_return!(Self::try_todo_move(tx, moment, scope, args)?)
+                }
+                Call::ReminderUpdate(args) => {
+                    made_or_return!(self.try_reminder_update(tx, moment, scope, args)?)
+                }
+                Call::ReminderComplete(args) => {
+                    made_or_return!(self.try_reminder_complete(tx, moment, scope, args)?)
+                }
                 Call::TodoAdd(args) => {
                     if !scope.sees(&args.space_id) {
                         return Ok(Err(ToolError::not_found()));
@@ -489,16 +572,23 @@ impl Services {
                         && args.due.as_deref().is_none_or(|d| todo.due_date.as_deref() == Some(d))
                         && args.time.as_deref().is_none_or(|t| todo.due_time.as_deref() == Some(t))
                         && (!args.clear_due || todo.due_date.is_none())
-                        && args.starred.is_none_or(|s| s == todo.starred);
+                        && args.starred.is_none_or(|s| s == todo.starred)
+                        && args.note.is_none();
                     if same {
                         return Ok(Ok(WriteOutcome {
                             result: todo_json(&todo),
                             change: None,
                         }));
                     }
+                    let note = match args.note.as_ref().map(|note| note.apply(&todo.notes)) {
+                        Some(Ok(edited)) => Some(edited),
+                        Some(Err(error)) => return Ok(Err(error)),
+                        None => None,
+                    };
+                    let (notes, note_edit) = note.unzip();
                     let patch = TodoPatch {
                         title: args.title.clone(),
-                        notes: None,
+                        notes,
                         due_date: args.due.clone(),
                         due_time: args.time.clone(),
                         clear_due: args.clear_due,
@@ -513,6 +603,9 @@ impl Services {
                         self.update_todo_tx(tx, moment, ids, &todo.id, &patch, args.starred)?;
                     let mut result = todo_json(&updated);
                     result["before"] = before;
+                    if let Some(edit) = note_edit {
+                        result["edit"] = json!(edit);
+                    }
                     Made {
                         kind: "todo",
                         id: updated.id.clone(),
@@ -805,7 +898,8 @@ impl Services {
 
     /// Takes one change back: an added item goes to the Trash (where it can be restored), a completed todo is open
     /// again, appended text comes off the doc (only while the doc is as the agent left it), a link is taken back. An
-    /// item the person already removed counts as undone. Undoing twice changes nothing more.
+    /// item the person already removed counts as undone. Undoing twice changes nothing more. When the item is not as the
+    /// agent left it, nothing is touched and the answer is a conflict of the agent's change.
     pub fn agent_activity_undo(&self, id: &str) -> Result<(AgentActivity, Entity), AppError> {
         let first =
             self.read(|conn, _| log::get(conn, id)?.ok_or(AppError::not_found(Entity::Agent)))?;
@@ -827,6 +921,12 @@ impl Services {
                     .set_done_tx(tx, moment, ids, &row.item_id, false)
                     .map(drop),
                 Some(AgentTool::TodoUpdate) => self.undo_todo_update(tx, moment, ids, &row),
+                Some(AgentTool::TodoReopen) => self.undo_todo_reopen(tx, moment, ids, &row),
+                Some(AgentTool::TodoSteps) => Self::undo_todo_steps(tx, moment, &row),
+                Some(AgentTool::TodoMove) => Self::undo_todo_move(tx, moment, &row),
+                Some(AgentTool::ReminderUpdate | AgentTool::ReminderComplete) => {
+                    Self::undo_reminder_change(tx, moment, &row)
+                }
                 Some(AgentTool::NoteAdd) => self.delete_note_tx(tx, moment, &row.item_id).map(drop),
                 Some(AgentTool::NoteAppend) => self.undo_note_append(tx, moment, &row),
                 Some(AgentTool::NoteEdit) => self.undo_note_edit(tx, moment, &row),
@@ -836,11 +936,17 @@ impl Services {
                 }
                 Some(AgentTool::DocCreate) => self.delete_doc(tx, moment, &row.item_id).map(drop),
                 Some(AgentTool::DocAppend) => self.undo_append(tx, moment, &row).map(|_| ()),
-                // Taken back above.
-                Some(AgentTool::ShareCreate) | None => Ok(()),
+                // A link is taken back above, and reading is not logged.
+                Some(AgentTool::ShareCreate | AgentTool::RemindersList) | None => Ok(()),
             };
             match undone {
                 Ok(()) | Err(AppError::NotFound { .. }) => {}
+                // Whatever it was, it is not as the agent left it. The person is told that, not how an item can clash.
+                Err(AppError::Conflict { .. }) => {
+                    return Err(AppError::Conflict {
+                        entity: Entity::Agent,
+                    });
+                }
                 Err(error) => return Err(error),
             }
             log::set_undone(tx, id, moment.now_ms)?;
@@ -884,7 +990,7 @@ impl Services {
 }
 
 impl Services {
-    /// Puts a todo's title, due date, time and star back as they were before the agent's `todo_update`, but only while
+    /// Puts a todo's title, note, due date, time and star back as they were before the agent's `todo_update`, but only while
     /// the todo is as that change left it (`updated_at` is the same). Otherwise nothing is touched (`Conflict`).
     fn undo_todo_update(
         &self,
@@ -905,9 +1011,21 @@ impl Services {
             });
         }
         let due = before["due"].as_str().map(str::to_owned);
+        let notes = match result.get("edit") {
+            Some(edit) => {
+                let applied: Applied =
+                    serde_json::from_value(edit.clone()).map_err(AppError::storage)?;
+                Some(
+                    textedit::undo(&todo.notes, &applied).ok_or(AppError::Conflict {
+                        entity: Entity::Todo,
+                    })?,
+                )
+            }
+            None => None,
+        };
         let patch = TodoPatch {
             title: before["title"].as_str().map(str::to_owned),
-            notes: None,
+            notes,
             clear_due: due.is_none(),
             due_date: due,
             due_time: before["time"].as_str().map(str::to_owned),
@@ -1046,7 +1164,7 @@ fn note_summary(note: &crate::domain::model::Note) -> String {
     }
 }
 
-fn todo_json(todo: &crate::domain::model::Todo) -> Value {
+pub(super) fn todo_json(todo: &crate::domain::model::Todo) -> Value {
     json!({
         "id": todo.id,
         "space_id": todo.space_id,

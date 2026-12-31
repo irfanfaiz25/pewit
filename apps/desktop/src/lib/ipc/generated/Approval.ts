@@ -7,6 +7,10 @@ import type { ShareKind } from "./ShareKind";
  */
 export type Approval = { id: string, agentId: string, agentName: string, kind: ShareKind, itemId: string, title: string, 
 /**
+ * The titles of the todos of a list, so the person sees what would be shared. Empty for a doc or note.
+ */
+todos: Array<string>, 
+/**
  * The size of what would be shared, in bytes.
  */
 bytes: number, days: number, requestedAt: number, expiresAt: number, state: ApprovalState, };

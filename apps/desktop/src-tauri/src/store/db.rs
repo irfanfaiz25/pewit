@@ -167,6 +167,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "sealed_secrets",
         sql: include_str!("migrations/0028_sealed_secrets.sql"),
     },
+    Migration {
+        version: 29,
+        name: "agent_daily_tools",
+        sql: include_str!("migrations/0029_agent_daily_tools.sql"),
+    },
 ];
 
 /// The newest schema version this app knows.
@@ -439,7 +444,7 @@ mod tests {
     #[test]
     fn a_new_database_gets_every_migration() {
         let conn = open_in_memory().unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 28);
+        assert_eq!(schema_version(&conn).unwrap(), 29);
         for table in [
             "spaces",
             "todos",
@@ -758,7 +763,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 28);
+        assert_eq!(schema_version(&conn).unwrap(), 29);
 
         let todo: (String, String, i64, i64, Option<String>) = conn
             .query_row(
@@ -816,7 +821,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 28);
+        assert_eq!(schema_version(&conn).unwrap(), 29);
 
         let todo: (String, i64) = conn
             .query_row(
@@ -871,6 +876,71 @@ mod tests {
             insert("d", "note", "x", "active").is_ok(),
             "another kind may share the item id"
         );
+    }
+
+    /// What agents could do before 22G is what they can do after it, and the person is told once that they read more.
+    #[test]
+    fn agents_keep_what_they_had_and_get_no_new_tool_with_22g() {
+        let conn = Connection::open_in_memory().unwrap();
+        configure(&conn).unwrap();
+        migrate(&conn, &MIGRATIONS[..28], 0, None).unwrap();
+        conn.execute_batch(
+            "INSERT INTO agents (id, name, token_hash, created_at) VALUES ('a1', 'APX', 'h', 1), ('a2', 'Old', 'i', 2);
+             UPDATE agents SET revoked_at = 3 WHERE id = 'a2';
+             INSERT INTO agent_tools (agent_id, tool) VALUES ('a1', 'todo_update'), ('a1', 'doc_edit');
+             INSERT INTO agent_activity (id, agent_id, tool, item_kind, item_id, summary, result, idempotency_key,
+                                         created_at)
+             VALUES ('e1', 'a1', 'todo_update', 'todo', 't1', 'Call', '{\"x\":1}', 'k1', 5),
+                    ('e2', 'a2', 'share_create', 'share', 's1', 'Plan', '{}', 'k1', 6);",
+        )
+        .unwrap();
+        migrate(&conn, MIGRATIONS, 0, None).unwrap();
+        let text = |sql: &str| -> String { conn.query_row(sql, [], |row| row.get(0)).unwrap() };
+        assert_eq!(
+            text(
+                "SELECT group_concat(agent_id || tool, '|') FROM (SELECT * FROM agent_tools ORDER BY tool)"
+            ),
+            "a1doc_edit|a1todo_update"
+        );
+        assert_eq!(
+            text(
+                "SELECT group_concat(id || agent_id || tool || result || idempotency_key || created_at, '|') FROM agent_activity"
+            ),
+            "e1a1todo_update{\"x\":1}k15|e2a2share_create{}k16"
+        );
+        assert_eq!(
+            text("SELECT value FROM settings WHERE key = 'agents.reads_more'"),
+            "new"
+        );
+        for tool in crate::domain::agent::AgentTool::ALL {
+            conn.execute(
+                "INSERT OR REPLACE INTO agent_tools (agent_id, tool) VALUES ('a1', ?1)",
+                [tool.as_str()],
+            )
+            .unwrap();
+        }
+        assert!(
+            conn.execute(
+                "INSERT INTO agent_tools (agent_id, tool) VALUES ('a1', 'todo_delete')",
+                []
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn without_agents_there_is_no_news_about_them() {
+        let conn = Connection::open_in_memory().unwrap();
+        configure(&conn).unwrap();
+        migrate(&conn, MIGRATIONS, 0, None).unwrap();
+        let news: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM settings WHERE key = 'agents.reads_more'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(news, 0);
     }
 
     #[test]
@@ -996,7 +1066,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 28);
+        assert_eq!(schema_version(&conn).unwrap(), 29);
         let kept: (String, String, i64, String, i64, String) = conn
             .query_row(
                 "SELECT item_kind, title, updated_at, shared_hash, auto_sync, sync_issue FROM shares WHERE id = 's1'",

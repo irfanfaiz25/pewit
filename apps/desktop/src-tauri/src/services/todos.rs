@@ -678,7 +678,17 @@ fn open_space(conn: &rusqlite::Connection, id: &str) -> Result<(), AppError> {
     }
 }
 
-/// Moves a todo into a Space at `position`; its repeat series goes along, so the next occurrence
+/// Whether moving this todo takes its repeat series along: only an open occurrence does, and only from the Space the
+/// series is in. A done one is history, and a series that lives elsewhere is not its to move (D-211).
+pub(super) fn leads_series(conn: &rusqlite::Connection, todo: &Todo) -> Result<bool, AppError> {
+    let Some(series_id) = &todo.series_id else {
+        return Ok(false);
+    };
+    Ok(todo.done_at.is_none()
+        && series::get(conn, series_id)?.is_some_and(|series| series.space_id == todo.space_id))
+}
+
+/// Moves a todo into a Space at `position`. The series it leads goes along, so the next occurrence
 /// lands there too. Steps and reminders point at the todo and follow by themselves.
 fn move_to_space(
     conn: &rusqlite::Connection,
@@ -687,11 +697,29 @@ fn move_to_space(
     position: i64,
     now: i64,
 ) -> Result<(), AppError> {
+    let leads = leads_series(conn, todo)?;
     store::set_space(conn, &todo.id, space_id, position, now)?;
-    if let Some(series_id) = &todo.series_id {
+    if let Some(series_id) = todo.series_id.as_ref().filter(|_| leads) {
         series::set_space(conn, series_id, space_id, now)?;
     }
     Ok(())
+}
+
+/// Moves one todo to a Space inside a transaction the caller holds: to its end, or to `position`.
+pub(super) fn move_todo_tx(
+    tx: &Transaction<'_>,
+    moment: &Moment,
+    todo: &Todo,
+    space_id: &str,
+    position: Option<i64>,
+) -> Result<Todo, AppError> {
+    open_space(tx, space_id)?;
+    let position = match position {
+        Some(position) => position,
+        None => store::max_position(tx, space_id)?.unwrap_or(0) + STEP,
+    };
+    move_to_space(tx, todo, space_id, position, moment.now_ms)?;
+    existing(tx, &todo.id)
 }
 
 /// Puts `id` right after `after` (or first) among the todos of `space_id`, renumbering when the
