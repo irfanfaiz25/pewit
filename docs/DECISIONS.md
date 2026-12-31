@@ -2699,6 +2699,15 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **"Jumat" has a switch,** because not everyone prays it.
 - **It has a date:** about 8 February 2027. The release goes out by 1 February, with or without the parts that are still open.
 
+## D-206: Drawing in the viewer (2026-12-31, accepted; extends D-203)
+
+- **Asked for by the author after 22C:** small text is easier to mark when it is large. The same tools as on the card, with one more, a hand, which is what it opens with, so looking never makes a mark by accident.
+- **Only from a card.** From the check and on the developer's page a picture is only looked at.
+- **The card keeps the marks.** The viewer sends each step (new marks, undo, redo) as it is made, and both do the same with it (`stepped`), so there is one way back for both and nothing to save when the viewer closes. It closes after the last step has arrived.
+- **A picture from a card comes without its marks,** because a cover has to be moved and taken away there. The card has that picture already, so nothing new is shown to anybody. The window still names only a place in its list, and Rust refuses marks for a picture that was opened to be looked at.
+- **Space held down moves the picture while a tool is chosen;** with the hand it closes the viewer as before.
+- Alternatives: marks sent once when it closes (lost when that goes wrong); the whole history with every change (grows with each); a second drawing for the viewer (two that drift apart).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

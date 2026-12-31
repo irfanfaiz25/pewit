@@ -1,11 +1,13 @@
 //! Looking closely at the pictures of a finding (22C, D-203): what is shown in the viewer, and where its window goes. Pure.
 //!
-//! Every picture in it is one with its marks: what a cover hides stays hidden at every zoom. The viewer only names a place
-//! in this list and never says which copy it wants.
+//! From the check every picture is one with its marks: what a cover hides stays hidden at every zoom. From a card the marks
+//! are drawn on it, as on the card itself, so that one comes without them. The viewer only names a place in this list and
+//! never says which copy it wants.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::marks::{self, Mark};
 use super::{MAX_PICTURES, PictureInput};
 use crate::domain::error::{AppError, Field, Reason};
 use crate::domain::placement::{Placement, ScreenRect};
@@ -22,8 +24,15 @@ const MOST: usize = 2 * MAX_PICTURES;
 pub enum ZoomLook {
     /// As it is stored.
     Stored { id: String },
-    /// With the marks its card has now, which may not be saved yet.
-    Marked { picture: PictureInput },
+    /// To draw on, with the marks its card has now, which may not be saved yet, and the ones to go back and forward to.
+    Drawing {
+        picture: PictureInput,
+        /// The size the marks are laid out for, as on the card.
+        width: u32,
+        height: u32,
+        past: Vec<Vec<Mark>>,
+        next: Vec<Vec<Mark>>,
+    },
     /// What was taken in the check in the place of this one, or for a finding that has none.
     Now { id: Option<String> },
 }
@@ -38,14 +47,97 @@ pub struct ZoomPicture {
     pub look: ZoomLook,
 }
 
+/// The marks of a picture that can be drawn on.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ZoomDrawing {
+    pub width: u32,
+    pub height: u32,
+    pub past: Vec<Vec<Mark>>,
+    pub now: Vec<Mark>,
+    pub next: Vec<Vec<Mark>>,
+}
+
+/// One picture as the viewer knows it.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ZoomShownPicture {
+    pub name: String,
+    /// Nothing when it is only looked at.
+    pub drawing: Option<ZoomDrawing>,
+}
+
+impl From<&ZoomPicture> for ZoomShownPicture {
+    fn from(one: &ZoomPicture) -> Self {
+        let drawing = match &one.look {
+            ZoomLook::Drawing {
+                picture,
+                width,
+                height,
+                past,
+                next,
+            } => Some(ZoomDrawing {
+                width: *width,
+                height: *height,
+                past: past.clone(),
+                now: picture.marks.clone(),
+                next: next.clone(),
+            }),
+            ZoomLook::Stored { .. } | ZoomLook::Now { .. } => None,
+        };
+        Self {
+            name: one.name.clone(),
+            drawing,
+        }
+    }
+}
+
+/// One thing done to the marks of a picture. The viewer and the card do the same with it, so they never differ.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[ts(export)]
+pub enum ZoomStep {
+    Marks { marks: Vec<Mark> },
+    Undo,
+    Redo,
+}
+
+/// What the card hears of it.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ZoomDrawn {
+    /// The picture.
+    pub id: String,
+    pub step: ZoomStep,
+}
+
+/// A step for the picture at that place, for the card. Refused when that one is only looked at, or the marks are not ones
+/// that could be saved.
+pub fn drawn(pictures: &[ZoomPicture], at: u32, step: ZoomStep) -> Result<ZoomDrawn, AppError> {
+    let Some(ZoomLook::Drawing { picture, .. }) = pictures.get(at as usize).map(|one| &one.look)
+    else {
+        return Err(AppError::invalid(Field::Picture, Reason::Invalid));
+    };
+    if let ZoomStep::Marks { marks } = &step {
+        marks::cleaned(marks.clone())?;
+    }
+    Ok(ZoomDrawn {
+        id: picture.id.clone(),
+        step,
+    })
+}
+
 /// What the viewer says about them.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct ZoomShown {
     /// The sentence of the finding; may be empty.
     pub title: String,
-    pub names: Vec<String>,
+    pub pictures: Vec<ZoomShownPicture>,
     /// The one to begin with, from 0.
     pub at: u32,
 }
@@ -121,5 +213,46 @@ mod tests {
         assert!(checked(&[picture("a")], 1).is_err());
         assert!(checked(&[picture("a"), picture("b")], 1).is_ok());
         assert!(checked(&vec![picture("a"); MOST + 1], 0).is_err());
+    }
+
+    #[test]
+    fn only_a_picture_that_was_opened_to_draw_on_takes_marks() {
+        let mark: Mark = serde_json::from_value(serde_json::json!({
+            "kind": "box", "x1": 0.1, "y1": 0.1, "x2": 0.5, "y2": 0.5
+        }))
+        .unwrap();
+        let picture = |look| ZoomPicture {
+            name: "Picture".into(),
+            look,
+        };
+        let pictures = [
+            picture(ZoomLook::Stored { id: "a".into() }),
+            picture(ZoomLook::Drawing {
+                picture: PictureInput {
+                    id: "b".into(),
+                    original: "b.png".into(),
+                    marks: vec![mark.clone()],
+                },
+                width: 800,
+                height: 600,
+                past: vec![vec![]],
+                next: vec![],
+            }),
+        ];
+        let shown = pictures.each_ref().map(ZoomShownPicture::from);
+        assert_eq!(shown[0].drawing, None);
+        let drawing = shown[1].drawing.as_ref().unwrap();
+        assert_eq!((drawing.now.len(), drawing.past.len()), (1, 1));
+
+        let marks = |count| ZoomStep::Marks {
+            marks: vec![mark.clone(); count],
+        };
+        assert_eq!(drawn(&pictures, 1, marks(2)).unwrap().id, "b");
+        assert!(drawn(&pictures, 1, ZoomStep::Undo).is_ok());
+        // Only looked at, not there, or more than a picture holds.
+        assert!(drawn(&pictures, 0, marks(1)).is_err());
+        assert!(drawn(&pictures, 0, ZoomStep::Undo).is_err());
+        assert!(drawn(&pictures, 2, marks(1)).is_err());
+        assert!(drawn(&pictures, 1, marks(marks::MAX_MARKS + 1)).is_err());
     }
 }

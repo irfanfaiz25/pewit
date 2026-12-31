@@ -288,6 +288,7 @@ pub fn run() {
             native::zoom::zoom_look,
             native::zoom::zoom_shown,
             native::zoom::zoom_picture,
+            native::zoom::zoom_draw,
             native::zoom::zoom_close,
             native::testing::testing_get,
             native::testing::testing_start,

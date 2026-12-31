@@ -36,6 +36,7 @@ import type {
 } from '@/lib/ipc/findings';
 import type { MusicStyle, Track } from '@/lib/ipc/music';
 import type { ShareApi } from '@/lib/ipc/share';
+import type { ZoomApi } from '@/lib/ipc/zoom';
 
 // One part of the app at a given width and language, for the tests of how things are laid out (21B). What it shows is in
 // the address: `show`, `width`, `lang`, and for music `style`, `title`, `at` (ms) and `paused`.
@@ -525,15 +526,26 @@ function TodosHome() {
 /** The viewer in a window of its own: `width` by `room`, with pictures of 2,560 by 1,440. */
 const nameOfStep = (at: number) =>
   i18n.t(at % 2 ? 'findings.zoom.nowAt' : 'findings.check.thenAt', { at: at + 1, count: 3 });
-const zoomApi = {
+/** With `draw` it is as from a card: pictures twice as large as their copies, to draw on. */
+const zoomApi: ZoomApi = {
   shown: () =>
     Promise.resolve({
       title: 'The total leaves out the tax '.repeat(4).trim(),
-      names: [0, 1, 2].map(nameOfStep),
+      pictures: [0, 1, 2].map((at) => ({
+        name: nameOfStep(at),
+        drawing: ask.has('draw')
+          ? { width: 5120, height: 2880, past: [], now: [], next: [] }
+          : null,
+      })),
       at: 0,
     }),
   picture: (at: number) => Promise.resolve(shot(at, 2560, 1440)),
-  close: (at: number, back: boolean) => {
+  draw: (at, step) => {
+    const seen = window as { zoomDrawn?: unknown[] };
+    (seen.zoomDrawn ??= []).push({ at, step });
+    return Promise.resolve();
+  },
+  close: (at, back) => {
     (window as { zoomClosed?: unknown }).zoomClosed = { at, back };
     return Promise.resolve();
   },

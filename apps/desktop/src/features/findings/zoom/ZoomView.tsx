@@ -3,6 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { zoomOn, type Room, type Zoom } from '@viewer/zoom';
 import { IconButton } from '@/components/ui/IconButton';
 import type { ZoomApi, ZoomShown } from '@/lib/ipc/zoom';
+import { MarkCanvas } from '../card/MarkCanvas';
+import { MarkTools } from '../card/MarkTools';
+import { useMarking } from '../card/useMarking';
+import { useDrawing } from './useDrawing';
 
 /** One picture on show: its address, or `null` when it could not be opened. */
 interface Loaded {
@@ -10,11 +14,12 @@ interface Loaded {
   src: string | null;
 }
 
-const START: Room = { zoom: 1, larger: true, smaller: false };
+const START: Room = { zoom: 1, left: 0, top: 0, width: 0, larger: true, smaller: false };
 
 /**
  * A picture of a finding, as large as its window allows (D-203). How it is zoomed and moved is the same code as on the
- * developer's page (`services/share/viewer/zoom.ts`).
+ * developer's page (`services/share/viewer/zoom.ts`). Opened from a card it can also be drawn on (D-206): with no tool a drag
+ * moves the picture, with one it draws, and Space held down moves it then too.
  */
 export function ZoomView({ api }: { api: ZoomApi }) {
   const { t } = useTranslation();
@@ -22,14 +27,35 @@ export function ZoomView({ api }: { api: ZoomApi }) {
   const [at, setAt] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [room, setRoom] = useState(START);
+  /** The place of the picture whose size is known, so `room` is about it. */
+  const [measured, setMeasured] = useState<number | null>(null);
+  /** Space is down. */
+  const [moving, setMoving] = useState(false);
+  const [told, setTold] = useState('');
   const main = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const image = useRef<HTMLImageElement>(null);
   const zoom = useRef<Zoom | null>(null);
-  const count = shown?.names.length ?? 0;
+  const count = shown?.pictures.length ?? 0;
   const picture = loaded?.at === at ? loaded : null;
 
-  const close = useCallback((back: boolean) => void api.close(at, back), [api, at]);
+  const drawing = useDrawing(api, shown, at);
+  const { size: drawn, after } = drawing;
+  const marking = useMarking({
+    ...drawing,
+    on: String(at),
+    first: null,
+    root: main,
+    onRest: () => main.current?.focus(),
+  });
+  const { undo, redo } = marking;
+  const drawable = drawn !== null && measured === at && Boolean(picture?.src);
+  const withTool = marking.tool !== null;
+
+  const close = useCallback(
+    (back: boolean) => after(() => void api.close(at, back)),
+    [api, at, after],
+  );
   const turn = useCallback(
     (by: number) => count > 1 && setAt((now) => (now + by + count) % count),
     [count],
@@ -76,9 +102,19 @@ export function ZoomView({ api }: { api: ZoomApi }) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // A mark that is moved, or a text that is written, has the key already.
+      if (event.defaultPrevented || event.isComposing) return;
+      if (event.target instanceof Element && event.target.closest('[data-own-keys]')) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         close(true);
+        return;
+      }
+      if (drawable && event.metaKey && event.key.toLowerCase() === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) redo();
+        else undo();
+        main.current?.focus();
         return;
       }
       if (zoom.current?.key(event)) return;
@@ -88,22 +124,26 @@ export function ZoomView({ api }: { api: ZoomApi }) {
         event.preventDefault();
         turn(by);
       } else if (event.key === ' ' && !(event.target instanceof HTMLButtonElement)) {
-        // Space opened it from the card, and closes it, as in the Finder.
         event.preventDefault();
-        if (!event.repeat) close(true);
+        if (withTool) setMoving(true);
+        // Space opened it from the card, and closes it, as in the Finder.
+        else if (!event.repeat) close(true);
       }
     };
+    const onKeyUp = (event: KeyboardEvent) => event.key === ' ' && setMoving(false);
     // The person went on in another window or app: it does not stay on top of that.
     const onBlur = () => close(false);
     window.addEventListener('keydown', onKey);
+    window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
     return () => {
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [close, turn]);
+  }, [close, turn, drawable, undo, redo, withTool]);
 
-  const name = shown?.names[at] ?? '';
+  const name = shown?.pictures[at]?.name ?? '';
   const size = t('findings.zoom.size', { percent: Math.round(room.zoom * 100) });
   return (
     <main
@@ -121,6 +161,11 @@ export function ZoomView({ api }: { api: ZoomApi }) {
             {picture?.src ? `${name}, ${size}` : name}
           </p>
         </div>
+        {drawn && (
+          <div className="mr-3">
+            <MarkTools marking={marking} disabled={!drawable} canMove onTold={setTold} />
+          </div>
+        )}
         {count > 1 && (
           <>
             <IconButton
@@ -170,6 +215,14 @@ export function ZoomView({ api }: { api: ZoomApi }) {
           onClick={() => close(true)}
         />
       </header>
+      {drawing.failed && (
+        <p role="alert" className="shrink-0 px-4 pb-2 text-[12px]">
+          {t('findings.zoom.notKept')}
+        </p>
+      )}
+      <p aria-live="polite" className="sr-only">
+        {told}
+      </p>
       <div ref={stage} className="zoom-stage">
         <img
           ref={image}
@@ -177,11 +230,22 @@ export function ZoomView({ api }: { api: ZoomApi }) {
           alt={name}
           draggable={false}
           hidden={!picture?.src}
-          onLoad={({ currentTarget: { naturalWidth: width, naturalHeight: height } }) =>
-            zoom.current?.show({ width, height })
-          }
+          onLoad={({ currentTarget: { naturalWidth: width, naturalHeight: height } }) => {
+            zoom.current?.show({ width, height });
+            setMeasured(at);
+          }}
           onError={() => setLoaded({ at, src: null })}
         />
+        {drawable && (
+          <MarkCanvas
+            key={at}
+            width={drawn.width}
+            height={drawn.height}
+            view={{ scale: room.width / drawn.width, x: room.left, y: room.top }}
+            {...marking.canvas}
+            tool={moving ? null : marking.tool}
+          />
+        )}
         {picture?.src === null && (
           <p className="text-ink-2 absolute inset-0 grid place-items-center text-[13px]">
             {t('findings.pictureGone')}

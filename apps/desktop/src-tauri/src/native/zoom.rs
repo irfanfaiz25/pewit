@@ -7,7 +7,7 @@
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use tauri::async_runtime::{Sender, channel};
-use tauri::ipc::Response;
+use tauri::ipc::{Channel, Response};
 use tauri::{AppHandle, Emitter, Manager, Window};
 use tauri_nspanel::{ManagerExt, PanelLevel};
 
@@ -15,7 +15,9 @@ use super::finding_card::{self, Retake};
 use super::notch::PANEL_LABEL as NOTCH;
 use crate::commands::run;
 use crate::domain::error::{AppError, Entity};
-use crate::domain::findings::zoom::{self, ZoomClosed, ZoomLook, ZoomPicture, ZoomShown};
+use crate::domain::findings::zoom::{
+    self, ZoomClosed, ZoomDrawn, ZoomLook, ZoomPicture, ZoomShown, ZoomStep,
+};
 
 /// Above the open notch (`notch.rs`, 26).
 const LEVEL: i32 = 27;
@@ -31,6 +33,8 @@ struct Showing {
     /// The window it was opened from.
     from: String,
     closed: Sender<ZoomClosed>,
+    /// Hears of every mark at once: the card keeps them, so none is lost however the viewer closes.
+    drawn: Channel<ZoomDrawn>,
 }
 
 #[derive(Default)]
@@ -101,6 +105,7 @@ pub async fn zoom_look(
     title: String,
     pictures: Vec<ZoomPicture>,
     at: u32,
+    drawn: Channel<ZoomDrawn>,
 ) -> Result<ZoomClosed, AppError> {
     zoom::checked(&pictures, at)?;
     leave(&app);
@@ -118,6 +123,7 @@ pub async fn zoom_look(
             at,
             from: window.label().to_owned(),
             closed,
+            drawn,
         });
         label
     };
@@ -132,17 +138,13 @@ pub fn zoom_shown(app: AppHandle, window: Window) -> Result<ZoomShown, AppError>
     app.state::<Zoomed>().read(window.label(), |showing| {
         Some(ZoomShown {
             title: showing.title.clone(),
-            names: showing
-                .pictures
-                .iter()
-                .map(|one| one.name.clone())
-                .collect(),
+            pictures: showing.pictures.iter().map(Into::into).collect(),
             at: showing.at,
         })
     })
 }
 
-/// One of its pictures, always with its marks.
+/// One of its pictures: with its marks, or without them when they are drawn on it here.
 #[tauri::command]
 pub async fn zoom_picture(app: AppHandle, window: Window, at: u32) -> Result<Response, AppError> {
     let (finding, look) = app.state::<Zoomed>().read(window.label(), |showing| {
@@ -160,6 +162,18 @@ pub async fn zoom_picture(app: AppHandle, window: Window, at: u32) -> Result<Res
     run(&app, move |s| s.findings_zoomed(&finding, look, taken))
         .await
         .map(Response::new)
+}
+
+/// Passes on what was done to the marks of one of its pictures. Stores nothing: that is for the card.
+#[tauri::command]
+pub fn zoom_draw(app: AppHandle, window: Window, at: u32, step: ZoomStep) -> Result<(), AppError> {
+    let (channel, drawn) = app.state::<Zoomed>().read(window.label(), |showing| {
+        let drawn = zoom::drawn(&showing.pictures, at, step);
+        Some((showing.drawn.clone(), drawn))
+    })?;
+    channel
+        .send(drawn?)
+        .map_err(|_| AppError::not_found(Entity::Finding))
 }
 
 /// Closes the viewer from its page, at the picture that was on show. `back`: the keyboard goes to where it was opened from.
@@ -209,6 +223,7 @@ mod tests {
             at: 3,
             from: "notch".into(),
             closed,
+            drawn: Channel::new(|_| Ok(())),
         };
         (one, answer)
     }

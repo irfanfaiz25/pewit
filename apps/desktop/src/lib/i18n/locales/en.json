@@ -2233,6 +2233,8 @@
       "of": "Zoom: {{picture}}",
       "label": "Pictures of “{{title}}”",
       "one": "Picture",
+      "move": "Move the picture",
+      "notKept": "The last mark did not reach the card. Close this and look there.",
       "nowAt": "Now, picture {{at}}",
       "size": "{{percent}}%",
       "larger": "Zoom in",

@@ -15,6 +15,13 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-31: Drawing in the viewer (22C, D-206)
+
+- The tools of the card work in the large view when it is opened from a card. They are one piece now: `useMarking`, `MarkTools`, `MarkCanvas`.
+- The card keeps the marks and hears of each step at once, so closing, switching apps or a text half written loses nothing.
+- The viewer gets the picture without marks then, as the card does. From the check it still never does.
+- Not tried in a built app yet (`TESTING.md`). Running the app's and the page's WebKit tests together with cargo made clicks time out; one after the other all pass.
+
 ## 2026-12-31: Zoom, in Pewit and on the developer's page (22C, D-203)
 
 - One piece of code for pinch, keys, double click and drag (`services/share/viewer/zoom.ts`), used by a `<dialog>` on the page and by a new window in Pewit (`native/zoom.rs`, `ZoomView`).

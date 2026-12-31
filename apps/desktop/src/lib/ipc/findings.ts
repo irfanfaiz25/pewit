@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core';
+import { Channel, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { Space } from './data';
 import type { Browser } from './generated/Browser';
@@ -16,6 +16,7 @@ import type { Project } from './generated/Project';
 import type { StillShown } from './generated/StillShown';
 import type { TestingSession } from './generated/TestingSession';
 import type { ZoomClosed } from './generated/ZoomClosed';
+import type { ZoomDrawn } from './generated/ZoomDrawn';
 import type { ZoomPicture } from './generated/ZoomPicture';
 
 export type { FindingMessage } from './generated/FindingMessage';
@@ -54,6 +55,8 @@ export type ZoomIn = (
   title: string,
   pictures: ZoomPicture[],
   at: number,
+  /** Hears of every step on a picture that can be drawn on, while it is open. */
+  drawn?: (drawn: ZoomDrawn) => void,
 ) => Promise<ZoomClosed>;
 
 /** What the card needs (D-155). */
@@ -179,8 +182,8 @@ const testing = () => invoke<TestingSession | null>('testing_get');
 
 const reply = (id: string, text: string) => invoke<Finding>('findings_reply', { id, text });
 
-const zoom: ZoomIn = (id, title, pictures, at) =>
-  invoke<ZoomClosed>('zoom_look', { id, title, pictures, at });
+const zoom: ZoomIn = (id, title, pictures, at, drawn) =>
+  invoke<ZoomClosed>('zoom_look', { id, title, pictures, at, drawn: new Channel(drawn) });
 
 export const tauriFindingCardApi: FindingCardApi = {
   get: (id) => invoke<Finding>('findings_get', { id }),

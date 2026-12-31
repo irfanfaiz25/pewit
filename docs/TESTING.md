@@ -1434,9 +1434,12 @@ Automated: `domain::findings::card`, `services::findings`, `FindingCard`, `check
 
 ### Zoom (22C)
 
-Automated: `domain::findings::zoom`, `native::zoom`, `native::picture`, `native::draw_marks`, `services::finding_pictures` (which file is read, and that a cover hides), `ZoomView`, `FindingCard`, `check`, `permissions`, the layout tests in WebKit, and for the page `zoom.test.ts` and `e2e/findings.spec.ts` in Chromium and WebKit. In a real build:
+Automated: `domain::findings::zoom`, `native::zoom`, `native::picture`, `native::draw_marks`, `services::finding_pictures` (which file is read, and that a cover hides), `ZoomView` (also drawing), `FindingCard`, `check`, `permissions`, the layout tests in WebKit, and for the page `zoom.test.ts` and `e2e/findings.spec.ts` in Chromium and WebKit. In a real build:
 
 - [ ] On a card: draw a cover, then Space at once. The viewer shows it covered. Esc, and typing goes on in the card.
+- [ ] Draw there (D-206): each tool at 100% and 400%, a text, ⌘Z past what was done on the card. Esc: the card has the same marks at the same places, and ⌘Z goes on from there. The saved picture too.
+- [ ] While a text is written there, ⌘Tab to another app: the text is on the card. The same right after a drag.
+- [ ] A tool chosen, Space held down and a drag: the picture moves and no mark is made. Two fingers move it as well.
 - [ ] In the check in the notch: click a picture, → to how it is now, Esc. The panel is still open at that picture and Esc closes it then. The same in the floating panel.
 - [ ] With the viewer open, ⌘Tab to another app: the viewer goes, the notch folds, and the other app keeps the keyboard.
 - [ ] Pinch and scroll with two fingers on a trackpad; a mouse wheel; ⌘+, ⌘−, 0 and a double click.

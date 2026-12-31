@@ -45,12 +45,14 @@ export const startPictures = (stored: readonly FindingPicture[]): Pictures => ({
 export const show = (now: Pictures, id: string): Pictures =>
   now.list.some((one) => one.id === id) ? { ...now, shown: id } : now;
 
-/** Changes the marks of the one on show. */
-export const withMarks = (now: Pictures, change: (history: History) => History): Pictures => ({
+/** Changes the marks of one, or of the one on show. */
+export const withMarks = (
+  now: Pictures,
+  change: (history: History) => History,
+  id = now.shown,
+): Pictures => ({
   ...now,
-  list: now.list.map((one) =>
-    one.id === now.shown ? { ...one, history: change(one.history) } : one,
-  ),
+  list: now.list.map((one) => (one.id === id ? { ...one, history: change(one.history) } : one)),
 });
 
 /** Puts one in another place, from 0. */

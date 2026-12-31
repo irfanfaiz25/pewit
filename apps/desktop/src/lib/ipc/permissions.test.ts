@@ -454,7 +454,7 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
   },
   // The viewer (D-203): what it was opened with, and nothing by its id.
   'zoom-*': {
-    commands: ['appearance_get', 'zoom_shown', 'zoom_picture', 'zoom_close'],
+    commands: ['appearance_get', 'zoom_shown', 'zoom_picture', 'zoom_draw', 'zoom_close'],
     core: [],
   },
   'reader-*': {

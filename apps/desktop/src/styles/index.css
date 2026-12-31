@@ -182,6 +182,11 @@ html[data-window='zoom'] body {
   max-width: none;
   transform-origin: 0 0;
 }
+/* Over the picture, and as large as the stage: a mark keeps its size at every zoom. */
+.zoom-stage .mark-drawing {
+  position: absolute;
+  inset: 0;
+}
 .zoom-stage.can-move {
   cursor: grab;
 }
@@ -315,8 +320,21 @@ html[data-window='zoom'] body {
 }
 
 /* What is drawn on its picture. The lines keep one width, whatever the size of the picture. */
+.mark-drawing {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
 .mark-canvas {
   cursor: crosshair;
+}
+/* Only looked at for now: the picture under it is dragged. */
+.mark-drawing[data-idle],
+.mark-drawing[data-idle] .mark-canvas * {
+  pointer-events: none;
+}
+.mark-drawing .mark-field {
+  pointer-events: auto;
 }
 .mark {
   cursor: move;

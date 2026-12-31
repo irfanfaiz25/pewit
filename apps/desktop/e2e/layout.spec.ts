@@ -584,6 +584,84 @@ for (const lang of ['en', 'id']) {
     });
   }
 
+  test(`drawing in the viewer, ${lang}: a mark stays on its place at every zoom`, async ({
+    page,
+  }, info) => {
+    const id = lang === 'id';
+    await page.setViewportSize({ width: 1060, height: 700 });
+    await open(page, { show: 'zoom', width: '1012', room: '640', lang, draw: '1' });
+    const place = page.getByTestId('place');
+    const image = place.getByRole('img');
+    const tool = (name: string | RegExp) => place.getByRole('button', { name });
+    await expect(image).toBeVisible();
+    /** Where a mark is, in parts of the picture as it is seen. */
+    const share = async (kind: string) => {
+      const [on, mark] = [
+        await rect(image),
+        await rect(place.locator(`.mark[data-kind=${kind}] > :first-child`)),
+      ];
+      return [
+        (mark.x + mark.width / 2 - on.x) / on.width,
+        (mark.y + mark.height / 2 - on.y) / on.height,
+      ] as const;
+    };
+    const fit = await rect(image);
+    const at = (x: number, y: number) => [fit.x + fit.width * x, fit.y + fit.height * y] as const;
+
+    await tool(id ? /^Kotak/ : /^Box/).click();
+    await page.mouse.move(...at(0.4, 0.4));
+    await page.mouse.down();
+    await page.mouse.move(...at(0.6, 0.6), { steps: 3 });
+    await page.mouse.up();
+    await tool(id ? /^Nomor, urut/ : /^Number, counts/).click();
+    await page.mouse.click(...at(0.3, 0.5));
+    for (const [kind, x, y] of [
+      ['box', 0.5, 0.5],
+      ['number', 0.3, 0.5],
+    ] as const) {
+      const [seenX, seenY] = await share(kind);
+      expect(Math.abs(seenX - x)).toBeLessThan(0.004);
+      expect(Math.abs(seenY - y)).toBeLessThan(0.006);
+    }
+    // The row of tools at its fullest.
+    expect(await faults(place)).toEqual([]);
+    await page.screenshot({ path: info.outputPath('drawn.png') });
+
+    // Larger, and moved with Space held down: no mark is made, and they go with the picture.
+    await page.keyboard.press('Meta+Equal');
+    await page.keyboard.press('Meta+Equal');
+    const before = await rect(image);
+    await page.keyboard.down('Space');
+    await page.mouse.move(500, 400);
+    await page.mouse.down();
+    await page.mouse.move(560, 430, { steps: 3 });
+    await page.mouse.up();
+    await page.keyboard.up('Space');
+    expect((await rect(image)).x).toBeCloseTo(before.x + 60, 0);
+    expect(Math.abs((await share('box'))[0] - 0.5)).toBeLessThan(0.004);
+    await expect(place.locator('.mark')).toHaveCount(2);
+    await page.screenshot({ path: info.outputPath('larger.png') });
+
+    // A text starts where the pointer is, and it can be written at this zoom.
+    await tool(id ? 'Teks' : 'Text')
+      .first()
+      .click();
+    await page.mouse.click(200, 560);
+    await page.keyboard.type('Harusnya 10%');
+    await page.screenshot({ path: info.outputPath('writing.png') });
+    await page.keyboard.press('Enter');
+    const text = await rect(place.locator('.mark[data-kind=text] .mark-edge'));
+    expect(Math.abs(text.x - 200)).toBeLessThan(4);
+    expect(Math.abs(text.y - 560)).toBeLessThan(4);
+    await expect
+      .poll(() => page.evaluate(() => (window as { zoomDrawn?: unknown[] }).zoomDrawn?.length))
+      .toBe(3);
+    await page.keyboard.press('Escape');
+    await expect
+      .poll(() => page.evaluate(() => (window as { zoomClosed?: unknown }).zoomClosed))
+      .toEqual({ at: 0, back: true });
+  });
+
   for (const width of [320, 640]) {
     test(`checking a tall picture at ${width} px, ${lang}: it can be read, and nothing touches`, async ({
       page,

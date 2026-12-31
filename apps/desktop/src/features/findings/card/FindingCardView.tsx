@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { PillButton } from '@/components/ui/PillButton';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Switch } from '@/components/ui/Switch';
 import { errorMessageKey } from '@/lib/ipc/data';
-import type { FindingCardApi, FindingKind, MarkKind, StillShown } from '@/lib/ipc/findings';
+import type { FindingCardApi, FindingKind, StillShown } from '@/lib/ipc/findings';
 import { useDroppedPictures, usePastedPictures } from '../filePictures';
 import { CardPictures } from './CardPictures';
 import { CardTalk } from './CardTalk';
@@ -16,17 +16,11 @@ import { MarkCanvas } from './MarkCanvas';
 import type { PageOffer } from '../page';
 import { PlaceFields } from './PlaceFields';
 import { ProjectChoice } from './ProjectChoice';
+import { MarkTools } from './MarkTools';
 import { QuietButton } from './QuietButton';
-import { MAX_MARKS, countedAgain, middleMark, numberMark, written, type Writing } from './marks';
 import type { FindingCard } from './useFindingCard';
+import { useMarking } from './useMarking';
 
-const TOOLS: readonly { kind: MarkKind; icon: IconName }[] = [
-  { kind: 'box', icon: 'square' },
-  { kind: 'arrow', icon: 'arrowUp' },
-  { kind: 'number', icon: 'number' },
-  { kind: 'text', icon: 'text' },
-  { kind: 'cover', icon: 'cover' },
-];
 const KINDS: readonly FindingKind[] = ['issue', 'idea', 'question'];
 const FIELD =
   'bg-field text-ink placeholder:text-field-hint w-full shrink-0 rounded-lg px-3 outline-none select-text';
@@ -57,18 +51,6 @@ function stillShown({ uncovered, removed }: StillShown, count: number, t: TFunct
  */
 export function FindingCardView({ card, problem, offer, api }: FindingCardViewProps) {
   const { t, i18n } = useTranslation();
-  const [tool, setTool] = useState<MarkKind>('box');
-  /** The mark that is chosen, and on which picture: on another one nothing is. */
-  const [choice, setChoice] = useState<{ on: string; mark: number } | null>(null);
-  const on = card.picture?.id;
-  const selected = choice && choice.on === on ? choice.mark : null;
-  const setSelected = useCallback(
-    (mark: number | null) => setChoice(mark === null || !on ? null : { on, mark }),
-    [on],
-  );
-  /** The text that is being written on that picture. */
-  const [draftText, setDraftText] = useState<(Writing & { on: string }) | null>(null);
-  const writing = draftText && draftText.on === on ? draftText : null;
   /** What was just done with a picture, for VoiceOver. */
   const [told, setTold] = useState('');
   /** What it should be is being written, so the card says how. */
@@ -80,7 +62,15 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
   const focusUndo = useRef(false);
   const root = useRef<HTMLElement>(null);
   const ready = card.phase === 'ready';
-  const { undo, redo, save, leave, setMarks, edit, addPictures, removedAt } = card;
+  const { save, leave, edit, addPictures, removedAt } = card;
+  const marking = useMarking({
+    ...card,
+    on: card.picture?.id,
+    first: 'box',
+    root,
+    onRest: () => title.current?.focus(),
+  });
+  const { selected, undo, redo } = marking;
   const { zoom: zoomIn } = card;
   const zoom = useCallback(
     () =>
@@ -118,7 +108,6 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
       } else if (event.metaKey && event.key.toLowerCase() === 'z' && !inField) {
         // In a field the keys undo the typing, as everywhere.
         event.preventDefault();
-        setSelected(null);
         if (event.shiftKey) redo();
         else undo();
         node.focus();
@@ -138,7 +127,7 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
     };
     node.addEventListener('keydown', onKey);
     return () => node.removeEventListener('keydown', onKey);
-  }, [leave, save, undo, redo, edit, urgent, setSelected, zoom]);
+  }, [leave, save, undo, redo, edit, urgent, zoom]);
 
   const count = card.pictures.length;
   const addFiles = useCallback(
@@ -181,7 +170,7 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
     );
   }
 
-  const { finding, form, marks, picture, src } = card;
+  const { finding, form, picture, src } = card;
   const drawable = Boolean(picture && src);
   const add = () => {
     void card.takePicture().then(() => title.current?.focus());
@@ -194,38 +183,6 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
     card.movePicture(id, to);
     setTold(t('findings.pictures.moved', { at: to + 1, count }));
   };
-  const write = (next: Writing | null) =>
-    setDraftText(next && picture ? { ...next, on: picture.id } : null);
-  const focusMark = (index: number) =>
-    requestAnimationFrame(() =>
-      root.current?.querySelector<SVGGElement>(`.mark[data-index="${index}"]`)?.focus(),
-    );
-  /** The end of writing a text: with Enter the keys go on at the mark, or at the sentence when there is none. */
-  const finish = (done: Writing, how: 'enter' | 'left') => {
-    const next = written(marks, done);
-    write(null);
-    if (next !== marks) setMarks(next);
-    const index = done.index ?? next.length - 1;
-    const there =
-      next.length > marks.length || (done.index !== null && next.length === marks.length);
-    setSelected(there ? index : null);
-    if (how !== 'enter') return;
-    if (there) focusMark(index);
-    else title.current?.focus();
-  };
-  /** Without a drag, as from the keyboard, a tool puts its mark in the middle to move from there. */
-  const addInMiddle = (kind: MarkKind) => {
-    if (marks.length >= MAX_MARKS) return;
-    const middle = { x: 0.5, y: 0.5 };
-    if (kind === 'text') {
-      write({ index: null, at: middle, text: '' });
-      return;
-    }
-    setMarks([...marks, kind === 'number' ? numberMark(marks, middle) : middleMark(kind)]);
-    setSelected(marks.length);
-    focusMark(marks.length);
-  };
-  const counted = countedAgain(marks);
   const words = card.error
     ? t(errorMessageKey(card.error), { defaultValue: t('errors.unknown') })
     : '';
@@ -240,64 +197,7 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
     >
       <header data-tauri-drag-region className="flex h-7 shrink-0 items-center gap-1">
         {picture ? (
-          <div role="toolbar" aria-label={t('findings.card.tools')} className="flex gap-0.5">
-            {TOOLS.map(({ kind, icon }) => (
-              <IconButton
-                key={kind}
-                icon={icon}
-                label={t(`findings.card.tool.${kind}`)}
-                aria-pressed={tool === kind}
-                disabled={!drawable}
-                onClick={(event) => {
-                  setTool(kind);
-                  if (event.detail === 0) addInMiddle(kind);
-                }}
-                className={`rounded-full ${tool === kind ? 'bg-raised text-ink' : ''}`}
-              />
-            ))}
-            <IconButton
-              icon="undo"
-              label={t('findings.card.undo')}
-              tip={`${t('findings.card.undo')} (⌘Z)`}
-              disabled={!card.canUndo}
-              onClick={() => {
-                setSelected(null);
-                undo();
-              }}
-              className="ml-2 disabled:opacity-40"
-            />
-            <IconButton
-              icon="redo"
-              label={t('findings.card.redo')}
-              tip={`${t('findings.card.redo')} (⇧⌘Z)`}
-              disabled={!card.canRedo}
-              onClick={() => {
-                setSelected(null);
-                redo();
-              }}
-              className="disabled:opacity-40"
-            />
-            {counted !== marks && (
-              <IconButton
-                icon="listOrdered"
-                label={t('findings.card.numberAgain')}
-                onClick={() => {
-                  setMarks(counted);
-                  setTold(t('findings.card.numberedAgain'));
-                }}
-              />
-            )}
-            {selected !== null && (
-              <IconButton
-                icon="trash"
-                label={t('findings.card.removeMark')}
-                onClick={() => {
-                  setMarks(marks.filter((_, index) => index !== selected));
-                  setSelected(null);
-                }}
-              />
-            )}
-          </div>
+          <MarkTools marking={marking} disabled={!drawable} onTold={setTold} />
         ) : (
           <p data-tauri-drag-region className="text-[13px] font-semibold">
             {t('findings.card.label')}
@@ -363,24 +263,10 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
                   src={src}
                   width={picture.width}
                   height={picture.height}
-                  marks={marks}
-                  tool={tool}
-                  selected={selected}
-                  onSelect={setSelected}
-                  onChange={setMarks}
-                  writing={writing}
-                  onWriting={write}
-                  onWritten={finish}
-                  onRemoved={() => title.current?.focus()}
+                  {...marking.canvas}
                 />
               )
             )}
-            <p id="mark-keys" className="sr-only">
-              {t('findings.card.markKeys')}
-            </p>
-            <p id="pin-keys" className="sr-only">
-              {t('findings.card.pinKeys')}
-            </p>
           </div>
         )}
 

@@ -66,6 +66,7 @@ const COMMANDS: &[&str] = &[
     "zoom_look",
     "zoom_shown",
     "zoom_picture",
+    "zoom_draw",
     "zoom_close",
     "testing_get",
     "testing_start",

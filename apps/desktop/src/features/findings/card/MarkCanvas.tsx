@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type PointerEvent,
-} from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Mark, MarkKind } from '@/lib/ipc/findings';
 import { MarkField } from './MarkField';
@@ -27,12 +20,13 @@ import {
 import { settled } from './pins';
 
 interface MarkCanvasProps {
-  /** The picture without marks, as a `data:` address. */
-  src: string;
+  /** The picture without marks, as a `data:` address. Without one it is under the drawing already. */
+  src?: string;
   width: number;
   height: number;
   marks: Mark[];
-  tool: MarkKind;
+  /** With `null` a press goes through to what is under it. */
+  tool: MarkKind | null;
   selected: number | null;
   onSelect: (index: number | null) => void;
   /** One finished change (a whole drag is one). */
@@ -43,6 +37,13 @@ interface MarkCanvasProps {
   onWritten: (writing: Writing, how: 'enter' | 'left') => void;
   /** The mark that had the focus is gone, so the focus needs another place. */
   onRemoved: () => void;
+  /** How the picture is seen when something else zooms it. Without it all of it is shown, in the middle. */
+  view?: PictureView;
+}
+
+/** How large a point of the picture is on the screen, and where the picture starts in the drawing. */
+export interface PictureView extends Point {
+  scale: number;
 }
 
 /** The size of `.mark-field`, and what its outline needs, so all of it stays inside the drawing. */
@@ -52,7 +53,7 @@ const fieldAt = (at: number, room: number, size: number) =>
 
 /** What the pointer is doing. */
 type Drag =
-  | { kind: 'draw'; from: Point }
+  | { kind: 'draw'; tool: MarkKind; from: Point }
   /** A text goes where the pointer is let go. */
   | { kind: 'write' }
   | { kind: 'move'; index: number; from: Point; mark: Mark }
@@ -86,16 +87,17 @@ export function MarkCanvas({
   onWriting,
   onWritten,
   onRemoved,
+  view,
 }: MarkCanvasProps) {
   const { t } = useTranslation();
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<Drag | null>(null);
   /** The marks while the pointer is down; none of it counts until it is let go. */
   const [live, setLive] = useState<Mark[] | null>(null);
-  /** Points of the screen per point of the picture, so handles and lines keep their size. */
-  const [scale, setScale] = useState(1);
-  /** Where the picture starts in the drawing, which is as large as the card has room for. */
-  const [offset, setOffset] = useState<Point>({ x: 0, y: 0 });
+  /** All of it in the middle of the drawing, which is as large as the card has room for. */
+  const [fitted, setFitted] = useState<PictureView>({ scale: 1, x: 0, y: 0 });
+  /** With the scale, handles and lines keep their size. */
+  const { scale, ...offset } = view ?? fitted;
   const [room, setRoom] = useState({ width: 0, height: 0 });
   const shown = live ?? marks;
   /** As in the copies: covers go under everything else. */
@@ -110,8 +112,7 @@ export function MarkCanvas({
       const { width: w, height: h } = node.getBoundingClientRect();
       if (w <= 0 || h <= 0) return;
       const next = Math.min(w / width, h / height);
-      setScale(next);
-      setOffset({ x: (w - width * next) / 2, y: (h - height * next) / 2 });
+      setFitted({ scale: next, x: (w - width * next) / 2, y: (h - height * next) / 2 });
       setRoom({ width: w, height: h });
     };
     read();
@@ -125,18 +126,15 @@ export function MarkCanvas({
     };
   }, [width, height]);
 
-  /** Where the pointer is on the picture. The picture is centred in the drawing with its own proportions. */
-  const pointOf = useCallback(
-    (event: PointerEvent): Point => {
-      const box = svg.current?.getBoundingClientRect();
-      if (!box) return { x: 0, y: 0 };
-      return {
-        x: (event.clientX - box.left - offset.x) / (width * scale),
-        y: (event.clientY - box.top - offset.y) / (height * scale),
-      };
-    },
-    [width, height, scale, offset],
-  );
+  /** Where the pointer is on the picture. */
+  const pointOf = (event: PointerEvent): Point => {
+    const box = svg.current?.getBoundingClientRect();
+    if (!box) return { x: 0, y: 0 };
+    return {
+      x: (event.clientX - box.left - offset.x) / (width * scale),
+      y: (event.clientY - box.top - offset.y) / (height * scale),
+    };
+  };
 
   const settle = (mark: Mark) => settled(mark, width, height);
   const change = (index: number, { x1, y1, text }: Mark) =>
@@ -157,7 +155,7 @@ export function MarkCanvas({
     if (now.kind === 'draw') {
       return [
         ...marks,
-        tool === 'number' ? settle(numberMark(marks, point)) : drawn(tool, now.from, point),
+        now.tool === 'number' ? settle(numberMark(marks, point)) : drawn(now.tool, now.from, point),
       ];
     }
     const next =
@@ -230,10 +228,14 @@ export function MarkCanvas({
   const px = 1 / scale;
   const chosen = selected === null ? undefined : shown[selected];
   return (
-    <div className="relative h-full w-full">
+    <div className="mark-drawing" data-own-pointer data-idle={tool === null || undefined}>
       <svg
         ref={svg}
-        viewBox={`0 0 ${width} ${height}`}
+        viewBox={
+          view
+            ? [-view.x, -view.y, room.width, room.height].map((side) => side / scale).join(' ')
+            : `0 0 ${width} ${height}`
+        }
         role="group"
         aria-label={t('findings.card.picture')}
         className="mark-canvas h-full w-full touch-none select-none"
@@ -241,10 +243,10 @@ export function MarkCanvas({
           // A press beside a text that is being written only ends the writing.
           if (writing) return;
           onSelect(null);
-          if (marks.length >= MAX_MARKS) return;
+          if (tool === null || marks.length >= MAX_MARKS) return;
           start(
             event,
-            tool === 'text' ? { kind: 'write' } : { kind: 'draw', from: pointOf(event) },
+            tool === 'text' ? { kind: 'write' } : { kind: 'draw', tool, from: pointOf(event) },
           );
         }}
         onPointerMove={(event) => {
@@ -253,7 +255,7 @@ export function MarkCanvas({
         onPointerUp={end}
         onPointerCancel={cancel}
       >
-        <image href={src} width={width} height={height} />
+        {src && <image href={src} width={width} height={height} />}
         {order.map(({ mark, index }) => {
           if (writing?.index === index) return null;
           const box = {
@@ -331,6 +333,12 @@ export function MarkCanvas({
           onCancel={() => onWriting(null)}
         />
       )}
+      <p id="mark-keys" className="sr-only">
+        {t('findings.card.markKeys')}
+      </p>
+      <p id="pin-keys" className="sr-only">
+        {t('findings.card.pinKeys')}
+      </p>
     </div>
   );
 }

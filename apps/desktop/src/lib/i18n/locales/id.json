@@ -2233,6 +2233,8 @@
       "of": "Perbesar: {{picture}}",
       "label": "Gambar “{{title}}”",
       "one": "Gambar",
+      "move": "Geser gambar",
+      "notKept": "Tanda terakhir tidak sampai ke kartu. Tutup layar ini dan cek di sana.",
       "nowAt": "Sekarang, gambar {{at}}",
       "size": "{{percent}}%",
       "larger": "Perbesar",

@@ -328,8 +328,9 @@ impl Services {
             .map_err(picture_error)
     }
 
-    /// A picture for the viewer (D-203): the copy with its marks, never the original. Marks that are not saved yet are drawn
-    /// for this look only, and nothing is stored. `taken` is what the check took, for `ZoomLook::Now`.
+    /// A picture for the viewer (D-203): the copy with its marks. Only a card, which has the picture without them already,
+    /// gets one to draw on (D-206); it is made for this look, and nothing is stored. `taken` is what the check took, for
+    /// `ZoomLook::Now`.
     pub fn findings_zoomed(
         &self,
         finding: &str,
@@ -344,21 +345,14 @@ impl Services {
                 self.findings_retake_shown(finding, id.as_deref(), taken.ok_or_else(gone)?)
             }
             ZoomLook::Stored { id } => self.findings_picture(&row_of(&id)?.id, PictureSize::Shared),
-            ZoomLook::Marked { picture } => {
+            ZoomLook::Drawing { picture, .. } => {
                 let row = row_of(&picture.id)?;
-                let wanted = wanted_pictures(vec![picture])?;
-                same_pictures(&wanted, &rows)?;
-                let [one] = &wanted[..] else {
-                    return Err(gone());
-                };
-                if one.marks == row.marks {
-                    return self.findings_picture(&row.id, PictureSize::Shared);
-                }
+                same_pictures(&wanted_pictures(vec![picture])?, &rows)?;
                 let original = self
                     .pictures
                     .read(finding, &row.original)
                     .map_err(|_| gone())?;
-                picture::draw(&original, &one.list)
+                picture::draw(&original, &[])
                     .map(|copies| copies.shared.bytes)
                     .map_err(picture_error)
             }
@@ -695,7 +689,7 @@ mod tests {
     }
 
     #[test]
-    fn the_viewer_never_gets_what_a_cover_hides() {
+    fn the_viewer_gets_what_a_cover_hides_only_to_draw_on() {
         let w = world(1);
         // Large enough for its green block to be seen (`sample`).
         w.services
@@ -703,16 +697,15 @@ mod tests {
             .unwrap();
         let picture = |marks: &[Mark]| w.now().pictures_with(marks).swap_remove(1);
         let look = |look: ZoomLook, taken| w.services.findings_zoomed(&w.id, look, taken).unwrap();
-        let marked = |marks: &[Mark]| ZoomLook::Marked {
-            picture: picture(marks),
+        let drawing = |picture: PictureInput| ZoomLook::Drawing {
+            picture,
+            width: 600,
+            height: 400,
+            past: vec![],
+            next: vec![],
         };
         let id = picture(&[]).id;
         let stored = || ZoomLook::Stored { id: id.clone() };
-        let files = w.files();
-        assert!(green(&look(stored(), None)) > 1000);
-        // A cover that is only on the card yet: drawn for this look, and nothing is stored.
-        assert_eq!(green(&look(marked(&[COVER]), None)), 0);
-        assert_eq!(w.files(), files);
         assert!(green(&look(stored(), None)) > 1000);
 
         // Saved: the very file that a link shows.
@@ -727,7 +720,10 @@ mod tests {
                 .unwrap()
         };
         assert_eq!(shown, shared(&id));
-        assert_eq!(look(marked(&[COVER]), None), shown);
+        // From the card, to draw on: without it, so it can be moved or taken away. Nothing is stored for that.
+        let files = w.files();
+        assert!(green(&look(drawing(picture(&[COVER])), None)) > 1000);
+        assert_eq!(w.files(), files);
         // And how it looks now is covered at the same place.
         let now = ZoomLook::Now {
             id: Some(id.clone()),
@@ -741,7 +737,7 @@ mod tests {
         assert!(refused(now));
         let mut other = picture(&[]);
         other.original = "another.png".into();
-        assert!(refused(ZoomLook::Marked { picture: other }));
+        assert!(refused(drawing(other)));
     }
 
     #[test]

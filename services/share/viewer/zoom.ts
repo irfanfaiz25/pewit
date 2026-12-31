@@ -79,9 +79,13 @@ export interface Zoom {
   stop: () => void;
 }
 
-/** Whether + and - can do something. */
+/** Where the picture is, and whether + and - can do something. */
 export interface Room {
   zoom: number;
+  /** Its left and top edge from those of the stage, and how wide it is there. */
+  left: number;
+  top: number;
+  width: number;
   larger: boolean;
   smaller: boolean;
 }
@@ -95,7 +99,8 @@ interface GestureEvent extends UIEvent {
 
 /**
  * Lets `image` be looked at inside `stage`. The style sheet puts the image's top left corner in the middle of the stage;
- * everything from there is done here. `changed` hears every new zoom.
+ * everything from there is done here. `changed` hears of every new view. What has `data-own-pointer` keeps the presses on
+ * it, so it can be drawn on.
  */
 export function zoomOn(
   stage: HTMLElement,
@@ -122,7 +127,14 @@ export function zoomOn(
       picture.width * view.zoom > room().width + 1 ||
         picture.height * view.zoom > room().height + 1,
     );
-    changed({ zoom: view.zoom, larger: view.zoom < MAX_ZOOM, smaller: !fitted });
+    changed({
+      zoom: view.zoom,
+      left: room().width / 2 + left,
+      top: room().height / 2 + top,
+      width: picture.width * view.zoom,
+      larger: view.zoom < MAX_ZOOM,
+      smaller: !fitted,
+    });
   };
   const fit = () => set({ zoom: fitOf(picture, room()), x: 0, y: 0 });
   const to = (zoom: number, point: Point = { x: 0, y: 0 }) =>
@@ -145,6 +157,9 @@ export function zoomOn(
     run: (event: HTMLElementEventMap[K]) => void,
   ) => stage.addEventListener(name, run, { signal: ending.signal, passive: false });
 
+  const elsewhere = ({ target }: Event) =>
+    target instanceof Element && target.closest('[data-own-pointer]') !== null;
+
   // A mouse drags; one finger drags and two pinch.
   const down = new Map<number, Point>();
   /** The last tap of a finger, and whether the present one is still a tap. */
@@ -153,6 +168,7 @@ export function zoomOn(
   let touch = false;
 
   on('pointerdown', (event) => {
+    if (elsewhere(event)) return;
     touch = event.pointerType === 'touch';
     if (event.button !== 0 || down.size === 2) return;
     down.set(event.pointerId, pointOf(event));
@@ -198,7 +214,7 @@ export function zoomOn(
   on('pointercancel', lift);
   on('dblclick', (event) => {
     // Some browsers send this for two taps as well, which are counted above.
-    if (!touch) twice(pointOf(event));
+    if (!touch && !elsewhere(event)) twice(pointOf(event));
   });
 
   on('wheel', (event) => {

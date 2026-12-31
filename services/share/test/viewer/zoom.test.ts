@@ -72,9 +72,30 @@ describe('looking closely', () => {
     return { stage, image, zoom, changed, key, at, pointer };
   }
 
+  it('leaves the presses on what is drawn over it to that', () => {
+    const { stage, at, pointer } = open();
+    const drawing = document.createElement('div');
+    drawing.setAttribute('data-own-pointer', '');
+    stage.append(drawing);
+    const twice = (on: Element) =>
+      on.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, clientX: 10, clientY: 10 }));
+    twice(drawing);
+    expect(at().zoom).toBe(0.5);
+    drawing.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+    expect(stage.classList.contains('moving')).toBe(false);
+    pointer('pointerdown', 1, 10, 10, 'mouse');
+    expect(stage.classList.contains('moving')).toBe(true);
+    twice(stage);
+    expect(at().zoom).toBe(1);
+  });
+
   it('starts with all of it, and follows the keys, with ⌘ and without', () => {
     const { key, changed, at } = open();
-    expect(changed).toHaveBeenLastCalledWith({ zoom: 0.5, larger: true, smaller: false });
+    // Where it is, too, for what is drawn over it.
+    expect(changed).toHaveBeenLastCalledWith({
+      ...{ zoom: 0.5, larger: true, smaller: false },
+      ...{ left: 0, top: (ROOM.height - PICTURE.height / 2) / 2, width: PICTURE.width / 2 },
+    });
     key('+');
     expect(at().zoom).toBe(0.75);
     key('=', { metaKey: true });
@@ -84,7 +105,9 @@ describe('looking closely', () => {
     key('0', { metaKey: true });
     expect(at().zoom).toBe(0.5);
     for (let i = 0; i < 9; i += 1) key('+');
-    expect(changed).toHaveBeenLastCalledWith({ zoom: 4, larger: false, smaller: true });
+    expect(changed).toHaveBeenLastCalledWith(
+      expect.objectContaining({ zoom: 4, larger: false, smaller: true }),
+    );
   });
 
   it('leaves ← and → for the next picture, and moves with Shift', () => {

@@ -528,8 +528,12 @@ describe('the card of a finding', () => {
     const [id, sentence, list, start] = api.zoom.mock.lastCall ?? [];
     expect([id, sentence, start]).toEqual(['f1', 'Total x', 0]);
     expect(list?.map(({ name }) => name)).toEqual(['Picture 1 of 2', 'Picture 2 of 2']);
-    const marks = list?.map(({ look }) => (look.kind === 'marked' ? look.picture.marks : null));
+    const marks = list?.map(({ look }) => (look.kind === 'drawing' ? look.picture.marks : null));
     expect(marks).toEqual([[expect.objectContaining({ kind: 'box' })], [cover]]);
+    // What is drawn there comes back at once, on its own picture, with the same way back.
+    const there = { kind: 'arrow' as const, x1: 0.2, y1: 0.2, x2: 0.4, y2: 0.4 };
+    const drawn = api.zoom.mock.lastCall?.[4];
+    act(() => drawn?.({ id: 'p2', step: { kind: 'marks', marks: [cover, there] } }));
     // The one that was looked at last stays on show, and the button does the same.
     await waitFor(() =>
       expect(screen.getByRole('button', { name: /^Picture 2 of 2/ })).toHaveAttribute(
@@ -537,8 +541,15 @@ describe('the card of a finding', () => {
         'true',
       ),
     );
+    expect(document.querySelectorAll('.mark')).toHaveLength(2);
     await userEvent.click(screen.getByRole('button', { name: 'Zoom' }));
     expect(api.zoom.mock.lastCall?.[3]).toBe(1);
+    expect(api.zoom.mock.lastCall?.[2][1]?.look).toMatchObject({
+      ...{ picture: { marks: [cover, there] }, past: [[cover]], next: [] },
+    });
+    act(() => api.zoom.mock.lastCall?.[4]?.({ id: 'p2', step: { kind: 'undo' } }));
+    expect(document.querySelectorAll('.mark')).toHaveLength(1);
+    await waitFor(() => expect(last(api)?.pictures[1]?.marks).toEqual([cover]), { timeout: 2000 });
   });
 
   it('never takes a cover away when a mark is dragged while a text is open', async () => {

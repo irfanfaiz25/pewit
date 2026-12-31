@@ -97,7 +97,8 @@ Files in `findings/` in the app's data folder (folder `0700`, files `0600`), one
 Zoom (D-203), from the card (its button, or Space outside a field) and from the check (a click on a picture):
 
 - `native/zoom.rs` keeps what is shown and makes one window, `zoom-<n>`, over the whole visible screen; `zoom_look` answers when it closes, with the picture that was on show. The window is freed then.
-- The page (`features/findings/zoom/ZoomView.tsx`) knows places, not ids. `findings_zoomed` gives the stored `shared` file, or draws it from the original with the marks the card has now, or what "Take again" took with the old covers. Never the original.
+- The page (`features/findings/zoom/ZoomView.tsx`) knows places, not ids. `findings_zoomed` gives the stored `shared` file, or what "Take again" took with the old covers. From a card it gives a copy without marks, to draw on.
+- Drawing there (D-206): `useMarking`, `MarkTools` and `MarkCanvas` are the card's own; the canvas gets the `view` of the zoom, so lines keep their size. `useDrawing` does each step and sends it with `zoom_draw`; the card hears it on the channel it gave to `zoom_look` and does the same (`stepped`). The card saves, the viewer never does.
 - In the check ← and → also go between then and now.
 - Pinch, ⌘+ and ⌘−, 0, a double click, drag, scroll and ⇧ with an arrow are in `services/share/viewer/zoom.ts`, which the developer's page uses too (`lightbox.ts`).
 - Esc or Space closes it and the keyboard goes back. A click in another app closes it as well, and takes nothing back.

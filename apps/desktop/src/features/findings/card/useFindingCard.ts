@@ -14,7 +14,7 @@ import type {
   TestingSession,
 } from '@/lib/ipc/findings';
 import { usePicture } from '../usePicture';
-import { changed, redone, undone } from './marks';
+import { changed, redone, stepped, undone } from './marks';
 import {
   MAX_PICTURES,
   NO_PICTURES,
@@ -64,7 +64,7 @@ export interface FindingCard {
   at: number;
   /** The one on show as a `data:` address: `undefined` while it loads, `null` when its file is gone. */
   src: string | null | undefined;
-  /** Looks closely at the pictures as they are now, from the one on show. `name` says which one of them it is. */
+  /** Looks closely at the pictures as they are now, and draws on them there, from the one on show. `name` says which one of them it is. */
   zoom: (name: (at: number, count: number) => string) => void;
   /** The small copy of a picture. */
   thumb: (pictureId: string) => Promise<string>;
@@ -407,19 +407,29 @@ export function useFindingCard(
   const zoom = useCallback(
     (name: (at: number, count: number) => string) => {
       const { input: shown, pictures: all } = now.current;
-      const at = shown.pictures.findIndex((one) => one.id === all.shown);
+      const at = all.list.findIndex((one) => one.id === all.shown);
       if (looking.current || at < 0) return;
       looking.current = true;
-      const list = shown.pictures.map((one, index) => ({
-        name: name(index + 1, shown.pictures.length),
-        look: { kind: 'marked' as const, picture: one },
-      }));
+      const pictures = all.list.map(
+        ({ width, height, history: { past, now: marks, next }, ...one }, index) => ({
+          name: name(index + 1, all.list.length),
+          look: {
+            kind: 'drawing' as const,
+            picture: { id: one.id, original: one.original, marks },
+            ...{ width, height, past, next },
+          },
+        }),
+      );
       api
-        .zoom(id, shown.title, list, at)
+        .zoom(id, shown.title, pictures, at, (drawn) =>
+          setPictures((current) =>
+            withMarks(current, (history) => stepped(history, drawn.step), drawn.id),
+          ),
+        )
         .then(
           (closed) => {
             // The one that was looked at last stays on show.
-            const last = shown.pictures[closed.at];
+            const last = all.list[closed.at];
             if (last) setPictures((current) => show(current, last.id));
           },
           (failure: unknown) => setError(toUiError(failure)),

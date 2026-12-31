@@ -1,4 +1,5 @@
 import type { Mark, MarkKind } from '@/lib/ipc/findings';
+import type { ZoomStep } from '@/lib/ipc/zoom';
 
 /** Drawing on the picture of a finding (D-156). Places are fractions of the picture, 0 to 1 from the top left. */
 
@@ -145,4 +146,10 @@ export function redone(history: History): History {
   const [first, ...rest] = history.next;
   if (!first) return history;
   return { past: [...history.past, history.now], now: first, next: rest };
+}
+
+/** What was done in the viewer (D-206). It and the card both do this, so they have the same marks and the same way back. */
+export function stepped(history: History, step: ZoomStep): History {
+  if (step.kind === 'marks') return changed(history, step.marks);
+  return step.kind === 'undo' ? undone(history) : redone(history);
 }
