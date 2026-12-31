@@ -4,7 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import type { Note } from '@/lib/ipc/data';
 import { PoppedNoteView } from './PoppedNoteView';
-import { quietPrivacy } from '../testing';
+import { quietPrivacy, quietSecrets } from '../testing';
 import type { PoppedNote } from './usePoppedNote';
 
 // jsdom has no layout; CodeMirror measures text with these.
@@ -22,6 +22,7 @@ const note: Note = {
   color: 'sage',
   popped: true,
   private: false,
+  secrets: [],
   createdAt: 0,
   updatedAt: 0,
 };
@@ -38,6 +39,7 @@ function popped(patch: Partial<PoppedNote> = {}): PoppedNote {
     flush: vi.fn(() => Promise.resolve(true)),
     setColor: vi.fn(),
     privacy: quietPrivacy(),
+    secrets: quietSecrets(),
     setOnTop: vi.fn(),
     putBack: vi.fn(() => Promise.resolve()),
     startNew: vi.fn(() => Promise.resolve()),

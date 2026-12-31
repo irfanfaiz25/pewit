@@ -157,6 +157,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "private_notes",
         sql: include_str!("migrations/0026_private_notes.sql"),
     },
+    Migration {
+        version: 27,
+        name: "note_secrets",
+        sql: include_str!("migrations/0027_note_secrets.sql"),
+    },
 ];
 
 /// The newest schema version this app knows.
@@ -223,6 +228,8 @@ fn configure(conn: &Connection) -> rusqlite::Result<()> {
     conn.pragma_update(None, "synchronous", "NORMAL")?;
     conn.pragma_update(None, "foreign_keys", "ON")?;
     conn.pragma_update(None, "trusted_schema", "OFF")?;
+    // What is taken out of a row is overwritten in the file, not only marked as free (D-200).
+    conn.pragma_update(None, "secure_delete", "ON")?;
     Ok(())
 }
 
@@ -427,7 +434,7 @@ mod tests {
     #[test]
     fn a_new_database_gets_every_migration() {
         let conn = open_in_memory().unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 26);
+        assert_eq!(schema_version(&conn).unwrap(), 27);
         for table in [
             "spaces",
             "todos",
@@ -746,7 +753,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 26);
+        assert_eq!(schema_version(&conn).unwrap(), 27);
 
         let todo: (String, String, i64, i64, Option<String>) = conn
             .query_row(
@@ -804,7 +811,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 26);
+        assert_eq!(schema_version(&conn).unwrap(), 27);
 
         let todo: (String, i64) = conn
             .query_row(
@@ -984,7 +991,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 26);
+        assert_eq!(schema_version(&conn).unwrap(), 27);
         let kept: (String, String, i64, String, i64, String) = conn
             .query_row(
                 "SELECT item_kind, title, updated_at, shared_hash, auto_sync, sync_issue FROM shares WHERE id = 's1'",

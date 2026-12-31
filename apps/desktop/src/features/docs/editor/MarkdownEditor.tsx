@@ -1,6 +1,6 @@
 import { breakMarksKeymap } from './breakMarks';
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-import { Compartment, EditorState } from '@codemirror/state';
+import { defaultKeymap, historyKeymap } from '@codemirror/commands';
+import { Compartment, EditorState, type Extension } from '@codemirror/state';
 import {
   EditorView,
   drawSelection,
@@ -33,6 +33,7 @@ import { liveMarkdown, marksMode } from './liveMarkdown';
 import { tableGrids } from './tableGrid';
 import { pasteText } from './pasteText';
 import { toggleTask } from './taskList';
+import { undoHistory } from './undoHistory';
 
 const THEMES = { page: editorTheme, compact: compactEditorTheme, pane: paneEditorTheme };
 
@@ -79,6 +80,8 @@ interface MarkdownEditorProps {
   slashMenu?: boolean;
   /** The bar over a table the cursor is in (15D). Default true. */
   tableBar?: boolean;
+  /** What this text has besides (the secrets of a note); read once, when the editor is made. */
+  extension?: Extension;
   ref?: Ref<EditorControl>;
 }
 
@@ -100,6 +103,7 @@ export function MarkdownEditor({
   floatingToolbar = true,
   slashMenu = true,
   tableBar = true,
+  extension,
   ref,
 }: MarkdownEditorProps) {
   const { t } = useTranslation();
@@ -178,7 +182,8 @@ export function MarkdownEditor({
       state: EditorState.create({
         doc: initialText,
         extensions: [
-          history(),
+          undoHistory(),
+          ...(extension ? [extension] : []),
           // Draws the cursor itself, so it is always seen (the system one can be hidden by the
           // hidden markup of a heading, or while the window is not yet the active one), and keeps
           // it shown while the person types in a panel that macOS does not count as focused.

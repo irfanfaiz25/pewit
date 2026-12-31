@@ -32,6 +32,7 @@ pub mod promote;
 pub mod recurrence;
 pub mod reminders;
 pub mod search;
+pub mod secrets;
 pub mod series;
 pub mod share;
 pub mod share_bundle;

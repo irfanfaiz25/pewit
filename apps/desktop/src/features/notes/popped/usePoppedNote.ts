@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useReloadOnChange } from '@/features/data/useReloadOnChange';
+import { useNoteSecrets, type NoteSecrets } from '../useNoteSecrets';
 import { useNotePrivacy, type NotePrivacy } from '../useNotePrivacy';
 import { toUiError, type DataApi, type Note, type NoteColor, type UiError } from '@/lib/ipc/data';
 
@@ -26,6 +27,8 @@ export interface PoppedNote {
   setColor: (color: NoteColor) => void;
   /** Making it private (D-199). */
   privacy: NotePrivacy;
+  /** Text in it only the person sees (D-200). */
+  secrets: NoteSecrets;
   setOnTop: (onTop: boolean) => void;
   /** Saves, then puts the note back in the list (the window closes). */
   putBack: () => Promise<void>;
@@ -47,6 +50,7 @@ export function usePoppedNote(api: DataApi, noteId: string, startOnTop: boolean)
   const [version, setVersion] = useState(0);
   const [onTop, setOnTopState] = useState(startOnTop);
   const privacy = useNotePrivacy(api, setError);
+  const secrets = useNoteSecrets(api, setError);
   // What is typed and not yet saved, and the note it was typed on.
   const pending = useRef<{ title?: string; body?: string } | null>(null);
   const shown = useRef<Note | null>(null);
@@ -125,6 +129,17 @@ export function usePoppedNote(api: DataApi, noteId: string, startOnTop: boolean)
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
+  // The person went on to something else: a good moment to say that this looks like a password.
+  const { closed } = secrets;
+  useEffect(() => {
+    const onBlur = () =>
+      void save().then((done) => {
+        if (done && shown.current) closed(shown.current);
+      });
+    window.addEventListener('blur', onBlur);
+    return () => window.removeEventListener('blur', onBlur);
+  }, [save, closed]);
+
   const setColor = useCallback(
     (color: NoteColor) => {
       setNote((current) => (current ? { ...current, color } : current));
@@ -197,6 +212,7 @@ export function usePoppedNote(api: DataApi, noteId: string, startOnTop: boolean)
     flush: save,
     setColor,
     privacy,
+    secrets,
     setOnTop,
     putBack,
     startNew,

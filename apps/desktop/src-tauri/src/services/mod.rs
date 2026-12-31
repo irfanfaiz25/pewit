@@ -24,6 +24,7 @@ mod journeys;
 #[cfg(test)]
 mod killtest;
 mod note_outlet;
+mod note_secrets;
 mod notes;
 mod now;
 mod prayer;
@@ -60,6 +61,7 @@ use crate::domain::error::AppError;
 use crate::store::db;
 use crate::store::docfiles::DocFiles;
 use crate::store::pictures::PictureFiles;
+use crate::store::secrets;
 
 pub trait IdGen: Send + Sync {
     fn new_id(&self) -> String;
@@ -241,7 +243,8 @@ impl Services {
     /// startup.
     pub fn purge_deleted(&self) -> Result<usize, AppError> {
         self.write(|tx, moment, _| {
-            let rows = db::purge_deleted(tx, moment.now_ms)?;
+            let rows = db::purge_deleted(tx, moment.now_ms)?
+                + secrets::sweep(tx, moment.now_ms - note_secrets::KEEP_UNUSED_MS)?;
             Ok(rows + self.docs_purge(tx, moment.now_ms)?)
         })
         .inspect(|_| self.findings_purge())

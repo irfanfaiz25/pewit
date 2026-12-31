@@ -143,6 +143,8 @@ whitelist rules as `~/.claude`, links are not followed, and a path is a hash in 
 profiles because their `settings.json` is a link to `~/.claude/settings.json`. Each config folder gets its own limits file, named by a hash of the folder
 path (`CLAUDE_CONFIG_DIR`), never the path itself (D-123).
 
+**Secret text (D-200, D-209):** the value is never in the text of the note, so agents (`[secret]`), links, docs, search and exports (dots) cannot carry it; an edit of an agent that touches a reference is refused. Making text secret overwrites it in the database, the search table and the write-ahead log, in the log of agents and in the title of a link, and clears the undo of the editor. What is left is said: a live link until it is updated, and backups until they are deleted (offered). Copied values are marked as concealed, stay on this Mac and leave the clipboard after 60 seconds or when Pewit quits. **Not protected until 22F:** the value lies in the database and its backups as plain text, so a program or person that can read the disk can read it. Pewit does not notice that the screen is being shared (KI-072). An export with secrets, when asked for, is plain text.
+
 **Private notes (D-199, D-208):** a note marked private is left out of every answer to an agent and cannot get a link or become a doc. A live link is removed from the service before the note counts as private. It is not encrypted: the database, backups and an export hold it as text, and what an agent read before is not taken back.
 
 **Agents that change what exists (D-136):** `todo_update`, `note_append`, `note_edit` and `doc_edit` are off until you

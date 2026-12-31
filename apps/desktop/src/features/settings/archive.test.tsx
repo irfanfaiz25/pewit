@@ -33,6 +33,7 @@ const exportResult: ExportResult = {
   series: 1,
   findings: 2,
   docsFailed: 0,
+  secrets: 0,
   picturesFailed: 0,
 };
 
@@ -55,7 +56,7 @@ describe('useArchive', () => {
     const api = makeApi({ importPreview: vi.fn(() => Promise.resolve(null)) });
     const { result } = renderHook(() => useArchive(api));
     await act(async () => {
-      await result.current.exportAll();
+      await result.current.exportAll(false);
     });
     expect(result.current.exported).toEqual(exportResult);
     await act(async () => {
@@ -69,7 +70,7 @@ describe('useArchive', () => {
     const api = makeApi({ exportAll: vi.fn(() => Promise.reject('io')) });
     const { result } = renderHook(() => useArchive(api));
     await act(async () => {
-      await result.current.exportAll();
+      await result.current.exportAll(false);
     });
     expect(result.current.error).toBe('io');
     expect(result.current.busy).toBe(false);
@@ -188,5 +189,18 @@ describe('ArchiveSection', () => {
     await i18n.changeLanguage('id');
     render(<Harness api={makeApi()} />);
     expect(screen.getByRole('button', { name: 'Ekspor semuanya…' })).toBeInTheDocument();
+  });
+
+  it('has the values of secrets only when asked, and says so (D-200)', async () => {
+    const api = makeApi();
+    render(<Harness api={api} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Export everything…' }));
+    expect(api.exportAll).toHaveBeenLastCalledWith(false);
+    expect(screen.queryByText(/as plain text. Keep/)).toBeNull();
+    vi.mocked(api.exportAll).mockResolvedValueOnce({ ...exportResult, secrets: 2 });
+    await userEvent.click(screen.getByRole('checkbox', { name: /Include secret text/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Export everything…' }));
+    expect(api.exportAll).toHaveBeenLastCalledWith(true);
+    expect(await screen.findByText(/2 secrets are in it as plain text/)).toBeInTheDocument();
   });
 });

@@ -202,6 +202,21 @@ export interface DataApi {
   notesSetColor(id: string, color: NoteColor): Promise<Note>;
   /** Only for the person (D-199). With `endLink` its shared link is removed first; without, a live link refuses it. */
   notesSetPrivate(id: string, on: boolean, endLink: boolean): Promise<Note>;
+  /** Stores the value of a piece of secret text (D-200); resolves to its id, for the reference in the text. */
+  noteSecretAdd(noteId: string, value: string): Promise<string>;
+  /** The value, to show it for a moment. */
+  noteSecretShow(noteId: string, id: string): Promise<string>;
+  /** Puts it on the clipboard for a minute, without giving it to the page. */
+  noteSecretCopy(noteId: string, id: string): Promise<boolean>;
+  /** Once the text without it is saved: removes what is left of it. Resolves to the live link that still shows it. */
+  noteSecretSettle(noteId: string, id: string): Promise<string | null>;
+  noteSecretUpdateLink(shareId: string): Promise<void>;
+  /** Whether to say now that this note looks like it holds a password (once per note). */
+  noteSecretAsk(noteId: string): Promise<boolean>;
+  /** Makes a backup of now and deletes the older ones. */
+  backupsReplace(): Promise<void>;
+  /** The screen was locked or went dark. */
+  onScreenAway(callback: () => void): Promise<() => void>;
   notesDelete(id: string): Promise<Note>;
   notesRestore(id: string): Promise<Note>;
   /** Makes a doc of the note in the same Space and deletes the note. */
@@ -331,6 +346,18 @@ export const tauriDataApi: DataApi = {
   notesSetPinned: (id, pinned) => invoke('notes_set_pinned', { id, pinned }),
   notesSetColor: (id, color) => invoke('notes_set_color', { id, color }),
   notesSetPrivate: (id, on, endLink) => invoke('notes_set_private', { id, private: on, endLink }),
+  noteSecretAdd: (noteId, value) => invoke('note_secret_add', { noteId, value }),
+  noteSecretShow: (noteId, id) => invoke('note_secret_show', { noteId, id }),
+  noteSecretCopy: (noteId, id) => invoke('note_secret_copy', { noteId, id }),
+  noteSecretSettle: (noteId, id) => invoke('note_secret_settle', { noteId, id }),
+  noteSecretUpdateLink: async (shareId) => {
+    await invoke('share_update', { id: shareId });
+  },
+  noteSecretAsk: (noteId) => invoke('note_secret_ask', { noteId }),
+  backupsReplace: async () => {
+    await invoke('backups_replace');
+  },
+  onScreenAway: (callback) => listen('screen://away', () => callback()),
   notesDelete: (id) => invoke('notes_delete', { id }),
   notesRestore: (id) => invoke('notes_restore', { id }),
   notesPromote: (id) => invoke('notes_promote', { id }),

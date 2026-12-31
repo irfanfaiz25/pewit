@@ -13,6 +13,7 @@ import type { Note, Space } from '@/lib/ipc/data';
 import { NoteEditor } from './NoteEditor';
 import { NoteRow, nameOf } from './NoteRow';
 import { PrivacyLines } from './PrivacyLines';
+import { SecretLines } from './SecretLines';
 import type { NotesState } from './useNotes';
 
 interface NotesSectionProps {
@@ -95,6 +96,7 @@ export function NotesSection({
                     onEmptied={() => state.remove(note)}
                     onColor={(color) => state.setColor(note, color)}
                     onPrivate={(on) => state.privacy.set(note, on)}
+                    secrets={state.secrets}
                     onMakeTasks={onMakeTasks}
                     onPopOut={() => state.popOut(note)}
                   />
@@ -109,7 +111,11 @@ export function NotesSection({
                     }}
                     onPin={(pinned) => state.setPinned(note, pinned)}
                     onDelete={() => state.remove(note)}
-                    onPromote={() => state.promote(note)}
+                    onPromote={() => {
+                      // Its secrets do not go along: that is said first.
+                      if (note.secrets.length > 0) state.secrets.say({ kind: 'promote', note });
+                      else state.promote(note);
+                    }}
                     onColor={(color) => state.setColor(note, color)}
                     onPrivate={(on) => state.privacy.set(note, on)}
                     spaces={spaces}
@@ -143,6 +149,11 @@ export function NotesSection({
       )}
 
       <PrivacyLines privacy={state.privacy} />
+      <SecretLines
+        secrets={state.secrets}
+        onPrivate={(note) => state.privacy.set(note, true)}
+        onPromote={state.promote}
+      />
 
       {state.lastMoved && (
         <ActionLine actions={[{ label: t('notes.undo'), onSelect: state.undoMove }]}>

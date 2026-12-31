@@ -4,6 +4,7 @@
 use rusqlite::{Connection, Row, params};
 
 use crate::domain::model::TrashKind;
+use crate::domain::secrets::{DOTS, ids_from, mask};
 
 /// A deleted row as stored; the services turn it into a `TrashItem`.
 pub struct TrashRow {
@@ -31,7 +32,10 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<TrashRow> {
         id: row.get(1)?,
         space_id: row.get(2)?,
         title: row.get(3)?,
-        body: row.get(4)?,
+        body: {
+            let secrets = ids_from(row.get(6)?);
+            mask(&row.get::<_, String>(4)?, &secrets, DOTS)
+        },
         deleted_at: row.get(5)?,
     })
 }
@@ -39,13 +43,14 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<TrashRow> {
 /// Every deleted todo, note, doc and finding, the most recently deleted first.
 pub fn list(conn: &Connection) -> rusqlite::Result<Vec<TrashRow>> {
     let mut statement = conn.prepare(
-        "SELECT 'todo', id, space_id, title, '', deleted_at FROM todos WHERE deleted_at IS NOT NULL
+        "SELECT 'todo', id, space_id, title, '', deleted_at, NULL FROM todos WHERE deleted_at IS NOT NULL
          UNION ALL
-         SELECT 'note', id, space_id, title, CASE WHEN private = 1 THEN '' ELSE body END, deleted_at FROM notes WHERE deleted_at IS NOT NULL
+         SELECT 'note', id, space_id, title, CASE WHEN private = 1 THEN '' ELSE body END, deleted_at,
+                (SELECT group_concat(id) FROM note_secrets WHERE note_id = notes.id) FROM notes WHERE deleted_at IS NOT NULL
          UNION ALL
-         SELECT 'doc', id, space_id, title, '', deleted_at FROM docs WHERE deleted_at IS NOT NULL
+         SELECT 'doc', id, space_id, title, '', deleted_at, NULL FROM docs WHERE deleted_at IS NOT NULL
          UNION ALL
-         SELECT 'finding', id, space_id, title, '', deleted_at FROM findings WHERE deleted_at IS NOT NULL
+         SELECT 'finding', id, space_id, title, '', deleted_at, NULL FROM findings WHERE deleted_at IS NOT NULL
          ORDER BY 6 DESC, 2",
     )?;
     statement.query_map([], from_row)?.collect()

@@ -129,6 +129,19 @@ pub fn create_daily(
     Ok(true)
 }
 
+/// Takes a snapshot of now and, once it is there, removes every other backup: they still hold what the person just made
+/// secret (D-200).
+pub fn replace_all(conn: &Connection, data_dir: &Path, today: Date) -> Result<(), BackupError> {
+    create_daily(conn, data_dir, today, true)?;
+    let keep = id_of(BackupKind::Daily, &daily_name(today));
+    for old in list(data_dir).into_iter().filter(|old| old.id != keep) {
+        if let Some((kind, name)) = parse_id(&old.id) {
+            fs::remove_file(dir_of(data_dir, kind).join(name))?;
+        }
+    }
+    Ok(())
+}
+
 /// What can be restored, newest first.
 pub fn list(data_dir: &Path) -> Vec<BackupInfo> {
     let mut all = Vec::new();

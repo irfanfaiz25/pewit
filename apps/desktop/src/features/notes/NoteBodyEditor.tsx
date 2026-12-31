@@ -2,8 +2,10 @@ import { useRef, type CSSProperties, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { openWebLink } from '@/lib/openLink';
 import { Icon } from '@/components/ui/Icon';
-import { EditorToolbar } from '@/features/docs/editor/EditorToolbar';
+import { EditorToolbar, NOTE_TOOL_GROUPS } from '@/features/docs/editor/EditorToolbar';
 import { MarkdownEditor, type EditorControl } from '@/features/docs/editor/MarkdownEditor';
+
+import { useSecretEditor, type SecretOwner } from './secrets/useSecretEditor';
 
 export interface NoteBodyEditorProps {
   initialText: string;
@@ -18,6 +20,8 @@ export interface NoteBodyEditorProps {
   /** A taller writing area, for a long note. */
   roomy?: boolean;
   onToggleRoomy?: () => void;
+  /** Lets the text hold secrets (D-200): that of a note, not that of a todo. */
+  secrets?: SecretOwner;
 }
 
 /**
@@ -34,10 +38,12 @@ export default function NoteBodyEditor({
   control,
   roomy = false,
   onToggleRoomy,
+  secrets,
 }: NoteBodyEditorProps) {
   const { t } = useTranslation();
   const own = useRef<EditorControl>(null);
   const editor = control ?? own;
+  const { extension, field } = useSecretEditor(secrets, editor);
   return (
     <div
       className="flex flex-col gap-1"
@@ -45,6 +51,7 @@ export default function NoteBodyEditor({
     >
       <MarkdownEditor
         ref={editor}
+        extension={extension}
         variant="compact"
         takeFocus={false}
         initialText={initialText}
@@ -56,8 +63,14 @@ export default function NoteBodyEditor({
         linkHint={t('editor.linkHint')}
         onOpenLink={(url) => void openWebLink(url)}
       />
+      {field}
       <div className="flex min-w-0 items-center justify-between gap-1">
-        <EditorToolbar editor={editor} size="sm" className="-ml-1 flex-1" />
+        <EditorToolbar
+          editor={editor}
+          size="sm"
+          groups={secrets ? NOTE_TOOL_GROUPS : undefined}
+          className="-ml-1 flex-1"
+        />
         {onToggleRoomy && (
           <button
             type="button"

@@ -16,6 +16,8 @@ export interface NoteDraft extends NoteFields {
   setBody: (body: string) => void;
   /** Saves what is not saved yet. False when it could not be; it is kept and tried again with the next change or call. */
   flush: () => Promise<boolean>;
+  /** Saves, and lets go of what the note said before: it held what is a secret now, so no undo may bring it back. */
+  forget: () => Promise<boolean>;
   /** What the note said when it was opened. */
   before: NoteFields;
   /** Whether it says something else now, and whether nothing is left of it. */
@@ -31,7 +33,7 @@ export function useNoteDraft(
   note: Note,
   save: (fields: NoteFields) => Promise<boolean>,
 ): NoteDraft {
-  const [before] = useState<NoteFields>({ title: note.title, body: note.body });
+  const [before, setBefore] = useState<NoteFields>({ title: note.title, body: note.body });
   const [fields, setFields] = useState(before);
   const now = useRef(before);
   const stored = useRef(before);
@@ -74,6 +76,10 @@ export function useNoteDraft(
     setTitle: useCallback((title: string) => change({ title }), [change]),
     setBody: useCallback((body: string) => change({ body }), [change]),
     flush,
+    forget: useCallback(() => {
+      setBefore(now.current);
+      return flush();
+    }, [flush]),
     state: useCallback(
       () => ({
         changed: !same(now.current, before),

@@ -2181,15 +2181,15 @@ Pewit is not a password manager and does not become one. It makes sure that what
 - [x] The list shows its title and "Private", not its first lines. Pewit's own search finds it and shows only the title.
 - [x] A note with a live link asks first: "Remove the link and make it private". When the link cannot be removed (offline), the note is not made private and says why.
 - [x] The filter is in one place (`services/note_outlet.rs`) in the services, used by every way out, with a test that goes through the list of them: agents, links, bundles, copied text, check-in, export. A new way out that is not in the list fails the test.
-- [ ] **Secret text** (D-200): select, then "Make secret" (toolbar, `/`, ⇧⌘H). It shows as `••••••` with Copy and Show.
-- [ ] **The value is never in the text of the note.** The text holds only a reference, `{{secret:<id>}}`, and the value lies in a table of its own (`note_secrets`). So search, agents, links, exports, history and logs cannot carry it, also those that are written later.
-- [ ] Show asks for nothing at first (22F adds Touch ID), and hides again after 10 s, when the note closes, when the screen is shared or locked. Copy marks the clipboard as concealed for clipboard managers and empties it after 60 s, if it still holds that value.
-- [ ] An agent reads `[secret]`, and an edit of an agent that would touch or remove a reference is refused (`invalid`). It cannot make one either: the reference typed as text stays text.
-- [ ] **A reference that travels:** moved within the note it works; copied to another note, a doc or a todo it becomes `••••••` as plain text. "Turn into a doc" and "Make tasks" leave values out and say so before.
-- [ ] A value goes when its note leaves the Trash for good. Removed from the text it stays for Undo until the note has been closed, then it is swept.
-- [ ] **What was there before:** making something secret overwrites it in the database (`secure_delete`), in the search table and in the undo of the editor. Backups of the last 7 days still have it; the message says so and offers "Delete old backups", after a new one was made.
-- [ ] **Pewit notices** `password:`, `token`, `api key`, a private key and well-known prefixes when a note is closed, and offers "Private" or "Make secret". Once per note, never while typing, never blocking, only on the Mac, off in Settings. Tested with 60 texts in both languages, half of them harmless.
-- [ ] Export leaves secrets out unless they are asked for, with a sentence about what the file then holds. Import takes both. A backup holds them as they are stored.
+- [x] **Secret text** (D-200): select, then "Make secret" (toolbar, `/`, ⇧⌘H). It shows as `••••••` with Copy and Show.
+- [x] **The value is never in the text of the note.** The text holds only a reference, `{{secret:<id>}}`, and the value lies in a table of its own (`note_secrets`). So search, agents, links, exports, history and logs cannot carry it, also those that are written later.
+- [x] Show asks for nothing at first (22F adds Touch ID), and hides again after 10 s, when the note closes, when the screen is locked or goes dark (not when it is shared: KI-072). Copy marks the clipboard as concealed for clipboard managers and empties it after 60 s, if it still holds that value.
+- [x] An agent reads `[secret]`, and an edit of an agent that would touch or remove a reference is refused (`invalid`). It cannot make one either: the reference typed as text stays text.
+- [x] **A reference that travels:** moved within the note it works; copied to another note, a doc or a todo it becomes `••••••` as plain text. "Turn into a doc" and "Make tasks" leave values out and say so before.
+- [x] A value goes when its note leaves the Trash for good. Removed from the text it stays for a day, for a paste or an Undo, then it is swept.
+- [x] **What was there before:** making something secret overwrites it in the database (`secure_delete`), in the search table and in the undo of the editor. Backups of the last 7 days still have it; the message says so and offers "Delete old backups", after a new one was made.
+- [x] **Pewit notices** `password:`, `token`, `api key`, a private key and well-known prefixes when a note is closed, and offers "Private" or "Make secret". Once per note, never while typing, never blocking, only on the Mac, off in Settings. Tested with 60 texts in both languages, half of them harmless.
+- [x] Export leaves secrets out unless they are asked for, with a sentence about what the file then holds. Import takes both. A backup holds them as they are stored.
 
 Exit: a marker value put into a secret is searched for in every answer of every agent tool, every payload of a link, an export without secrets, the log and the search table, and is found nowhere.
 

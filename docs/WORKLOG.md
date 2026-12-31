@@ -15,11 +15,18 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-31: Secret text in notes (second half of 22E, D-200, D-209)
+
+- Select a password and press ⇧⌘H: it stands in its line as dots with Show and Copy. Migration `0027`; the value is in a table of its own and leaves the text, the search, the undo and the log of agents. Pewit offers it once when a closed note looks like it holds one.
+- The marker test of the exit criterion passes: every agent tool, a link, a doc, search, Trash, exports and the files on disk.
+- Found on the way: the first design kept the "Undo" of a note, which would have written the password back. It is let go of now, with a test.
+- Not tried in a built app yet: the clipboard, a clipboard manager, the lock of the screen (`TESTING.md`). Next: 22F, encryption and Touch ID.
+
 ## 2026-12-31: Private notes (first half of 22E, D-199, D-208)
 
 - "Make private" in the menu of a note, in the open note and in its own window. Agents, links and docs do not get it; a link is removed first, or the note stays as it was and says why.
 - `services/note_outlet.rs` holds the rule. Its tests ask every agent tool for a marker word, and fail when a new file starts to read notes. Migration `0026`, export version 4.
-- Next: secret text, the second half of 22E. Not tried in a built app yet (`TESTING.md`).
+- Not tried in a built app yet (`TESTING.md`).
 
 ## 2026-12-31: A todo with room (22D, D-198, D-207)
 

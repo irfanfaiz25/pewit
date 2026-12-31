@@ -68,6 +68,19 @@ pub async fn backups_create(
     Ok(())
 }
 
+/// "Delete old backups", after some text was made secret (D-200): a new one first, then the others go.
+#[tauri::command]
+pub async fn backups_replace(
+    services: State<'_, crate::commands::DataServices>,
+    dir: State<'_, DataDir>,
+) -> Result<(), BackupError> {
+    let services = Arc::clone(&services.0);
+    let data_dir = dir.0.clone();
+    tauri::async_runtime::spawn_blocking(move || services.backups_replace(&data_dir))
+        .await
+        .map_err(|_| BackupError::Io)?
+}
+
 /// Stages a restore and restarts Pewit to apply it.
 #[tauri::command]
 pub fn backups_restore(

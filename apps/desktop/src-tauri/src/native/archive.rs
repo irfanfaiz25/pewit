@@ -96,12 +96,13 @@ pub(crate) async fn choose_folder_with(
 pub async fn archive_export(
     app: AppHandle,
     services: State<'_, DataServices>,
+    with_secrets: bool,
 ) -> Result<Option<ExportResult>, ArchiveError> {
     let Some(parent) = choose_folder(&app, true).await? else {
         return Ok(None);
     };
     let services = std::sync::Arc::clone(&services.0);
-    tauri::async_runtime::spawn_blocking(move || services.export_all(&parent))
+    tauri::async_runtime::spawn_blocking(move || services.export_all(&parent, with_secrets))
         .await
         .map_err(|_| ArchiveError::Io)?
         .map(Some)

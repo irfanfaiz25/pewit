@@ -7,6 +7,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { LinkedText, linkFromClick } from '@/components/ui/LinkedText';
 import { linkLabel, linksIn } from '@/lib/linkify';
 import { openWebLink } from '@/lib/openLink';
+import { withoutSecrets } from './secrets/references';
 import { isPopKey } from './NoteEditor';
 import { NOTE_COLORS } from './noteColors';
 import type { NoteSharing } from '@/features/share/noteSharing';
@@ -50,13 +51,13 @@ export function firstLine(text: string): string {
 
 /** What a sheet shows under its title: the lines after the one that is the heading, as plain text. */
 function previewOf(note: Note): string {
-  const lines = note.body.split('\n').map(plainLine).filter(Boolean);
+  const lines = withoutSecrets(note.body, note.secrets).split('\n').map(plainLine).filter(Boolean);
   return (note.title ? lines : lines.slice(1)).slice(0, 4).join(' ');
 }
 
 /** What a note is called where it is listed: its title, or its first line. A private one never says a line of its text. */
 export function nameOf(note: Note): string {
-  return note.title || (note.private ? '' : firstLine(note.body));
+  return note.title || (note.private ? '' : firstLine(withoutSecrets(note.body, note.secrets)));
 }
 
 /**

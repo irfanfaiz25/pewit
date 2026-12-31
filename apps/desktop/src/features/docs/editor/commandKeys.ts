@@ -19,7 +19,8 @@ export type CommandId =
   | 'quote'
   | 'codeBlock'
   | 'divider'
-  | 'table';
+  | 'table'
+  | 'secret';
 
 export interface CommandKey {
   key: string;
@@ -42,6 +43,7 @@ export const COMMAND_KEYS: Readonly<Partial<Record<CommandId, CommandKey>>> = {
   task: { key: 'Mod-Shift-9', keys: '⇧⌘9', aria: 'Meta+Shift+9' },
   quote: { key: 'Mod-Alt-q', keys: '⌥⌘Q', aria: 'Meta+Alt+Q' },
   codeBlock: { key: 'Mod-Alt-c', keys: '⌥⌘C', aria: 'Meta+Alt+C' },
+  secret: { key: 'Mod-Shift-h', keys: '⇧⌘H', aria: 'Meta+Shift+H' },
 };
 
 /** The written shortcuts of some commands, in order, for a list of keys. */

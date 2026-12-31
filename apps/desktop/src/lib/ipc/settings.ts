@@ -71,6 +71,9 @@ export interface SettingsApi {
   /** Whether a todo's time also makes a reminder by default. */
   todoReminderGet(): Promise<boolean>;
   todoReminderSet(enabled: boolean): Promise<void>;
+  /** Whether Pewit says so when a note looks like it holds a password (D-200). */
+  secretNoticeGet(): Promise<boolean>;
+  secretNoticeSet(enabled: boolean): Promise<boolean>;
   /** "Show alerts in the notch" (D-073). */
   islandAlertsGet(): Promise<boolean>;
   islandAlertsSet(enabled: boolean): Promise<void>;
@@ -115,6 +118,8 @@ export const tauriSettingsApi: SettingsApi = {
   autoCopyGet: () => invoke<boolean>('capture_auto_copy_get'),
   autoCopySet: (enabled) => invoke<boolean>('capture_auto_copy_set', { enabled }),
   todoReminderGet: () => invoke<boolean>('todo_time_reminder_get'),
+  secretNoticeGet: () => invoke<boolean>('secret_notice_get'),
+  secretNoticeSet: (enabled) => invoke<boolean>('secret_notice_set', { enabled }),
   islandAlertsGet: () => invoke<boolean>('island_alerts_get'),
   islandAlertsSet: (enabled) =>
     invoke<null>('island_alerts_set', { enabled }).then(() => undefined),

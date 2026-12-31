@@ -17,6 +17,7 @@ use super::findings::{FindingKind, MAX_PICTURES, Project, marks};
 use super::model::{Note, RepeatKind, Space, TargetKind, Todo, TodoSeries, TodoStep};
 use super::prayer::prefs::PrayerPrefs;
 use super::reminders::{parse_when, repeat_from_parts};
+use super::secrets::{self, SecretRow};
 use super::validation;
 
 pub const FORMAT: &str = "pewit-export";
@@ -150,6 +151,9 @@ pub struct ExportFile {
     /// What was chosen about prayer times (D-168), when something was. The times are not here: they can be downloaded.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prayer: Option<PrayerPrefs>,
+    /// The values of secret text (D-200), only when the person asked for them. Without them the notes say "••••••".
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub secrets: Vec<SecretRow>,
 }
 
 /// The same file before its records are read one by one.
@@ -180,6 +184,8 @@ struct RawFile {
     findings: Vec<Value>,
     #[serde(default)]
     prayer: Option<Value>,
+    #[serde(default)]
+    secrets: Vec<Value>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -214,6 +220,7 @@ pub struct Checked {
     pub projects: Vec<Project>,
     pub findings: Vec<FindingRecord>,
     pub prayer: Option<PrayerPrefs>,
+    pub secrets: Vec<SecretRow>,
     pub invalid: Invalid,
 }
 
@@ -397,6 +404,16 @@ fn finding(mut finding: FindingRecord) -> Option<(String, FindingRecord)> {
     Some((finding.id.clone(), finding))
 }
 
+fn secret(secret: SecretRow) -> Option<(String, SecretRow)> {
+    let fine = !secret.id.is_empty()
+        && secret.id == secrets::id_from(&secret.id)
+        && good_id(&secret.id)
+        && good_id(&secret.note_id)
+        && !secret.value.is_empty()
+        && secret.value.chars().count() <= secrets::MAX_CHARS;
+    fine.then(|| (secret.id.clone(), secret))
+}
+
 /// Reads the JSON of an export and checks every record.
 pub fn parse(text: &str) -> Result<Checked, ArchiveError> {
     let raw: RawFile = serde_json::from_str(text).map_err(|error| {
@@ -447,6 +464,8 @@ pub fn parse(text: &str) -> Result<Checked, ArchiveError> {
         projects,
         findings,
         prayer,
+        // One that is damaged leaves its reference as text; the notes are counted, not their secrets.
+        secrets: keep(raw.secrets, secret, &mut 0),
         invalid,
     })
 }
@@ -501,6 +520,8 @@ pub struct ExportResult {
     /// Docs whose file could not be copied (gone, or not text): left out of the export, and the
     /// user is told.
     pub docs_failed: u32,
+    /// Secrets in it; 0 when they were not asked for.
+    pub secrets: u32,
     /// Pictures that are not in the export, because their file could not be read. Their findings are.
     pub pictures_failed: u32,
 }

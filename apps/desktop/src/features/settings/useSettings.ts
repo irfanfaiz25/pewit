@@ -29,6 +29,8 @@ export interface Settings {
   autoCopy: boolean | null;
   /** Whether a todo's time makes a reminder by default. Null until known. */
   todoReminder: boolean | null;
+  /** Whether Pewit says so when a note looks like it holds a password (D-200). Null until known. */
+  secretNotice: boolean | null;
   /** Whether alerts show in the notch (the island). Null until known. */
   islandAlerts: boolean | null;
   /** Whether the closed notch shows a status when something needs the person. Null until known. */
@@ -55,6 +57,7 @@ export interface Settings {
   setFindingShortcut: (shortcut: string) => Promise<boolean>;
   setAutoCopy: (enabled: boolean) => Promise<void>;
   setTodoReminder: (enabled: boolean) => Promise<void>;
+  setSecretNotice: (enabled: boolean) => Promise<void>;
   setIslandAlerts: (enabled: boolean) => Promise<void>;
   setIslandStatus: (enabled: boolean) => Promise<void>;
   setIslandMascot: (mode: MascotMode) => Promise<void>;
@@ -82,6 +85,7 @@ export function useSettings(api: SettingsApi): Settings {
   const [findingShortcutActive, setFindingShortcutActive] = useState<boolean | null>(null);
   const [autoCopy, setAutoCopyState] = useState<boolean | null>(null);
   const [todoReminder, setTodoReminderState] = useState<boolean | null>(null);
+  const [secretNotice, setSecretNoticeState] = useState<boolean | null>(null);
   const [islandAlerts, setIslandAlertsState] = useState<boolean | null>(null);
   const [islandStatus, setIslandStatusState] = useState<boolean | null>(null);
   const [islandMascot, setIslandMascotState] = useState<MascotMode | null>(null);
@@ -103,6 +107,7 @@ export function useSettings(api: SettingsApi): Settings {
       api.findingShortcutState(),
       api.autoCopyGet(),
       api.todoReminderGet(),
+      api.secretNoticeGet(),
       api.islandAlertsGet(),
       api.islandStatusGet(),
       api.islandMascotGet(),
@@ -122,6 +127,7 @@ export function useSettings(api: SettingsApi): Settings {
           nextFinding,
           nextAutoCopy,
           nextTodoReminder,
+          nextSecretNotice,
           nextIslandAlerts,
           nextIslandStatus,
           nextIslandMascot,
@@ -144,6 +150,7 @@ export function useSettings(api: SettingsApi): Settings {
           setFindingShortcutActive(nextFinding.active);
           setAutoCopyState(nextAutoCopy);
           setTodoReminderState(nextTodoReminder);
+          setSecretNoticeState(nextSecretNotice);
           setIslandAlertsState(nextIslandAlerts);
           setIslandStatusState(nextIslandStatus);
           setIslandMascotState(nextIslandMascot);
@@ -242,6 +249,18 @@ export function useSettings(api: SettingsApi): Settings {
       try {
         await api.todoReminderSet(enabled);
         setTodoReminderState(enabled);
+        setError(null);
+      } catch (failure) {
+        setError(toSettingsError(failure));
+      }
+    },
+    [api],
+  );
+
+  const setSecretNotice = useCallback(
+    async (enabled: boolean) => {
+      try {
+        setSecretNoticeState(await api.secretNoticeSet(enabled));
         setError(null);
       } catch (failure) {
         setError(toSettingsError(failure));
@@ -393,6 +412,7 @@ export function useSettings(api: SettingsApi): Settings {
     findingShortcutActive,
     autoCopy,
     todoReminder,
+    secretNotice,
     islandAlerts,
     islandStatus,
     islandMascot,
@@ -411,6 +431,7 @@ export function useSettings(api: SettingsApi): Settings {
     setFindingShortcut,
     setAutoCopy,
     setTodoReminder,
+    setSecretNotice,
     setIslandAlerts,
     setIslandStatus,
     setIslandMascot,

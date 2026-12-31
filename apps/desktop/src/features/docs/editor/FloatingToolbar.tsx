@@ -17,6 +17,7 @@ import { KINDS } from './BlockHandle';
 import { bubbleWanted, placeBubble } from './bubble';
 import { COMMANDS, type CommandId, type EditorCommand } from './commands';
 import { applyLink, linkAround, normalizeLink, removeLink } from './linkEdit';
+import { canMakeSecret } from './secretCommand';
 import { useRovingFocus } from './roving';
 
 /** How long a selection must rest before the toolbar shows. */
@@ -24,7 +25,8 @@ export const SHOW_DELAY_MS = 150;
 
 type Mode = 'tools' | 'kinds' | 'link';
 
-const TOOLS: readonly CommandId[] = ['bold', 'italic', 'strike', 'code', 'link'];
+const PLAIN_TOOLS: readonly CommandId[] = ['bold', 'italic', 'strike', 'code', 'link'];
+const NOTE_TOOLS: readonly CommandId[] = [...PLAIN_TOOLS, 'secret'];
 
 interface FloatingToolbarProps {
   view: EditorView;
@@ -40,6 +42,7 @@ interface FloatingToolbarProps {
  */
 export function FloatingToolbar({ view, subscribe }: FloatingToolbarProps) {
   const { t } = useTranslation();
+  const tools = canMakeSecret(view.state) ? NOTE_TOOLS : PLAIN_TOOLS;
   const reduced = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>('tools');
@@ -196,7 +199,7 @@ export function FloatingToolbar({ view, subscribe }: FloatingToolbarProps) {
     );
   }, [open, mode, tick, view]);
 
-  const roving = useRovingFocus(mode === 'kinds' ? KINDS.length + 1 : TOOLS.length + 2);
+  const roving = useRovingFocus(mode === 'kinds' ? KINDS.length + 1 : tools.length + 2);
   const { focusFirst } = roving;
   useEffect(() => {
     if (open && place && focusOnOpen.current) {
@@ -327,14 +330,14 @@ export function FloatingToolbar({ view, subscribe }: FloatingToolbarProps) {
       }`}
     >
       {mode === 'tools' && [
-        ...TOOLS.map((id, index) => command(index, id)),
+        ...tools.map((id, index) => command(index, id)),
         separator('s1'),
-        button(TOOLS.length, 'style', 'text', t('editor.block.turn'), () => setMode('kinds'), {
+        button(tools.length, 'style', 'text', t('editor.block.turn'), () => setMode('kinds'), {
           pressed: false,
           expanded: false,
         }),
         button(
-          TOOLS.length + 1,
+          tools.length + 1,
           'quote',
           COMMANDS.quote.icon,
           t('editor.command.quote'),

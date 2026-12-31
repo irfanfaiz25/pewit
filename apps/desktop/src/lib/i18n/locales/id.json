@@ -382,7 +382,8 @@
       "share": "Tautan itu sudah tidak ada.",
       "agent": "Agen itu sudah tidak ada.",
       "finding": "Temuan itu sudah tidak ada.",
-      "project": "Proyek itu sudah tidak ada."
+      "project": "Proyek itu sudah tidak ada.",
+      "secret": "Rahasia itu sudah tidak ada."
     },
     "invalid": {
       "generic": "Itu tidak valid.",
@@ -455,6 +456,11 @@
       "project": {
         "invalid": "Proyek itu ada di Space lain.",
         "taken": "Space ini sudah punya proyek dengan nama itu."
+      },
+      "secret": {
+        "empty": "Pilih atau ketik teksnya dulu.",
+        "too_long": "Terlalu panjang untuk satu rahasia.",
+        "too_many": "Catatan ini sudah punya 200 rahasia."
       }
     },
     "conflict": {
@@ -533,6 +539,28 @@
       "linkStays": "Tautannya belum bisa dihapus, jadi catatan ini belum privat. Periksa koneksi internet Anda.",
       "tryAgain": "Coba lagi",
       "done": "Sekarang privat: tidak terlihat oleh agen, tautan, dan check-in."
+    },
+    "secret": {
+      "label": "Teks rahasia",
+      "show": "Lihat",
+      "hide": "Tutup",
+      "copy": "Salin",
+      "field": "Teks rahasia",
+      "insert": "Sisipkan",
+      "made": "Tersembunyi dari agen, tautan, dan pencarian. Cadangan 7 hari terakhir masih memuatnya.",
+      "linkOld": "Di sini sudah tersembunyi, tapi tautan catatan ini masih menampilkannya.",
+      "updateLink": "Perbarui tautan",
+      "linkFailed": "Tautannya belum bisa diperbarui, jadi teksnya masih terlihat. Periksa koneksi internet Anda.",
+      "backupsFailed": "Cadangan lama tidak bisa dihapus.",
+      "deleteBackups": "Hapus cadangan lama",
+      "later": "Nanti saja",
+      "cleaned": "Cadangan baru sudah dibuat dan yang lama dihapus.",
+      "copied": "Disalin. Papan klip dikosongkan setelah satu menit.",
+      "nested": "Di teks itu sudah ada rahasia. Pilih teks yang tidak memuatnya.",
+      "found": "“{{title}}” sepertinya berisi kata sandi. Agen yang boleh membaca Space ini bisa melihatnya.",
+      "hideFound": "Rahasiakan teksnya",
+      "leave": "Biarkan",
+      "promote": "Teks rahasianya tertinggal bersama catatan ini di Baru dihapus. Di dokumen tertulis •••••• sebagai gantinya."
     }
   },
   "search": {
@@ -672,7 +700,11 @@
       "exportedFindings_other": "{{count}} temuan beserta gambarnya.",
       "coversNote": "Gambar di ekspor adalah gambar asli tanpa tanda: yang Anda tutup terlihat di sana.",
       "picturesFailed_one": "{{count}} gambar tidak bisa dibaca dan dilewati.",
-      "picturesFailed_other": "{{count}} gambar tidak bisa dibaca dan dilewati."
+      "picturesFailed_other": "{{count}} gambar tidak bisa dibaca dan dilewati.",
+      "withSecrets": "Sertakan teks rahasia",
+      "withSecretsHint": "Filenya lalu memuat kata sandi Anda sebagai teks biasa. Tanpa ini tertulis •••••• sebagai gantinya.",
+      "exportedSecrets_one": "{{count}} rahasia ada di dalamnya sebagai teks biasa. Simpan foldernya baik-baik.",
+      "exportedSecrets_other": "{{count}} rahasia ada di dalamnya sebagai teks biasa. Simpan foldernya baik-baik."
     },
     "tabs": {
       "general": "Umum",
@@ -801,7 +833,8 @@
         "new": "Di catatan yang dikeluarkan: catatan baru di sebelahnya",
         "indent": "Masukkan atau keluarkan satu tingkat butir daftar atau kode",
         "move": "Pindahkan blok ke atas atau ke bawah",
-        "plain": "Tempel sebagai teks biasa"
+        "plain": "Tempel sebagai teks biasa",
+        "secret": "Rahasiakan teks yang dipilih"
       },
       "docs": {
         "task": "Centang atau lepas centang tugas di baris itu",
@@ -1063,7 +1096,7 @@
       "resetCancel": "Batal"
     },
     "keywords": {
-      "general": "panel login mulai pengingat todo tema bahasa paper ink gelap terang markdown tanda editor",
+      "general": "panel login mulai pengingat todo tema bahasa paper ink gelap terang markdown tanda editor kata sandi rahasia",
       "shortcuts": "keyboard pintasan tangkap hotkey salin catatan temuan",
       "checkin": "standup templat harian check-in",
       "data": "folder berkas markdown lokasi cadangan ekspor impor arsip sampah terhapus pulihkan gambar temuan",
@@ -1283,6 +1316,10 @@
         "hint": "Sepuluh menit sebelum rapat mulai, satu pesan menyebut sholat yang masuk waktunya saat rapat. Tidak ada pesan sampai Anda memilih sholatnya.",
         "which": "Sholat yang dicari di dalam rapat"
       }
+    },
+    "secretNotice": {
+      "label": "Beri tahu jika catatan sepertinya berisi kata sandi",
+      "hint": "Sekali per catatan, saat Anda menutupnya, dan hanya di Mac ini. Teks rahasia tersembunyi dari agen, tautan, dan ekspor, tapi belum dienkripsi."
     }
   },
   "docs": {
@@ -1354,7 +1391,8 @@
       "quote": "Kutipan",
       "codeBlock": "Blok kode",
       "divider": "Garis pemisah",
-      "table": "Tabel"
+      "table": "Tabel",
+      "secret": "Rahasiakan"
     },
     "floating": {
       "label": "Format teks terpilih",

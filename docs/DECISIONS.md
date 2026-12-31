@@ -2730,6 +2730,18 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **An untitled one is called "Untitled note"** everywhere, never by its first line.
 - Alternatives: leave the link and only warn (nobody reads it twice); hide its title from the person too (then it cannot be found).
 
+## D-209: How secret text behaves (2026-12-31, accepted; details of D-200)
+
+- **In its line, as the author chose from the preview** (shape A), with Show and Copy beside it. It works in a list and, while the cursor is elsewhere, as dots in a table.
+- **Making something secret forgets the undo of the editor,** and the "Undo" offered for the note. An undo that brings a password back is a leak that looks like a feature. The way back is Copy and paste.
+- **Without a selection it asks in a field,** so a new password never stands in the note at all.
+- **It travels only inside its note.** Cut and pasted there it is the same secret; anywhere else it is dots. A value no text refers to goes after a day, so cut text can still be pasted, and an edit undone.
+- **Copying is done in Rust.** The page asks for it and never gets the value.
+- **What Pewit cannot clean, it says:** a link that shows the old text first, then the backups. Neither is changed without asking: a page others read and a safety net are the person's.
+- **It rather misses a password than asks about a shopping list.** A label (`password:`, `kata sandi:`, `token:`) needs a value that looks like one, or a well-known form (`sk-`, `ghp_`, a private key). In a popped-out note it looks when the window loses the keyboard, because that one is hardly ever "closed".
+- **Screen sharing is not noticed.** macOS has no public way to ask for it, so only the 10 seconds, a lock and dark displays hide a value (KI-072). The plan had promised more.
+- Alternatives: keep the undo and warn (nobody expects it); delete old backups by itself (the one time they are needed is not the time to learn that); encrypt now (it is 22F, with a review of its own).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

@@ -283,6 +283,9 @@ pub struct Note {
     /// Only for the person: no agent, link or doc gets it (D-199).
     #[serde(default)]
     pub private: bool,
+    /// The ids of its secrets: `{{secret:<id>}}` in the body is one only for these (D-200). Never their values.
+    #[serde(default)]
+    pub secrets: Vec<String>,
     #[ts(type = "number")]
     pub created_at: i64,
     #[ts(type = "number")]

@@ -21,6 +21,11 @@ export const TOOL_GROUPS: readonly (readonly ToolId[])[] = [
   ['table'],
 ];
 
+/** Those of a note, which can hold secrets (D-200). */
+export const NOTE_TOOL_GROUPS: readonly (readonly ToolId[])[] = TOOL_GROUPS.map((group) =>
+  group[0] === 'link' ? ['link', 'secret'] : group,
+);
+
 const STYLES: readonly CommandId[] = ['text', 'h1', 'h2', 'h3'];
 /** Groups that always show, whatever the width: the text style. */
 const ALWAYS = 1;

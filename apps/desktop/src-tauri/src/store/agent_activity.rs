@@ -136,6 +136,24 @@ pub fn list(conn: &Connection, limit: usize) -> rusqlite::Result<Vec<ActivityRow
     rows.collect()
 }
 
+/// Every entry about a note.
+pub fn of_note(conn: &Connection, note_id: &str) -> rusqlite::Result<Vec<ActivityRow>> {
+    let mut statement = conn.prepare(&format!(
+        "{SELECT} WHERE a.item_kind = 'note' AND a.item_id = ?1"
+    ))?;
+    let rows = statement.query_map([note_id], row)?;
+    rows.collect()
+}
+
+/// Puts other words in the summary and the answer of an entry: a secret was in them.
+pub fn rewrite(conn: &Connection, entry: &ActivityRow) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE agent_activity SET summary = ?2, result = ?3 WHERE id = ?1",
+        params![entry.id, entry.summary, entry.result],
+    )?;
+    Ok(())
+}
+
 /// How many changes the agent made from `since_ms` on.
 pub fn count_since(conn: &Connection, agent_id: &str, since_ms: i64) -> rusqlite::Result<i64> {
     conn.query_row(

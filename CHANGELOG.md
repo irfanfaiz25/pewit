@@ -8,6 +8,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Notes: hide a password in a note. Select it and press ⇧⌘H, or use the toolbar or `/`: it shows as dots with Show and Copy. Agents read `[secret]`; links, docs, search and exports have dots. Show ends after 10 seconds, and what you copied leaves the clipboard after a minute. It is hidden, not encrypted yet.
+- Notes: when you close a note that looks like it holds a password, Pewit offers once to hide it. Settings → General turns that off.
 - Notes: make one private from its menu. AI agents, links and check-ins do not get it, and the list shows only its title. A link it had is removed first.
 - Todos: an open todo has the whole panel, with its note, steps, day, reminder and repeat. It saves by itself, and one Undo brings it back as it was.
 

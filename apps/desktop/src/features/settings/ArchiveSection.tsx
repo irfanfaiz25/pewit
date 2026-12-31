@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ImportSummary, KindSummary } from '@/lib/ipc/archive';
 import type { Archive } from './useArchive';
@@ -64,6 +65,7 @@ interface ArchiveSectionProps {
  */
 export function ArchiveSection({ archive }: ArchiveSectionProps) {
   const { t } = useTranslation();
+  const [withSecrets, setWithSecrets] = useState(false);
   const { busy, error, exported, preview, imported } = archive;
   const nothingNew = preview !== null && KINDS.every((kind) => preview[kind].added === 0);
 
@@ -80,7 +82,7 @@ export function ArchiveSection({ archive }: ArchiveSectionProps) {
         <button
           type="button"
           disabled={busy}
-          onClick={() => void archive.exportAll()}
+          onClick={() => void archive.exportAll(withSecrets)}
           className="bg-raised border-line text-ink h-8 rounded-md border px-3 text-[12px] disabled:opacity-50"
         >
           {t('settings.archive.export')}
@@ -94,6 +96,19 @@ export function ArchiveSection({ archive }: ArchiveSectionProps) {
           {t('settings.archive.import')}
         </button>
       </div>
+
+      <label className="flex items-start gap-2 text-[12px]">
+        <input
+          type="checkbox"
+          checked={withSecrets}
+          onChange={(event) => setWithSecrets(event.target.checked)}
+          className="accent-clay mt-0.5"
+        />
+        <span>
+          {t('settings.archive.withSecrets')}
+          <span className="text-ink-2 block">{t('settings.archive.withSecretsHint')}</span>
+        </span>
+      </label>
 
       {preview && (
         <div
@@ -141,6 +156,11 @@ export function ArchiveSection({ archive }: ArchiveSectionProps) {
               reminders: exported.reminders,
             })}
           </p>
+          {exported.secrets > 0 && (
+            <p className="text-warning mt-1">
+              {t('settings.archive.exportedSecrets', { count: exported.secrets })}
+            </p>
+          )}
           {exported.findings > 0 && (
             <p className="text-ink-2 mt-1">
               {t('settings.archive.exportedFindings', { count: exported.findings })}{' '}

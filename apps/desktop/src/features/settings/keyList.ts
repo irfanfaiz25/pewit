@@ -60,6 +60,7 @@ export const KEYBOARD_MAP: ReadonlyArray<{ group: KeyGroup; rows: KeyRow[] }> = 
       { id: 'cancel', keys: ['Esc'] },
       { id: 'format', keys: writtenKeys(INLINE) },
       { id: 'blocks', keys: writtenKeys(BLOCKS) },
+      { id: 'secret', keys: writtenKeys(['secret']) },
       { id: 'indent', keys: ['Tab', '⇧Tab'] },
       { id: 'move', keys: ['⌥⇧↑', '⌥⇧↓'] },
       { id: 'plain', keys: ['⇧⌘V'] },

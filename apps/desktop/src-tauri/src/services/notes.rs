@@ -337,6 +337,7 @@ pub(super) fn create_note_tx(
             color: NoteColor::None,
             popped: false,
             private: false,
+            secrets: Vec::new(),
             created_at: moment.now_ms,
             updated_at: moment.now_ms,
         };

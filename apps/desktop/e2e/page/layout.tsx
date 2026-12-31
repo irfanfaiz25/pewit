@@ -15,7 +15,8 @@ import type { Prayer, PrayerApi, PrayerAsk, PrayerPrefs, PrayerState } from '@/l
 import { MusicMessage, MusicStrip, MusicTab } from '@/features/music/MusicViews';
 import type { Music } from '@/features/music/useMusic';
 import { NotesSection } from '@/features/notes/NotesSection';
-import { quietPrivacy } from '@/features/notes/testing';
+import { useNoteSecrets } from '@/features/notes/useNoteSecrets';
+import { quietPrivacy, quietSecrets } from '@/features/notes/testing';
 import type { NotesState } from '@/features/notes/useNotes';
 import { FindingsSection } from '@/features/findings/FindingsSection';
 import { FindingCardView } from '@/features/findings/card/FindingCardView';
@@ -27,7 +28,7 @@ import { PanelSizeContext, sizeFor } from '@/features/panel/panelSize';
 import type { RemindersState } from '@/features/reminders/useReminders';
 import { aSnapshot, aStep, aTodo, todoStore } from '@/features/todos/open/testing';
 import { TodoView } from '@/features/todos/open/TodoView';
-import type { Note } from '@/lib/ipc/data';
+import type { DataApi, Note } from '@/lib/ipc/data';
 import type {
   Finding,
   FindingMessage,
@@ -57,12 +58,19 @@ const note = (id: string, title: string, body: string): Note => ({
   color: 'butter',
   popped: false,
   private: id === 'n3',
+  secrets: id === 'n2' ? ['a1'] : [],
   createdAt: 0,
   updatedAt: 0,
 });
 const NOTES = [
   note('n1', 'First', 'one'),
-  note('n2', 'Meeting', 'Call the vendor\n\n- [ ] ask for the price\n- [ ] send the plan'),
+  note(
+    'n2',
+    'Meeting',
+    ask.get('secret')
+      ? 'Password: {{secret:a1}} (every 3 months)\n\n- [ ] ask for the price\n\npin is hunter2'
+      : 'Call the vendor\n\n- [ ] ask for the price\n- [ ] send the plan',
+  ),
   note('n3', 'Third', 'three'),
   note('n4', 'Fourth', 'four'),
 ];
@@ -84,6 +92,7 @@ const notes: NotesState = {
       ? { asking: { note: note('n1', 'First', 'one'), failed: false } }
       : {},
   ),
+  secrets: quietSecrets(),
   remove: nothing,
   lastMoved: null,
   move: nothing,
@@ -113,11 +122,27 @@ const reminders: RemindersState = {
   dismissError: nothing,
 };
 
+/** Secrets that live as long as the page. */
+const values = new Map([['a1', 'Kopi-Senja-42']]);
+const secretApi = {
+  noteSecretAdd: (_note: string, value: string) => {
+    const id = `n${values.size}`;
+    values.set(id, value);
+    return Promise.resolve(id);
+  },
+  noteSecretShow: (_note: string, id: string) => Promise.resolve(values.get(id) ?? ''),
+  noteSecretCopy: yes,
+  noteSecretSettle: () => Promise.resolve(null),
+  noteSecretAsk: () => Promise.resolve(false),
+  onScreenAway: () => Promise.resolve(nothing),
+} as unknown as DataApi;
+
 function Notes() {
+  const secrets = useNoteSecrets(secretApi, nothing);
   return (
     <PanelSizeContext value={sizeFor(width)}>
       <NotesSection
-        state={notes}
+        state={{ ...notes, secrets }}
         reminders={reminders}
         now={{ date: '2026-12-16', time: '08:00' }}
         // As the notch does: every part comes in on its own.

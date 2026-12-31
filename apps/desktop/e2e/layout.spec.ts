@@ -1007,3 +1007,68 @@ for (const lang of ['en', 'id'] as const) {
     });
   }
 }
+
+for (const lang of ['en', 'id'] as const) {
+  for (const width of [260, 320, 640]) {
+    test(`secret text at ${width} px, ${lang}: shown, moved and made without touching the rest`, async ({
+      page,
+    }, info) => {
+      const say = (en: string, id: string) => (lang === 'id' ? id : en);
+      await open(page, { show: 'note', width: String(width), lang, secret: '1' });
+      const place = page.getByTestId('place');
+      await expect(place.getByText('{{secret')).toHaveCount(0);
+      await place
+        .getByRole('button', { name: /Meeting$/ })
+        .first()
+        .click();
+      const text = place.locator('.cm-content');
+      const chips = place.locator('.cm-md-secret');
+      await expect(chips).toHaveText(/^••••••/);
+      const inside = async (chip: Locator) => {
+        const [a, b] = [await rect(chip), await rect(text)];
+        expect(a.x).toBeGreaterThanOrEqual(b.x - 0.5);
+        expect(a.x + a.width).toBeLessThanOrEqual(b.x + b.width + 0.5);
+      };
+      await inside(chips);
+      await page.screenshot({ path: info.outputPath('hidden.png') });
+
+      // With the keyboard: from the text to "Show", which stays under it.
+      const show = chips.getByRole('button', { name: say('Show', 'Lihat') });
+      await show.focus();
+      await page.keyboard.press('Enter');
+      await expect(chips).toContainText('Kopi-Senja-42');
+      await expect(chips.getByRole('button', { name: say('Hide', 'Tutup') })).toBeFocused();
+      await inside(chips);
+      await page.screenshot({ path: info.outputPath('shown.png') });
+
+      // "hunter2", the last word, becomes one with the key.
+      await text.click();
+      await page.keyboard.press('Meta+ArrowDown');
+      await page.keyboard.press('Alt+Shift+ArrowLeft');
+      await page.keyboard.press('Meta+Shift+H');
+      await expect(chips).toHaveCount(2);
+      await expect(text).not.toContainText('hunter2');
+      expect(await faults(place.locator('.note-open'))).toEqual([]);
+      await page.keyboard.press('Meta+Z');
+      await expect(text).not.toContainText('hunter2');
+      await page.screenshot({ path: info.outputPath('made.png') });
+
+      // Cut and pasted in the same note it is still a secret.
+      await page.keyboard.press('Meta+A');
+      await page.keyboard.press('Meta+X');
+      await expect(chips).toHaveCount(0);
+      await page.keyboard.press('Meta+V');
+      await expect(chips).toHaveCount(2);
+
+      // Without a selection it asks for the text in a field, and Esc only leaves the field.
+      await page.keyboard.press('Meta+ArrowDown');
+      await page.keyboard.press('Meta+Shift+H');
+      const field = place.getByRole('textbox', { name: say('Secret text', 'Teks rahasia') });
+      await expect(field).toBeFocused();
+      expect(await faults(place.locator('.note-open'))).toEqual([]);
+      await page.keyboard.press('Escape');
+      await expect(field).toHaveCount(0);
+      await expect(text).toBeFocused();
+    });
+  }
+}

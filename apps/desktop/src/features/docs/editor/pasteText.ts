@@ -36,6 +36,12 @@ export function pasteMarkdown(state: EditorState, markdown: string): Transaction
   return { ...spec, selection: { anchor: from + before.length + markdown.length } };
 }
 
+/** The words of a paste, as the editor's own paste would take them. */
+const pastedText = (state: EditorState, data: DataTransfer) =>
+  state
+    .facet(EditorView.clipboardInputFilter)
+    .reduce((text, filter) => filter(text, state), data.getData('text/plain'));
+
 /** What a paste becomes, or null when the editor's own paste is right. */
 export function pasteSpec(
   state: EditorState,
@@ -75,7 +81,7 @@ export function pasteText(askPlain: () => void): Extension {
         plainUntil = 0;
         const spec = pasteSpec(
           view.state,
-          data.getData('text/plain'),
+          pastedText(view.state, data),
           data.getData('text/html'),
           plain,
         );

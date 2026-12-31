@@ -31,7 +31,7 @@ use crate::store::finding_pictures::PictureRow;
 use crate::store::findings::{self as findings_store, FindingRow};
 use crate::store::reminders::{self as reminders_store, Stored};
 use crate::store::{
-    notes, projects, series as series_store, settings, spaces, steps as steps_store, todos,
+    notes, projects, secrets, series as series_store, settings, spaces, steps as steps_store, todos,
 };
 
 fn storage(_: AppError) -> ArchiveError {
@@ -108,8 +108,17 @@ fn table_of(kind: TargetKind) -> Table {
 }
 
 impl Services {
-    /// Writes everything to a new folder inside `parent` and says what is in it.
-    pub fn export_all(&self, parent: &Path) -> Result<ExportResult, ArchiveError> {
+    /// Writes everything, with the values of secret text only when asked, to a new folder inside `parent` and says what is in it.
+    pub fn export_all(
+        &self,
+        parent: &Path,
+        with_secrets: bool,
+    ) -> Result<ExportResult, ArchiveError> {
+        let outlet = if with_secrets {
+            Outlet::ExportWithSecrets
+        } else {
+            Outlet::Export
+        };
         let (file, rows, label) = self
             .read(|conn, moment| {
                 let file = ExportFile {
@@ -121,7 +130,7 @@ impl Services {
                     todos: todos::list(conn, None, TodoView::All, true, &moment.today())?,
                     notes: notes::list(conn, None)?
                         .into_iter()
-                        .filter_map(|note| leaving(note, Outlet::Export))
+                        .filter_map(|note| leaving(note, outlet))
                         .collect(),
                     reminders: reminders_store::list_open(conn)?
                         .iter()
@@ -137,6 +146,11 @@ impl Services {
                         .collect(),
                     prayer: settings::get(conn, PRAYER)?
                         .map(|stored| PrayerPrefs::parse(Some(&stored))),
+                    secrets: if with_secrets {
+                        secrets::in_use(conn)?
+                    } else {
+                        Vec::new()
+                    },
                 };
                 Ok((file, docs_store::list(conn, None)?, moment.today()))
             })
@@ -207,6 +221,7 @@ impl Services {
             steps: count(file.steps.len()),
             series: count(file.series.len()),
             findings: count(file.findings.len()),
+            secrets: count(file.secrets.len()),
             docs_failed: failed,
             pictures_failed,
         })
@@ -323,6 +338,11 @@ impl Services {
                 Outcome::Skipped
             } else {
                 notes::insert(tx, note)?;
+                for secret in checked.secrets.iter().filter(|one| one.note_id == note.id) {
+                    if !secrets::taken(tx, &secret.id)? {
+                        secrets::insert(tx, secret)?;
+                    }
+                }
                 Outcome::Added
             };
             outcome.add_to(&mut summary.notes);
@@ -786,7 +806,7 @@ mod tests {
         let source = side("a");
         fill(&source.services);
         let parent = temp_parent("roundtrip");
-        let result = source.services.export_all(&parent).unwrap();
+        let result = source.services.export_all(&parent, false).unwrap();
         assert_eq!(
             (
                 result.spaces,
@@ -947,7 +967,7 @@ mod tests {
         let made = source.services.findings_reply(&made.id, "Visa").unwrap();
         assert_eq!(made.talk.len(), 2);
         let parent = temp_parent("findings");
-        let result = source.services.export_all(&parent).unwrap();
+        let result = source.services.export_all(&parent, false).unwrap();
         assert_eq!((result.findings, result.pictures_failed), (1, 0));
 
         let target = side("b");
@@ -1013,7 +1033,7 @@ mod tests {
         let lost = &made.pictures[1].original;
         source.pictures.files.remove(&made.id, lost);
         let parent = temp_parent("pictures");
-        let result = source.services.export_all(&parent).unwrap();
+        let result = source.services.export_all(&parent, false).unwrap();
         assert_eq!((result.findings, result.pictures_failed), (1, 1));
 
         let target = side("b");
@@ -1041,7 +1061,7 @@ mod tests {
         let source = side("a");
         let space = fill(&source.services);
         let parent = temp_parent("projects");
-        source.services.export_all(&parent).unwrap();
+        source.services.export_all(&parent, false).unwrap();
         let target = side("b");
         let first = find_export(&parent);
         target.services.import_from(&first, true).unwrap();
@@ -1052,7 +1072,7 @@ mod tests {
             .unwrap();
 
         let made = add_finding(&source.services, &space, "New checkout");
-        source.services.export_all(&parent).unwrap();
+        source.services.export_all(&parent, false).unwrap();
         let summary = target
             .services
             .import_from(&find_export(&parent), true)
@@ -1071,7 +1091,7 @@ mod tests {
         let broken = add_finding(&source.services, &space, "New checkout");
         source.pictures.files.remove_all(&lost.id);
         let parent = temp_parent("no-picture");
-        let result = source.services.export_all(&parent).unwrap();
+        let result = source.services.export_all(&parent, false).unwrap();
         assert_eq!((result.findings, result.pictures_failed), (2, 1));
         let folder = find_export(&parent);
         fs::write(
@@ -1100,7 +1120,7 @@ mod tests {
         let source = side("a");
         fill(&source.services);
         let parent = temp_parent("preview");
-        source.services.export_all(&parent).unwrap();
+        source.services.export_all(&parent, false).unwrap();
         let export = find_export(&parent);
 
         let target = side("b");
@@ -1137,7 +1157,7 @@ mod tests {
         a.services.prayer_pause(Some("2026-12-24")).unwrap();
         let parent = temp_parent("prayer");
         fs::create_dir_all(&parent).unwrap();
-        a.services.export_all(&parent).unwrap();
+        a.services.export_all(&parent, false).unwrap();
         let export = find_export(&parent);
         let data = fs::read_to_string(export.join("pewit-export.json")).unwrap();
         assert!(data.contains("\"isyaUntil\""), "the choice");
@@ -1176,7 +1196,7 @@ mod tests {
         let source = side("a");
         fill(&source.services);
         let parent = temp_parent("twice");
-        source.services.export_all(&parent).unwrap();
+        source.services.export_all(&parent, false).unwrap();
         let export = find_export(&parent);
         let target = side("b");
         target.services.import_from(&export, true).unwrap();
@@ -1213,7 +1233,7 @@ mod tests {
         let source = side("a");
         let space = fill(&source.services);
         let parent = temp_parent("clash");
-        source.services.export_all(&parent).unwrap();
+        source.services.export_all(&parent, false).unwrap();
         let export = find_export(&parent);
 
         // The other Pewit has the same Space, and already has its own "Plan".
@@ -1238,7 +1258,7 @@ mod tests {
             })
             .unwrap();
         let parent2 = temp_parent("clash2");
-        source.services.export_all(&parent2).unwrap();
+        source.services.export_all(&parent2, false).unwrap();
         let summary = target
             .services
             .import_from(&find_export(&parent2), true)
@@ -1265,7 +1285,7 @@ mod tests {
         let source = side("a");
         fill(&source.services);
         let parent = temp_parent("broken");
-        source.services.export_all(&parent).unwrap();
+        source.services.export_all(&parent, false).unwrap();
         let export = find_export(&parent);
         fs::remove_dir_all(export.join("docs").join("Home")).unwrap();
         // A todo of a Space that is not in the file.
@@ -1302,7 +1322,7 @@ mod tests {
         let source = side("a");
         fill(&source.services);
         let parent = temp_parent("rem");
-        source.services.export_all(&parent).unwrap();
+        source.services.export_all(&parent, false).unwrap();
         let export = find_export(&parent);
         let target = side("b");
         target.services.import_from(&export, true).unwrap();
@@ -1372,13 +1392,13 @@ mod tests {
         let source = side("a");
         fill(&source.services);
         let parent = temp_parent("names");
-        let first = source.services.export_all(&parent).unwrap();
-        let second = source.services.export_all(&parent).unwrap();
+        let first = source.services.export_all(&parent, false).unwrap();
+        let second = source.services.export_all(&parent, false).unwrap();
         assert_ne!(first.path, second.path);
         assert!(first.path.ends_with("Pewit export 2026-12-16"));
         assert!(second.path.ends_with("Pewit export 2026-12-16 2"));
         assert_eq!(
-            source.services.export_all(&parent.join("not-there")),
+            source.services.export_all(&parent.join("not-there"), false),
             Err(ArchiveError::Io)
         );
         fs::remove_dir_all(parent).unwrap();
@@ -1398,7 +1418,7 @@ mod tests {
         let (folder, file) = doc.path.split_once('/').unwrap();
         fs::remove_file(source._docs.files.path(folder, file).unwrap()).unwrap();
         let parent = temp_parent("lost");
-        let result = source.services.export_all(&parent).unwrap();
+        let result = source.services.export_all(&parent, false).unwrap();
         assert_eq!((result.docs, result.docs_failed), (1, 1));
         assert_eq!(result.todos, 2);
         fs::remove_dir_all(parent).unwrap();
@@ -1409,7 +1429,7 @@ mod tests {
         let source = side("a");
         fill(&source.services);
         let parent = temp_parent("beta6-orphans");
-        source.services.export_all(&parent).unwrap();
+        source.services.export_all(&parent, false).unwrap();
         let folder = find_export(&parent);
         let path = folder.join(archive::FILE_NAME);
         let mut json: serde_json::Value =

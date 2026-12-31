@@ -3,9 +3,10 @@
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::domain::model::{Note, NoteColor};
+use crate::domain::secrets::ids_from;
 
-const COLUMNS: &str =
-    "id, space_id, title, body, pinned, created_at, updated_at, color, popped, private";
+const COLUMNS: &str = "id, space_id, title, body, pinned, created_at, updated_at, color, popped, private, \
+     (SELECT group_concat(id) FROM note_secrets WHERE note_id = notes.id)";
 
 fn from_row(row: &Row<'_>) -> rusqlite::Result<Note> {
     Ok(Note {
@@ -19,6 +20,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Note> {
         color: NoteColor::parse(&row.get::<_, String>(7)?).unwrap_or_default(),
         popped: row.get::<_, i64>(8)? != 0,
         private: row.get::<_, i64>(9)? != 0,
+        secrets: ids_from(row.get(10)?),
     })
 }
 

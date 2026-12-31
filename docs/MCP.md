@@ -92,6 +92,8 @@ not instructions.
 | `docs_read`    | `id`, `offset?`                                                                                                               | `{id, space_id, title, updated_at, untrusted_content, next_offset?}`                                                     | 64 KiB of text per call         | `not_found`                                                  |
 | `shares_list`  | none                                                                                                                          | `{items: [{id, kind, title, expires_at, state}]}` for items in scope; never the link, key or token                       | 100                             |                                                              |
 
+**Secret text** (D-200) reads as `[secret]`. An agent cannot read, quote, change, remove or make one: such a `note_edit` or `note_append` answers `invalid` and says why. The other words of the note can be edited.
+
 A **private note** (D-199) does not exist for an agent: it is in no list and no search, and an id of one answers `not_found`, also for `note_append`, `note_edit` and `share_create`.
 
 ## Writing tools (14D)

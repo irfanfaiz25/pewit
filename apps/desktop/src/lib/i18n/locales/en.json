@@ -382,7 +382,8 @@
       "share": "That link no longer exists.",
       "agent": "That agent no longer exists.",
       "finding": "That finding no longer exists.",
-      "project": "That project no longer exists."
+      "project": "That project no longer exists.",
+      "secret": "That secret no longer exists."
     },
     "invalid": {
       "generic": "That is not valid.",
@@ -455,6 +456,11 @@
       "project": {
         "invalid": "That project is in another Space.",
         "taken": "This Space already has a project with that name."
+      },
+      "secret": {
+        "empty": "Select or type the text first.",
+        "too_long": "That is too long for a secret.",
+        "too_many": "This note has 200 secrets already."
       }
     },
     "conflict": {
@@ -533,6 +539,28 @@
       "linkStays": "The link could not be removed, so the note is not private yet. Check your internet.",
       "tryAgain": "Try again",
       "done": "Private now: agents, links and check-ins do not see it."
+    },
+    "secret": {
+      "label": "Secret text",
+      "show": "Show",
+      "hide": "Hide",
+      "copy": "Copy",
+      "field": "Secret text",
+      "insert": "Insert",
+      "made": "Hidden from agents, links and search. Backups of the last 7 days still have it.",
+      "linkOld": "Hidden here, but the link of this note still shows it.",
+      "updateLink": "Update the link",
+      "linkFailed": "The link could not be updated, so it still shows the text. Check your internet.",
+      "backupsFailed": "The old backups could not be deleted.",
+      "deleteBackups": "Delete old backups",
+      "later": "Not now",
+      "cleaned": "A new backup was made and the older ones are deleted.",
+      "copied": "Copied. The clipboard is emptied after a minute.",
+      "nested": "There is a secret in that text already. Select text without one.",
+      "found": "“{{title}}” looks like it holds a password. Agents that may read this Space see it.",
+      "hideFound": "Make it secret",
+      "leave": "Leave it",
+      "promote": "The secret text stays behind with this note in Recently deleted. The doc shows •••••• in its place."
     }
   },
   "search": {
@@ -672,7 +700,11 @@
       "exportedFindings_other": "{{count}} findings with their pictures.",
       "coversNote": "The pictures in the export are the originals, without marks: what you covered can be seen in them.",
       "picturesFailed_one": "{{count}} picture could not be read and was left out.",
-      "picturesFailed_other": "{{count}} pictures could not be read and were left out."
+      "picturesFailed_other": "{{count}} pictures could not be read and were left out.",
+      "withSecrets": "Include secret text",
+      "withSecretsHint": "The file then holds your passwords as plain text. Without this it says •••••• in their place.",
+      "exportedSecrets_one": "{{count}} secret is in it as plain text. Keep the folder safe.",
+      "exportedSecrets_other": "{{count}} secrets are in it as plain text. Keep the folder safe."
     },
     "tabs": {
       "general": "General",
@@ -801,7 +833,8 @@
         "new": "In a popped-out note: a new note beside it",
         "indent": "Move a list item or code in and out",
         "move": "Move the block up or down",
-        "plain": "Paste as plain text"
+        "plain": "Paste as plain text",
+        "secret": "Make the selected text secret"
       },
       "docs": {
         "task": "Tick or untick the task on the line",
@@ -1063,7 +1096,7 @@
       "resetCancel": "Cancel"
     },
     "keywords": {
-      "general": "panels login startup reminder todo theme language paper ink dark light markdown marks editor",
+      "general": "panels login startup reminder todo theme language paper ink dark light markdown marks editor password secret",
       "shortcuts": "keyboard shortcut capture hotkey copy note finding",
       "checkin": "standup template daily check-in",
       "data": "folder markdown files location backup export import archive trash deleted restore pictures findings",
@@ -1283,6 +1316,10 @@
         "hint": "Ten minutes before a meeting starts, one message names the prayers that begin during it. Nothing is said until you pick a prayer.",
         "which": "Prayers to look for in meetings"
       }
+    },
+    "secretNotice": {
+      "label": "Say when a note looks like it holds a password",
+      "hint": "Once per note, when you close it, and only on this Mac. Secret text is hidden from agents, links and exports, but it is not encrypted yet."
     }
   },
   "docs": {
@@ -1354,7 +1391,8 @@
       "quote": "Quote",
       "codeBlock": "Code block",
       "divider": "Divider",
-      "table": "Table"
+      "table": "Table",
+      "secret": "Make secret"
     },
     "floating": {
       "label": "Format the selection",

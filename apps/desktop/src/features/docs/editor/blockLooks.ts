@@ -16,6 +16,7 @@ import {
   languageNamed,
   setLanguage,
 } from './codeBlocks';
+import { leaving } from './leaving';
 import { ITEM } from './lines';
 
 /** The words blocks are drawn with, already translated. */
@@ -81,7 +82,7 @@ class CodeHead extends WidgetType {
     copy.addEventListener('click', () => {
       const found = block();
       if (!found) return;
-      void navigator.clipboard.writeText(codeText(view.state, found)).then(
+      void navigator.clipboard.writeText(leaving(view.state, codeText(view.state, found))).then(
         () => {
           copy.textContent = labels.copied;
           setTimeout(() => (copy.textContent = labels.copy), COPIED_MS);

@@ -27,6 +27,8 @@ pub enum Entity {
     Finding,
     /// A piece of work in a Space, for its findings.
     Project,
+    /// A piece of secret text in a note (D-200).
+    Secret,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -64,6 +66,8 @@ pub enum Field {
     Place,
     /// How long the questions about prayers rest (D-177).
     Pause,
+    /// A piece of secret text in a note (D-200).
+    Secret,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]

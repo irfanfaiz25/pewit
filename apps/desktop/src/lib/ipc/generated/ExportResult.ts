@@ -14,6 +14,10 @@ path: string, spaces: number, todos: number, notes: number, reminders: number, d
  */
 docsFailed: number, 
 /**
+ * Secrets in it; 0 when they were not asked for.
+ */
+secrets: number, 
+/**
  * Pictures that are not in the export, because their file could not be read. Their findings are.
  */
 picturesFailed: number, };

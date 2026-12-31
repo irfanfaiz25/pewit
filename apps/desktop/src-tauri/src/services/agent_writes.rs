@@ -14,7 +14,7 @@ use sha2::{Digest, Sha256};
 use ts_rs::TS;
 
 use super::agents::AgentScope;
-use super::note_outlet::{Outlet, leaving};
+use super::note_outlet::{Outlet, leaving, may_leave};
 use super::{Services, todo_reminders};
 use crate::domain::agent::{self, AgentTool, ToolError};
 use crate::domain::civil::Time;
@@ -23,6 +23,7 @@ use crate::domain::island::one_line;
 use crate::domain::model::{
     Doc, NewNote, NewReminder, NewTodo, ReminderTarget, RepeatKind, TargetKind, TodoPatch,
 };
+use crate::domain::secrets::{FOR_AGENTS, referred};
 use crate::domain::textedit::{self, Applied, Edit, Refused};
 use crate::domain::validation;
 use crate::domain::zone::instant_of;
@@ -527,6 +528,9 @@ impl Services {
                     };
                     let added = appended(&note.body, &args.text);
                     let body = format!("{}{added}", note.body);
+                    if touches_secrets(&note, &body) {
+                        return Ok(Err(secret_refused()));
+                    }
                     let saved = super::notes::set_body_tx(tx, moment, &note.id, &body)?;
                     Made {
                         kind: "note",
@@ -552,10 +556,21 @@ impl Services {
                         Ok(form) => form,
                         Err(error) => return Ok(Err(error)),
                     };
+                    // The agent reads `[secret]`, which is not what the text says.
+                    let quoted = match form {
+                        Edit::Replace { old, .. } => old,
+                        Edit::InsertAfter { anchor, .. } => anchor,
+                    };
+                    if !note.secrets.is_empty() && quoted.contains(FOR_AGENTS) {
+                        return Ok(Err(secret_refused()));
+                    }
                     let edited = match textedit::apply(&note.body, &form) {
                         Ok(edited) => edited,
                         Err(why) => return Ok(Err(refused(why))),
                     };
+                    if touches_secrets(&note, &edited.content) {
+                        return Ok(Err(secret_refused()));
+                    }
                     let saved = super::notes::set_body_tx(tx, moment, &note.id, &edited.content)?;
                     Made {
                         kind: "note",
@@ -1003,16 +1018,29 @@ fn note_for_agent(
     id: &str,
 ) -> Result<Option<crate::domain::model::Note>, AppError> {
     match super::notes::existing(tx, id) {
-        Ok(note) if scope.sees(&note.space_id) => Ok(leaving(note, Outlet::Agent)),
+        Ok(note) if scope.sees(&note.space_id) => {
+            Ok(may_leave(&note, Outlet::Agent).then_some(note))
+        }
         Ok(_) | Err(AppError::NotFound { .. }) => Ok(None),
         Err(error) => Err(error),
     }
 }
 
+/// Whether `body` has other secrets than the note, or in another order.
+fn touches_secrets(note: &crate::domain::model::Note, body: &str) -> bool {
+    referred(&note.body, &note.secrets) != referred(body, &note.secrets)
+}
+
+fn secret_refused() -> ToolError {
+    ToolError::invalid(format!(
+        "{FOR_AGENTS} stands for text the person keeps secret. It cannot be read, quoted, changed or removed; edit other words."
+    ))
+}
+
 /// The line the log keeps for a note: its title, or the start of its text.
 fn note_summary(note: &crate::domain::model::Note) -> String {
     if note.title.trim().is_empty() {
-        note.body.clone()
+        leaving(note.clone(), Outlet::Agent).map_or_else(String::new, |note| note.body)
     } else {
         note.title.clone()
     }

@@ -182,6 +182,7 @@ more than the text in the ranking.
   `notes.pop_frame` (window state, not part of `Note`); `todo_steps` (removed with its todo only when the todo is purged,
   `ON DELETE CASCADE`) in `store/steps.rs`; `todo_series` with its rule as checked JSON (`SeriesRule`) in
   `store/series.rs`.
+- Secret text (`0027_note_secrets.sql`, D-200, D-209): the text of a note holds `{{secret:<id>}}` and the value is a row of `note_secrets`, removed with its note. `domain/secrets.rs` reads and masks references (the page has the same rules in `features/notes/secrets/references.ts`), `services/note_secrets.rs` stores, reads and cleans up, `native/secret_clipboard.rs` copies. `Note.secrets` lists the ids, never the values. In the editor it is one extension (`secrets/secretText.ts`) that a note hands to `MarkdownEditor`; docs and todos do not have it. `store/db.rs` turns `secure_delete` on, and the values no text refers to go after a day.
 - Private notes (`0026_private_notes.sql`, D-199): `notes.private`. What may leave Pewit is decided in `services/note_outlet.rs`; whatever gives note text to an agent, a link or a file asks it. Export version 4 carries the flag.
 - Backups (`store/backup.rs`, D-038): a snapshot per day (keep 7), the copy before a migration, and a staged restore applied at
   the next start before the database is opened.

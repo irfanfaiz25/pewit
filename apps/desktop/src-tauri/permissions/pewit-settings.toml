@@ -112,6 +112,8 @@ permissions = [
   "allow-updater-skip",
   "allow-todo-time-reminder-get",
   "allow-todo-time-reminder-set",
+  "allow-secret-notice-get",
+  "allow-secret-notice-set",
   "allow-prayer-get",
   "allow-prayer-set",
   "allow-prayer-places",

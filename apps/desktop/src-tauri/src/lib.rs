@@ -102,7 +102,11 @@ fn open_data(
     native::screen_watch::on_back(move || commands::after_wake(&woken));
     // Nobody sees the mirror: the camera goes off (D-170).
     let unseen = handle.clone();
-    native::screen_watch::on_away(move || native::camera::stop(&unseen));
+    native::screen_watch::on_away(move || {
+        native::camera::stop(&unseen);
+        // Secrets that are shown are hidden again (D-200).
+        let _ = tauri::Emitter::emit(&unseen, commands::SCREEN_AWAY, ());
+    });
     // Prayer times: what is not stored yet. No request while they are off or without a city.
     handle.manage(commands::start_prayer_sync(
         handle,
@@ -391,6 +395,14 @@ pub fn run() {
             commands::notes_set_pinned,
             commands::notes_set_color,
             commands::notes_set_private,
+            commands::note_secret_add,
+            commands::note_secret_show,
+            commands::note_secret_copy,
+            commands::note_secret_settle,
+            commands::note_secret_ask,
+            commands::secret_notice_get,
+            commands::secret_notice_set,
+            native::backup::backups_replace,
             commands::todos_snapshot,
             commands::todos_restore_edit,
             commands::series_badges,
@@ -533,6 +545,7 @@ pub fn run() {
             if matches!(event, tauri::RunEvent::Exit) {
                 native::music::stop(handle);
                 native::last_run::leave();
+                native::secret_clipboard::leave();
             }
             if matches!(event, tauri::RunEvent::Ready) {
                 // macOS ignores an activation made while the app is still finishing its launch, so

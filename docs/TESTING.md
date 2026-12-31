@@ -1432,6 +1432,19 @@ Automated: `domain::findings::card`, `services::findings`, `FindingCard`, `check
 - [ ] A card without a picture, then "Add picture" with a tall one: it turns to the other shape once. Another, wide picture does not turn it back.
 - [ ] VoiceOver on "What it should be" says which keys save and start a line.
 
+### Secret text (22E)
+
+Automated: `domain::secrets`; `services::note_outlet` (a marker word made secret, then looked for in every agent tool, a link, a doc, search, Trash, the agents' log and exports); `services::note_secrets` (the files on disk hold it once, in its own row; old backups go when asked; unused values go after a day); `secret_clipboard` (on a clipboard of its own); `looksSecret` with 60 texts in both languages, half of them harmless; `NoteSecrets.test.tsx`; and `e2e/layout.spec.ts` at 260, 320 and 640 px in both languages (Show with the keyboard, ⇧⌘H, undo, cut and paste, the field).
+
+By hand, in the built app:
+
+- [ ] Copy a secret and paste it elsewhere; after a minute paste gives nothing. Copy something else meanwhile: that stays. Quit Pewit within the minute: it is gone.
+- [ ] A clipboard manager (Maccy, Raycast) does not keep it, and an iPhone nearby does not get it.
+- [ ] Show one and lock the screen: it is hidden when you come back.
+- [ ] Hide text in a note with a live link: Pewit says that the link still shows it, and "Update the link" changes the page.
+- [ ] Ask an agent to read the note and to change its password.
+- [ ] Hide text in a note in its own window.
+
 ### Private notes (22E)
 
 Automated: `services::note_outlet` (every agent tool, links, docs, search, Trash, export, and the list of files that read notes), `NotesSection`, `PoppedNoteView`, `SearchView`, and `e2e/layout.spec.ts` at 320 and 640 px in both languages.

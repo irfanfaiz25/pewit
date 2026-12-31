@@ -16,7 +16,7 @@ export interface Archive {
   preview: ImportSummary | null;
   /** What the last import did. */
   imported: ImportSummary | null;
-  exportAll: () => Promise<void>;
+  exportAll: (withSecrets: boolean) => Promise<void>;
   chooseImport: () => Promise<void>;
   confirmImport: () => Promise<void>;
   cancelImport: () => void;
@@ -44,11 +44,11 @@ export function useArchive(api: ArchiveApi): Archive {
   }, []);
 
   const exportAll = useCallback(
-    () =>
+    (withSecrets: boolean) =>
       step(async () => {
         setImported(null);
         setPreview(null);
-        const result = await api.exportAll();
+        const result = await api.exportAll(withSecrets);
         // Cancelled: keep what was shown.
         if (result) setExported(result);
       }),

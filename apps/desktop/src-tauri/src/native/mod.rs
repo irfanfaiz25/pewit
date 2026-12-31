@@ -41,6 +41,7 @@ pub mod panels;
 pub mod perf;
 pub mod picture;
 pub mod screen_watch;
+pub mod secret_clipboard;
 pub mod shortcut;
 pub mod startup_error;
 pub mod sticky;

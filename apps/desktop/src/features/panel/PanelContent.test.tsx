@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { fakeReminders, reminder } from '@/features/reminders/testing';
 import { aSnapshot, todoStore } from '@/features/todos/open/testing';
-import { quietPrivacy } from '@/features/notes/testing';
+import { quietPrivacy, quietSecrets } from '@/features/notes/testing';
 import type { CaptureController } from '@/features/capture/useCapture';
 import type { DataApi } from '@/lib/ipc/data';
 import { PanelContent } from './PanelContent';
@@ -36,6 +36,7 @@ function session(overrides: Partial<PanelSession> = {}): PanelSession {
       error: null,
       lastDeleted: null,
       privacy: quietPrivacy(),
+      secrets: quietSecrets(),
     },
     docs: { docs: [], loading: false, error: null, lastDeleted: null },
     checkins: { pending: [], history: [], templates: [], error: null },

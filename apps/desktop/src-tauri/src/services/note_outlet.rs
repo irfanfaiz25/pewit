@@ -1,9 +1,10 @@
-//! What of a note may leave Pewit's own windows (D-199).
+//! What of a note may leave Pewit's own windows (D-199, D-208), and without which of its words (D-200).
 //!
-//! Every way out asks here, so a private note is kept back in one place. A new way out is a new `Outlet`; the test below
-//! fails when a file starts to read notes and is not known.
+//! Every way out asks here, so private notes and secrets are kept back in one place. A new way out is a new `Outlet`; the
+//! test below fails when a file starts to read notes and is not known.
 
 use crate::domain::model::Note;
+use crate::domain::secrets::{DOTS, FOR_AGENTS, mask};
 
 /// Where the text of a note goes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -16,14 +17,31 @@ pub(super) enum Outlet {
     Doc,
     /// A file with everything, which the person keeps. It says which notes are private.
     Export,
+    /// The same with the values of secrets, because the person asked for them.
+    ExportWithSecrets,
+}
+
+/// Whether that way out may know of the note at all.
+pub(super) fn may_leave(note: &Note, outlet: Outlet) -> bool {
+    match outlet {
+        Outlet::Agent | Outlet::Link | Outlet::Doc => !note.private,
+        Outlet::Export | Outlet::ExportWithSecrets => true,
+    }
 }
 
 /// The note as that way out may have it, or `None` when it may not have it at all.
-pub(super) fn leaving(note: Note, outlet: Outlet) -> Option<Note> {
-    match outlet {
-        Outlet::Agent | Outlet::Link | Outlet::Doc => (!note.private).then_some(note),
-        Outlet::Export => Some(note),
+pub(super) fn leaving(mut note: Note, outlet: Outlet) -> Option<Note> {
+    if !may_leave(&note, outlet) {
+        return None;
     }
+    let stand_in = match outlet {
+        Outlet::ExportWithSecrets => return Some(note),
+        Outlet::Agent => FOR_AGENTS,
+        Outlet::Link | Outlet::Doc | Outlet::Export => DOTS,
+    };
+    note.body = mask(&note.body, &note.secrets, stand_in);
+    note.secrets.clear();
+    Some(note)
 }
 
 #[cfg(test)]
@@ -36,7 +54,8 @@ mod tests {
 
     use crate::domain::agent::{AgentTool, ErrorCode, TOOL_NAMES};
     use crate::domain::error::{AppError, Field, Reason};
-    use crate::domain::model::{NewNote, NewSpace, TrashKind};
+    use crate::domain::model::{NewNote, NewSpace, NotePatch, TrashKind};
+    use crate::domain::secrets::{DOTS, FOR_AGENTS, reference};
     use crate::domain::share::ShareKind;
     use crate::services::Services;
     use crate::services::agents::AgentScope;
@@ -265,22 +284,164 @@ mod tests {
         t.services.notes_set_private(&t.note, true, false).unwrap();
         let folder = std::env::temp_dir().join(format!("pewit-private-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
-        let made = t.services.export_all(&folder).unwrap();
+        let made = t.services.export_all(&folder, false).unwrap();
         let (fresh, _, _docs) = docs_fixture();
         fresh.import_from(Path::new(&made.path), true).unwrap();
         std::fs::remove_dir_all(&folder).unwrap();
         assert!(fresh.notes_get(&t.note).unwrap().private);
     }
 
+    /// Makes the marker of the note secret, as the page does it: the value first, then the text, then what is left of it.
+    fn hide(t: &Setup) -> String {
+        let id = t.services.note_secret_add(&t.note, MARKER).unwrap();
+        let body = format!("the word is {}, keep it", reference(&id));
+        t.services
+            .notes_update(
+                &t.note,
+                NotePatch {
+                    body: Some(body),
+                    ..NotePatch::default()
+                },
+            )
+            .unwrap();
+        t.services.note_secret_settle(&t.note, &id).unwrap();
+        id
+    }
+
+    #[test]
+    fn no_agent_tool_says_a_secret_and_none_can_touch_it() {
+        let t = setup();
+        let id = hide(&t);
+        for (tool, answer) in t.ask_every_tool() {
+            if let Ok(answer) = answer {
+                let text = answer.to_string();
+                assert!(!text.contains(MARKER), "{tool}: {text}");
+                assert!(!text.contains(&id), "{tool} names it: {text}");
+            }
+        }
+        let read = t.services.agent_run(&t.scope, "notes_list", json!({}));
+        assert!(read.unwrap().result.to_string().contains(FOR_AGENTS));
+
+        let before = t.services.notes_get(&t.note).unwrap().body;
+        let whole = reference(&id);
+        for (key, old, new) in [
+            ("a", format!("is {FOR_AGENTS}"), "is gone".to_owned()),
+            ("b", whole.clone(), "gone".to_owned()),
+            ("c", "keep it".to_owned(), whole.clone()),
+        ] {
+            let answer = t.services.agent_run(
+                &t.scope,
+                "note_edit",
+                json!({"id": t.note, "old_text": old, "new_text": new, "idempotency_key": key}),
+            );
+            assert_eq!(
+                answer.map(|_| ()).unwrap_err().code,
+                ErrorCode::Invalid,
+                "{old}"
+            );
+        }
+        let answer = t.services.agent_run(
+            &t.scope,
+            "note_append",
+            json!({"id": t.note, "text": whole, "idempotency_key": "d"}),
+        );
+        assert_eq!(answer.map(|_| ()).unwrap_err().code, ErrorCode::Invalid);
+        assert_eq!(t.services.notes_get(&t.note).unwrap().body, before);
+
+        // Its other words can be changed, and the secret stays.
+        t.services
+            .agent_run(
+                &t.scope,
+                "note_edit",
+                json!({"id": t.note, "old_text": "keep it", "new_text": "guard it", "idempotency_key": "e"}),
+            )
+            .unwrap();
+        let after = t.services.notes_get(&t.note).unwrap();
+        assert!(after.body.contains(&whole) && after.body.contains("guard it"));
+        assert_eq!(t.services.note_secret_value(&t.note, &id).unwrap(), MARKER);
+    }
+
+    #[test]
+    fn a_link_a_doc_the_trash_and_the_search_do_not_have_a_secret() {
+        let t = setup();
+        let id = hide(&t);
+        let page = t
+            .services
+            .share_preview(ShareKind::Note, &t.note, &[])
+            .unwrap();
+        let page = format!("{page:?}");
+        assert!(page.contains(DOTS), "{page}");
+        assert!(!page.contains(MARKER) && !page.contains(&id), "{page}");
+
+        assert!(t.services.search(MARKER, None).unwrap().is_empty());
+        let hits = t.services.search("word", None).unwrap();
+        assert!(hits[0].snippet.contains(DOTS), "{}", hits[0].snippet);
+        assert!(!hits[0].snippet.contains(&id));
+
+        let made = t.services.notes_promote(&t.note).unwrap();
+        let doc = t.services.docs_read(&made.doc.id).unwrap();
+        let doc = format!("{doc:?}");
+        assert!(doc.contains(DOTS) && !doc.contains(MARKER) && !doc.contains(&id));
+        t.services
+            .notes_unpromote(&made.note.id, &made.doc.id)
+            .unwrap();
+        assert_eq!(t.services.note_secret_value(&t.note, &id).unwrap(), MARKER);
+
+        t.services.notes_delete(&t.note).unwrap();
+        let trash = format!("{:?}", t.services.trash_list().unwrap());
+        assert!(!trash.contains(&id) && !trash.contains(MARKER), "{trash}");
+    }
+
+    #[test]
+    fn what_agents_wrote_about_the_words_is_masked_when_they_become_secret() {
+        let t = setup();
+        t.services
+            .agent_run(
+                &t.scope,
+                "note_append",
+                json!({"id": t.note, "text": MARKER, "idempotency_key": "x"}),
+            )
+            .unwrap();
+        let logged = |t: &Setup| serde_json::to_string(&t.services.agent_activity_list().unwrap());
+        assert!(logged(&t).unwrap().contains(MARKER));
+        hide(&t);
+        assert!(!logged(&t).unwrap().contains(MARKER));
+    }
+
+    #[test]
+    fn an_export_has_secrets_only_when_asked() {
+        let t = setup();
+        let id = hide(&t);
+        let folder = std::env::temp_dir().join(format!("pewit-secrets-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let without = t.services.export_all(&folder, false).unwrap();
+        let with = t.services.export_all(&folder, true).unwrap();
+        assert_eq!((without.secrets, with.secrets), (0, 1));
+        let text = |path: &str| {
+            std::fs::read_to_string(Path::new(path).join("pewit-export.json")).unwrap()
+        };
+        assert!(!text(&without.path).contains(MARKER) && text(&without.path).contains(DOTS));
+        assert!(text(&with.path).contains(MARKER));
+
+        let (plain, _, _docs) = docs_fixture();
+        plain.import_from(Path::new(&without.path), true).unwrap();
+        assert!(plain.notes_get(&t.note).unwrap().body.contains(DOTS));
+        let (full, _, _more) = docs_fixture();
+        full.import_from(Path::new(&with.path), true).unwrap();
+        assert_eq!(full.note_secret_value(&t.note, &id).unwrap(), MARKER);
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
     /// The files that read notes, and what keeps a private one back there. A new one belongs in this list only once its way
     /// out goes through `leaving`, or shows notes to nobody but the person.
-    const READERS: [(&str, &str); 14] = [
+    const READERS: [(&str, &str); 16] = [
         ("commands/notes.rs", "Pewit's own windows"),
         ("native/note_window.rs", "Pewit's own window for the note"),
         ("services/agent_shares.rs", "leaving(Agent)"),
         ("services/agent_tools.rs", "leaving(Agent), search_open"),
         ("services/agent_writes.rs", "leaving(Agent)"),
         ("services/archive.rs", "leaving(Export)"),
+        ("services/note_secrets.rs", "the secrets of a note"),
         ("services/notes.rs", "the notes themselves"),
         ("services/promote.rs", "leaving(Doc)"),
         ("services/share.rs", "leaving(Link)"),
@@ -288,6 +449,7 @@ mod tests {
         ("store/notes.rs", "the notes themselves"),
         ("store/reminders.rs", "the title, in Pewit's own windows"),
         ("store/search.rs", "gives no words of a private note"),
+        ("store/secrets.rs", "the secrets of a note"),
         ("store/trash.rs", "gives no words of a private note"),
     ];
 
