@@ -18,7 +18,7 @@ Entry format:
 ## 2027-01-01: A quiet place for pictures on their way (D-217)
 
 - The developer's page shows a still block of the right size with a ring until a picture is there, instead of the browser's broken sign. The large view and a recording have the ring too. A new test holds the pictures back and compares the size before and after, for five shapes in Chromium and WebKit.
-- Not on dev or production yet.
+- On dev since 2027-01-01, with the smoke test passed. Production follows before the next release of the app.
 
 ## 2027-01-01: Choosing what to record works like a screenshot (D-216)
 
