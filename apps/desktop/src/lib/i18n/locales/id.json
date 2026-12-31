@@ -2457,6 +2457,11 @@
       "next": "Gambar berikutnya",
       "close": "Tutup"
     },
+    "taking": {
+      "label": "1 untuk gambar, 2 untuk rekaman",
+      "picture": "Gambar",
+      "recording": "Rekam"
+    },
     "recording": {
       "record": "Rekam",
       "tip": "Rekam sebagian layar, paling lama 30 detik dan tanpa suara",

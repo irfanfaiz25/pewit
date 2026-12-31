@@ -88,6 +88,7 @@ describe('what each window may ask of the system', () => {
       'reader',
       'record',
       'sticky',
+      'taking',
       'zoom',
     ]);
     const windows = capabilities.flatMap((c) => c.windows).sort();
@@ -100,6 +101,7 @@ describe('what each window may ask of the system', () => {
       'reader-*',
       'record-*',
       'sticky',
+      'taking',
       'zoom-*',
     ]);
   });

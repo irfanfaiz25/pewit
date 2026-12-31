@@ -483,6 +483,8 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
     ],
     core: EVENTS,
   },
+  // The hint about the keys 1 and 2 (D-215).
+  taking: { commands: ['appearance_get', 'taking_now'], core: EVENTS },
   // The viewer (D-203): what it was opened with, and nothing by its id.
   'zoom-*': {
     commands: ['appearance_get', 'zoom_shown', 'zoom_picture', 'zoom_draw', 'zoom_close'],

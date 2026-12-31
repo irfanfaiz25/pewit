@@ -141,7 +141,7 @@ A finding has up to 6, in the order of the steps (D-176, D-188). The first is th
 
 1. ⌃⌥B, the menu bar, or "New finding" in the tab. The name of the app in front is read first, and Pewit's panel closes so it is not
    in the picture.
-2. The system crosshair (`screencapture -i`), as for reading text. Space picks a whole window. Esc ends it.
+2. The system crosshair (`screencapture -i`), as for reading text. A hint low on the screen says **1 Picture, 2 Recording** (below). Space picks a whole window. Esc ends it.
 3. The picture is stored and a `draft` row is made **before** anything is asked, so a crash loses nothing.
 4. The card opens near the pointer, inside the screen it is on, with the text field focused. It holds the picture with the marks, the
    sentence, the kind and the project, with the colour of its Space (D-193). Enter saves; focus goes back to the app that had it.
@@ -151,6 +151,15 @@ Difference from the preview: there the marks are drawn on the live screen and th
 rectangle was chosen, and our own overlay would need a window per display. So marks are drawn on the picture in the card.
 
 The card is made hidden while the area is chosen, because a web view needs 0.4 s to start.
+
+### Picture or recording
+
+A new finding begins with a picture, or with a recording when it was asked for in the menu bar or the tab. Until the person begins to select, 1 and 2 change that (`native/taking.rs`, D-215):
+
+- The crosshair belongs to macOS and takes every click, so the hint is only looked at, and both keys are global shortcuts for that moment. With 2 the crosshair is taken away and the panels to choose an area come; with 1 the other way round.
+- The hint is on the display of the pointer. It goes, and the keys are given back, when a mouse button is pressed, a recording begins, or the choosing ends. It is never in the picture.
+- When macOS does not give both keys, there is no hint and all goes on as without it.
+- "Add picture", "Record" and "Take again" on a card or in the check say already what they take, so they have no hint.
 
 ### Recording the screen
 
@@ -414,6 +423,7 @@ https://…
 | Enter or Esc while a picture is on its way          | Nothing happens until it is there, so it is never lost or removed                                       |
 | More files than there is room for                   | The first ones are added, and the card says that a finding holds 6                                      |
 | **Recording**                                       |                                                                                                         |
+| 1 or 2 after the selection has begun                | They are typed in the app in front, as ever                                                             |
 | A click without a drag while choosing               | The area stays as it is, also the one on another display                                                |
 | Locked or asleep before it runs                     | Nothing is recorded                                                                                     |
 | Locked, asleep or the display unplugged meanwhile   | It stops; the card has what is there                                                                    |

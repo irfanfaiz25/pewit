@@ -31,9 +31,10 @@ import { FindingCardView } from '@/features/findings/card/FindingCardView';
 import { useFindingCard } from '@/features/findings/card/useFindingCard';
 import { ChooseArea } from '@/features/findings/recording/ChooseArea';
 import { RecordBar } from '@/features/findings/recording/RecordBar';
+import { TakingHint } from '@/features/findings/recording/TakingHint';
 import { RecordStrip } from '@/features/findings/recording/RecordStrip';
 import { useRecordingNow } from '@/features/findings/recording/useRecordingNow';
-import type { ChooseAreaApi, RecordingNowApi } from '@/lib/ipc/record';
+import type { ChooseAreaApi, RecordingNowApi, TakingApi } from '@/lib/ipc/record';
 import { ZoomView } from '@/features/findings/zoom/ZoomView';
 import { useFindings } from '@/features/findings/useFindings';
 import { useShares } from '@/features/share/useShares';
@@ -799,9 +800,25 @@ function BarRecords() {
     </div>
   );
 }
+const TAKING_API: TakingApi = {
+  now: () => Promise.resolve(ask.get('taking') === 'recording' ? 'recording' : 'picture'),
+  onChanged: () => Promise.resolve(nothing),
+};
+/** As its window: 232 by 40 points. */
+function Hint() {
+  return (
+    <div className="[&_.taking-hint]:h-10!">
+      <TakingHint api={TAKING_API} />
+    </div>
+  );
+}
 const AREA_API: ChooseAreaApi = {
   start: () =>
-    Promise.resolve({ area: { x: 200, y: 120, width: 640, height: 360 }, maxMs: 30_000 }),
+    Promise.resolve({
+      area: { x: 200, y: 120, width: 640, height: 360 },
+      maxMs: 30_000,
+      hint: null,
+    }),
   here: () => Promise.resolve(),
   choose: (area) => {
     (window as { chosen?: unknown }).chosen = area;
@@ -822,6 +839,7 @@ const PARTS: Record<string, () => ReactNode> = {
   'record-notch': NotchRecords,
   'record-bar': BarRecords,
   'record-area': Area,
+  taking: Hint,
   zoom: Viewer,
   prayer: PrayerPlace,
   'prayer-settings': PrayerSettings,

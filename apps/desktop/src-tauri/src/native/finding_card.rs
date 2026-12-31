@@ -29,11 +29,13 @@ use super::note_window::ShownSpace;
 use super::panel_observers;
 use super::picture::MAX_FILE_BYTES;
 use super::recording;
+use super::taking::Choice;
 use super::testing;
 use super::zoom;
 use crate::commands::{changed, run};
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::findings::page::{Browser, Page, Seen};
+use crate::domain::findings::taking::Taking;
 use crate::domain::findings::{Finding, card};
 use crate::domain::placement::{Placement, ScreenRect};
 use crate::services::finding_pictures::Retaken;
@@ -451,32 +453,43 @@ async fn read_by_now(reading: Option<Reading>) -> Option<Page> {
         .ok()?
 }
 
-/// What is taken for a finding.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Taking {
-    Picture,
-    Recording,
-}
-
-/// Lets the person take it. `window` is where the window in front is, for a recording.
+/// Lets the person take a picture or a recording, and change between the two until they begin (`taking.rs`). Resolves with
+/// what it was in the end. `window` is where the window in front is, for a recording.
 async fn take(
     app: &AppHandle,
-    turn: capture::Turn,
-    taking: Taking,
+    mut turn: capture::Turn,
+    first: Taking,
     window: Option<Placement>,
-) -> Result<Shot, CaptureError> {
-    match taking {
-        Taking::Picture => tauri::async_runtime::spawn_blocking(move || capture::picture(&turn))
-            .await
-            .unwrap_or(Err(CaptureError::CaptureFailed))
-            .map(Shot::Picture),
-        Taking::Recording => recording::record(app, turn, window)
-            .await
-            .map(Shot::Recording),
+) -> (Taking, Result<Shot, CaptureError>) {
+    let choice = Choice::offer(app, first);
+    loop {
+        let taking = choice.taking();
+        let taken = match taking {
+            Taking::Picture => {
+                let left = choice.left(taking);
+                let work = tauri::async_runtime::spawn_blocking(move || {
+                    let taken = capture::picture(&turn, left);
+                    (turn, taken)
+                });
+                match work.await {
+                    Ok((back, taken)) => {
+                        turn = back;
+                        taken.map(Shot::Picture)
+                    }
+                    Err(_) => return (taking, Err(CaptureError::CaptureFailed)),
+                }
+            }
+            Taking::Recording => recording::record(app, &turn, window)
+                .await
+                .map(Shot::Recording),
+        };
+        if taken.is_ok() || choice.taking() == taking {
+            return (taking, taken);
+        }
     }
 }
 
-/// "New finding": the shortcut, the menu bar and the tab. A second press while a picture is taken does nothing; while the
+/// "New finding": the shortcut, the menu bar and the tab. 1 and 2 change what is taken (D-215). A second press while a picture is taken does nothing; while the
 /// screen is recorded it stops that, and what was recorded is kept.
 pub fn start(app: &AppHandle, taking: Taking) {
     if recording::stop(app) {
@@ -485,10 +498,7 @@ pub fn start(app: &AppHandle, taking: Taking) {
     let Some(turn) = capture::turn() else { return };
     // Read before anything of Pewit moves.
     let front = front::front();
-    let window = front
-        .as_ref()
-        .filter(|_| taking == Taking::Recording)
-        .and_then(Front::window_place);
+    let window = front.as_ref().and_then(Front::window_place);
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let _ = app.emit_to("notch", FOLD_EVENT, ());
@@ -510,7 +520,7 @@ pub fn start(app: &AppHandle, taking: Taking) {
                 make(app, &id, frame, Opening::Waiting, offer);
             });
         }
-        let taken = take(&app, turn, taking, window).await;
+        let (taking, taken) = take(&app, turn, taking, window).await;
         set_shown(&app, others, true);
         let page = read_by_now(reading).await;
 
@@ -710,7 +720,8 @@ pub async fn finding_recording_take(
     let window = front::front().and_then(|front| front.window_place());
     let cards = open_cards(&app);
     set_shown(&app, cards.clone(), false);
-    let taken = recording::record(&app, turn, window).await;
+    let taken = recording::record(&app, &turn, window).await;
+    drop(turn);
     set_shown(&app, cards, true);
     let stored = match taken {
         Ok(movie) => {
@@ -734,7 +745,7 @@ pub async fn finding_recording_take(
 async fn capture_aside(app: &AppHandle, turn: capture::Turn) -> Result<Vec<u8>, CaptureError> {
     let cards = open_cards(app);
     set_shown(app, cards.clone(), false);
-    let taken = tauri::async_runtime::spawn_blocking(move || capture::picture(&turn))
+    let taken = tauri::async_runtime::spawn_blocking(move || capture::picture(&turn, || false))
         .await
         .unwrap_or(Err(CaptureError::CaptureFailed));
     set_shown(app, cards, true);

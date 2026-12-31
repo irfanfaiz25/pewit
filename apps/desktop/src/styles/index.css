@@ -348,6 +348,32 @@ html[data-window='record'] body {
   height: 100vh;
   padding: 0 5px 0 14px;
 }
+.taking-hint {
+  display: flex;
+  height: 100vh;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  padding: 0 5px;
+  background: var(--bg-notch);
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.taking-hint > span {
+  display: flex;
+  height: 28px;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 99px;
+}
+.taking-hint > [aria-current] {
+  background: var(--bg-card);
+  color: var(--ink-1);
+  font-weight: 600;
+}
 .record-dot {
   width: 8px;
   height: 8px;

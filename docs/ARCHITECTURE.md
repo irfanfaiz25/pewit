@@ -110,6 +110,7 @@ window stays in sync without polling.
   while the person still selects the area, with the id the draft will get, and reads its finding on `finding://stored`.
 - **zoom** (`native/zoom.rs`, D-203): a panel like the card's, over the visible screen and above the open notch, for the pictures of one finding. Each has its own label (`zoom-<n>`), so the page of one that is closing cannot read or end the next. The command that opens it answers when it is closed; until then what is drawn there goes to the card over a channel (D-206).
 - **record** (`native/recording.rs`, D-214): clear panels (`record-<display>`) to choose what is recorded, one of which stays as the frame, and `record-bar`. They have a capability of their own that reads nothing of the person's data.
+- **taking** (`native/taking.rs`, D-215): the hint about 1 and 2, above the crosshair of macOS; clicks go through it. A thread follows the choice, holds both keys as global shortcuts and gives them back. It uses the bundle of the `record` pages and a capability that only listens.
 - **settings / onboarding**: normal windows, created lazily and destroyed on close to save memory.
 
 Displays without a notch (external monitor, older Macs) fall back to sticky automatically.

@@ -15,6 +15,12 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2027-01-01: 1 for a picture, 2 for a recording (D-215)
+
+- After ⌃⌥B a hint low on the screen says that 2 records and 1 takes a picture. It goes with the first press of the mouse. The crosshair of macOS stays.
+- A try outside the app came first: a panel over the crosshair, digits without a modifier, and ending the crosshair all work.
+- Not tried yet: the keys while the crosshair is up. A script may not press keys without Accessibility. It is the first item of the list in `TESTING.md`.
+
 ## 2027-01-01: A screen recording in a finding (22J, D-214)
 
 - Record an area for up to 30 s without sound, stop in the notch or beside the area, play and cut it on the card, and send it in a link in encrypted parts. Its first frame is an ordinary picture. Migration `0032`; one new dependency, approved before (`objc2-screen-capture-kit`); no new permission or request.

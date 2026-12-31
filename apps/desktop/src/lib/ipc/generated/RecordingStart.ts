@@ -8,4 +8,8 @@ export type RecordingStart = {
 /**
  * The area that is chosen already; only one display has it.
  */
-area: Area | null, maxMs: number, };
+area: Area | null, maxMs: number, 
+/**
+ * The part of this display where the hint about the keys stands (`taking.rs`); nothing goes there.
+ */
+hint: Area | null, };

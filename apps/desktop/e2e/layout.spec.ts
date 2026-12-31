@@ -489,6 +489,22 @@ for (const lang of ['en', 'id']) {
     await page.screenshot({ path: info.outputPath('frame.png') });
   });
 
+  test(`the hint about the keys, ${lang}: both have room, whichever is on (D-215)`, async ({
+    page,
+  }, info) => {
+    const place = page.getByTestId('place');
+    for (const taking of ['picture', 'recording']) {
+      await open(page, { show: 'taking', width: '232', lang, taking });
+      await expect(place.locator('[aria-current]')).toHaveCount(1);
+      expect(await faults(place)).toEqual([]);
+      const cut = await place
+        .locator('.taking-hint > span')
+        .evaluateAll((all) => all.filter((node) => node.scrollWidth > node.clientWidth).length);
+      expect(cut).toBe(0);
+      await page.screenshot({ path: info.outputPath(`${taking}.png`) });
+    }
+  });
+
   test(`the card with a tall picture, ${lang}: it can be read beside the form, and nothing touches`, async ({
     page,
   }, info) => {

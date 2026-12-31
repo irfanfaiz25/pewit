@@ -1529,6 +1529,16 @@ By hand, in the built app:
 - [ ] Drag a step, and drag text in the note, in the notch: the panel stays open.
 - [ ] VoiceOver: the todo's name, the three buttons with what they are set to, "Saved", and the question.
 
+### 1 and 2 (D-215)
+
+Automated: `domain::findings::taking`, `native::taking`, `recording.test.ts(x)`, `permissions`, and the hint in the layout tests. In a real build:
+
+- [ ] ⌃⌥B, then 2 while the crosshair is up: the crosshair goes and an area can be chosen. 1: the crosshair is back. Several times, fast.
+- [ ] ⌃⌥B and drag at once: the hint goes and is not in the picture, also when the area is where it was. Space and a click on a window as well.
+- [ ] Esc in both: nothing stays, and 1 and 2 can be typed in a text field again. Also after Enter began a recording, and after Save.
+- [ ] With a window over the whole screen, 2: the pill with "Start" is above the hint, not under it.
+- [ ] On a second display, with the Dock at the side, and over a full-screen app.
+
 ### Recording (22J)
 
 Automated: `domain::findings::recording`, `native::movie` (real files), `native::recording`, `services::finding_recordings`, `services::share_findings`, `recording.test.ts(x)` in `recording/` and `card/`, `useNotch`, `NotchPanel`, the layout tests, and for the page `recordings.test.ts` and `e2e/findings.spec.ts`. A real screen for two seconds: `cargo test --lib records_the_screen -- --ignored --nocapture`. In a real build:

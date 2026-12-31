@@ -2457,6 +2457,11 @@
       "next": "Next picture",
       "close": "Close"
     },
+    "taking": {
+      "label": "1 takes a picture, 2 a recording",
+      "picture": "Picture",
+      "recording": "Recording"
+    },
     "recording": {
       "record": "Record",
       "tip": "Record a part of the screen, up to 30 seconds and without sound",

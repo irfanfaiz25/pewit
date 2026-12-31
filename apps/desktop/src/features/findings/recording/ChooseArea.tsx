@@ -39,6 +39,7 @@ export function ChooseArea({ api }: { api: ChooseAreaApi }) {
   const root = useRef<HTMLElement>(null);
   const keys = useId();
   const [area, setArea] = useState<Area | null>(null);
+  const [hint, setHint] = useState<Area | null>(null);
   const [maxMs, setMaxMs] = useState<number | null>(null);
   /** It was started: from here on this is only a frame. */
   const [started, setStarted] = useState(false);
@@ -54,6 +55,7 @@ export function ChooseArea({ api }: { api: ChooseAreaApi }) {
         if (gone) return;
         setArea(start.area);
         setMaxMs(start.maxMs);
+        setHint(start.hint);
         root.current?.focus();
       },
       () => undefined,
@@ -147,7 +149,7 @@ export function ChooseArea({ api }: { api: ChooseAreaApi }) {
       <div className="record-area" data-started style={place ?? undefined} aria-hidden="true" />
     );
   }
-  const pill = pillAt(area, screenSize());
+  const pill = pillAt(area, screenSize(), hint);
   const size = area ? `${area.width} × ${area.height}` : t('findings.recording.areaNone');
   return (
     <main

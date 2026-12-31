@@ -28,6 +28,8 @@ const SETTINGS_URL: &str =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture";
 /// Leftover captures older than this (for example after a crash) are removed.
 const STALE_AFTER: Duration = Duration::from_secs(300);
+/// How often it is looked whether the crosshair is still wanted.
+const LOOK_EVERY: Duration = Duration::from_millis(10);
 const MAX_LINK_LEN: usize = 2048;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -167,13 +169,26 @@ fn unique_name(extension: &str) -> String {
     )
 }
 
-/// Lets the user draw a region with the system crosshair and stores it as a PNG at `path`.
-fn capture_region(path: &Path) -> Result<(), CaptureError> {
-    let status = Command::new(SCREENCAPTURE)
+/// Lets the user draw a region with the system crosshair and stores it as a PNG at `path`. The crosshair goes when `left`
+/// says that something else is wanted, which is a cancel.
+fn capture_region(path: &Path, left: impl Fn() -> bool) -> Result<(), CaptureError> {
+    let mut crosshair = Command::new(SCREENCAPTURE)
         .args(["-i", "-x", "-t", "png"])
         .arg(path)
-        .status()
+        .spawn()
         .map_err(|_| CaptureError::CaptureFailed)?;
+    let status = loop {
+        match crosshair.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if left() => {
+                let _ = crosshair.kill();
+                let _ = crosshair.wait();
+                return Err(CaptureError::Cancelled);
+            }
+            Ok(None) => std::thread::sleep(LOOK_EVERY),
+            Err(_) => return Err(CaptureError::CaptureFailed),
+        }
+    };
     // Esc leaves no file behind: that is a cancel, not a failure.
     let has_image = fs::metadata(path).is_ok_and(|meta| meta.len() > 0);
     if has_image {
@@ -212,16 +227,17 @@ pub fn allowed(_turn: &Turn) -> Result<(), CaptureError> {
 
 /// Lets the person choose a part of the screen. The picture is in a private file that goes when it is dropped. Blocks
 /// until it is chosen or cancelled, so run it off the main thread.
-fn select(turn: &Turn) -> Result<Draft, CaptureError> {
+fn select(turn: &Turn, left: impl Fn() -> bool) -> Result<Draft, CaptureError> {
     allowed(turn)?;
     let file = Draft::new("png")?;
-    capture_region(&file.0)?;
+    capture_region(&file.0, left)?;
     Ok(file)
 }
 
-/// The picture of a part of the screen, for a finding. One of a few pixels is a slip of the hand, so it is a cancel.
-pub fn picture(turn: &Turn) -> Result<Vec<u8>, CaptureError> {
-    let file = select(turn)?;
+/// The picture of a part of the screen, for a finding. One of a few pixels is a slip of the hand, so it is a cancel, and so
+/// is one that is `left` before it was taken.
+pub fn picture(turn: &Turn, left: impl Fn() -> bool) -> Result<Vec<u8>, CaptureError> {
+    let file = select(turn, left)?;
     let bytes = fs::read(&file.0).map_err(|_| CaptureError::CaptureFailed)?;
     if super::picture::is_tiny(&bytes) {
         return Err(CaptureError::Cancelled);
@@ -234,7 +250,7 @@ pub fn picture(turn: &Turn) -> Result<Vec<u8>, CaptureError> {
 pub fn run_capture(auto_copy: bool) -> Result<CaptureOutcome, CaptureError> {
     // While a finding is being taken, a scan does nothing.
     let turn = turn().ok_or(CaptureError::Cancelled)?;
-    let file = select(&turn)?;
+    let file = select(&turn, || false)?;
     drop(turn);
 
     let recognition = ocr::recognize(&file.0)?;

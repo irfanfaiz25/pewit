@@ -4,8 +4,9 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { Area } from './generated/Area';
 import type { RecordingNow } from './generated/RecordingNow';
 import type { RecordingStart } from './generated/RecordingStart';
+import type { Taking } from './generated/Taking';
 
-export type { Area, RecordingNow, RecordingStart };
+export type { Area, RecordingNow, RecordingStart, Taking };
 
 /** The recording of the screen that runs now (D-214): for the notch and the bar beside the area. */
 export interface RecordingNowApi {
@@ -27,6 +28,19 @@ export interface ChooseAreaApi {
   /** An area was started on another display. */
   onElsewhere(callback: () => void): Promise<() => void>;
 }
+
+/** What is taken for a new finding while the person chooses a part of the screen (D-215). */
+export interface TakingApi {
+  /** `null` once they have begun. */
+  now(): Promise<Taking | null>;
+  /** A key chose the other one. */
+  onChanged(callback: (taking: Taking) => void): Promise<() => void>;
+}
+
+export const tauriTakingApi: TakingApi = {
+  now: () => invoke<Taking | null>('taking_now'),
+  onChanged: (callback) => listen<Taking>('taking://changed', (event) => callback(event.payload)),
+};
 
 export const tauriRecordingNowApi: RecordingNowApi = {
   now: () => invoke<RecordingNow | null>('record_now'),

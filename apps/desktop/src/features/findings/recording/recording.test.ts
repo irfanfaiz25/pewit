@@ -40,6 +40,16 @@ describe('the area to record', () => {
     expect(pillAt({ ...AREA, x: 0, width: 64 }, SCREEN).x).toBe(8);
     expect(pillAt({ ...AREA, x: 836, width: 64 }, SCREEN).x).toBe(900 - 8 - PILL.width);
   });
+
+  it('keeps the pill off the hint about the keys', () => {
+    const hint = { x: 334, y: 536, width: 232, height: 40 };
+    const whole = { x: 0, y: 0, width: 900, height: 600 };
+    expect(pillAt(whole, SCREEN, hint).y).toBe(536 - 12 - PILL.height);
+    expect(pillAt(AREA, SCREEN, hint)).toEqual(pillAt(AREA, SCREEN));
+    // Beside it there is room.
+    const small = { x: 0, y: 460, width: 64, height: 70 };
+    expect(pillAt(small, SCREEN, { ...hint, x: 600 })).toEqual(pillAt(small, SCREEN));
+  });
 });
 
 describe('what stays of a recording', () => {

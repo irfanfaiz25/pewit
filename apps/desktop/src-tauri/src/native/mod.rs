@@ -50,6 +50,7 @@ pub mod secret_clipboard;
 pub mod shortcut;
 pub mod startup_error;
 pub mod sticky;
+pub mod taking;
 pub mod testing;
 pub mod tray;
 pub mod updater;

@@ -92,6 +92,8 @@ taken back, and every picture is noted before it is sent, so none stays behind u
 
 **The summary (D-186):** the page hands its words to `share_copy_with_text`; Rust adds the link and writes the clipboard. The page never gets the link or its key, and only the panels may call it.
 
+**The keys 1 and 2 (D-215):** Pewit holds them as global shortcuts only between asking for a new finding and the first press of the mouse, or Esc. It hears that they were pressed and nothing else of the keyboard, so no permission is needed.
+
 **Recordings (D-214):** nothing in one can be covered, so the card says that before it is saved and Share counts them. Pewit does not record itself, but for ordinary windows of its own that are open already. It stops when the screen locks, sleeps or is another user's, and what comes after Stop is not in the file. What is cut away is not in it either, since the file is written anew. Nothing says when or on what it was made. Agents get only the first frame, with its covers. In a link each part is bound to its place, so parts cannot be swapped or left out unnoticed. The panels that choose and stop it can read neither the recording nor any data.
 
 **The developer's page (D-163):** `blob:` in `img-src` and `media-src` is all its CSP gained, for pictures and recordings decrypted in the page; scripts, styles and connections stay

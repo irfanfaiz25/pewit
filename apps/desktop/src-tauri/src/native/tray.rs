@@ -8,7 +8,7 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, Wry};
 
-use crate::native::finding_card::Taking;
+use crate::domain::findings::taking::Taking;
 use crate::native::{finding_card, main_window, note_window, shortcut, testing};
 
 const ICON: &[u8] = include_bytes!("../../icons/tray.png");

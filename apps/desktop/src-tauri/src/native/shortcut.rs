@@ -13,8 +13,8 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 use crate::app_state::AppState;
+use crate::domain::findings::taking::Taking;
 use crate::domain::placement::{PrimaryPanel, primary_panel};
-use crate::native::finding_card::Taking;
 use crate::native::perf::Latency;
 use crate::native::{finding_card, note_window, sticky};
 use crate::store::prefs::{
@@ -34,7 +34,7 @@ enum Action {
     Capture,
     /// Open a new note in a window of its own (D-153).
     NewNote,
-    /// Take a picture for a new finding (D-155).
+    /// Take a picture for a new finding (D-155), or a recording with a key after it (D-215).
     Finding,
 }
 

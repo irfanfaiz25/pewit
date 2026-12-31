@@ -9,6 +9,7 @@ pub mod pins;
 pub mod recording;
 pub mod session;
 pub mod state;
+pub mod taking;
 pub mod talk;
 pub mod zoom;
 

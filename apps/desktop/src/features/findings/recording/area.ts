@@ -60,19 +60,27 @@ export function resized(area: Area, grip: Grip, by: Point, screen: Size): Area {
   return { x, y, width, height };
 }
 
-/** Where the pill goes: under the area, above it, or inside at its lower edge, as the bar later (`recording/area.rs`). */
-export function pillAt(area: Area | null, screen: Size): Point {
+/**
+ * Where the pill goes: under the area, above it, or inside at its lower edge, as the bar later (`recording/area.rs`).
+ * Never over the `hint` about the keys: then it goes above that.
+ */
+export function pillAt(area: Area | null, screen: Size, hint: Area | null = null): Point {
   const { width, height, away } = PILL;
   if (!area) return { x: (screen.width - width) / 2, y: (screen.height - height) / 2 };
   const under = area.y + area.height + away;
   const above = area.y - away - height;
-  return {
-    x: clamp(area.x + (area.width - width) / 2, 8, screen.width - width - 8),
-    y:
-      under + height <= screen.height
-        ? under
-        : above >= 0
-          ? above
-          : area.y + area.height - away - height,
-  };
+  const x = clamp(area.x + (area.width - width) / 2, 8, screen.width - width - 8);
+  const y =
+    under + height <= screen.height
+      ? under
+      : above >= 0
+        ? above
+        : area.y + area.height - away - height;
+  const covers =
+    hint !== null &&
+    x < hint.x + hint.width &&
+    hint.x < x + width &&
+    y < hint.y + hint.height + away &&
+    hint.y < y + height + away;
+  return { x, y: covers ? hint.y - away - height : y };
 }

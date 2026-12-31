@@ -1,17 +1,18 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
-import type { Area, ChooseAreaApi, RecordingNow } from '@/lib/ipc/record';
+import type { Area, ChooseAreaApi, RecordingNow, Taking } from '@/lib/ipc/record';
 import { expectAccessible } from '@/test/a11y';
 import { ChooseArea } from './ChooseArea';
 import { RecordBar } from './RecordBar';
+import { TakingHint } from './TakingHint';
 
 const AREA: Area = { x: 100, y: 100, width: 300, height: 200 };
 
 function chooser(area: Area | null) {
   let elsewhere = () => {};
   return {
-    start: () => Promise.resolve({ area, maxMs: 30_000 }),
+    start: () => Promise.resolve({ area, maxMs: 30_000, hint: null }),
     here: vi.fn(() => Promise.resolve()),
     choose: vi.fn<ChooseAreaApi['choose']>(() => Promise.resolve()),
     onElsewhere: (callback: () => void) => {
@@ -93,6 +94,34 @@ describe('choosing what is recorded', () => {
     const { api } = await show(AREA);
     fireEvent.keyDown(screen.getByRole('button', { name: 'Cancel' }), { key: 'Enter' });
     expect(api.choose).not.toHaveBeenCalled();
+  });
+});
+
+describe('the hint about the keys', () => {
+  it('says which one it is, also after a key', async () => {
+    let press: (taking: Taking) => void = () => {};
+    const api = {
+      now: vi.fn(() => Promise.resolve<Taking | null>('picture')),
+      onChanged: (callback: typeof press) => {
+        press = callback;
+        return Promise.resolve(() => {});
+      },
+    };
+    const { container } = render(<TakingHint api={api} />);
+    const now = () => container.querySelector('[aria-current]')?.textContent;
+    await act(async () => {});
+    expect(now()).toBe('1Picture');
+    act(() => press('recording'));
+    expect(now()).toBe('2Recording');
+    expect(screen.queryByRole('button')).toBeNull();
+    await expectAccessible(container);
+  });
+
+  it('is not there once the person has begun', async () => {
+    const api = { now: () => Promise.resolve(null), onChanged: () => Promise.resolve(() => {}) };
+    const { container } = render(<TakingHint api={api} />);
+    await act(async () => {});
+    expect(container).toBeEmptyDOMElement();
   });
 });
 

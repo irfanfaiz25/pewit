@@ -160,6 +160,7 @@ pub fn run() {
         .manage(native::finding_card::Retake::default())
         .manage(native::zoom::Zoomed::default())
         .manage(native::recording::Recordings::default())
+        .manage(native::taking::Hint::default())
         .manage(native::archive::PendingImport::default())
         .manage(native::docs_folder::PendingMove::default())
         .setup(|app| {
@@ -297,6 +298,7 @@ pub fn run() {
             native::finding_card::finding_picture_add,
             native::finding_card::finding_picture_take,
             native::finding_card::finding_recording_take,
+            native::taking::taking_now,
             native::recording::record_start,
             native::recording::record_here,
             native::recording::record_choose,

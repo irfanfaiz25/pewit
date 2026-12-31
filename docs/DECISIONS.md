@@ -2810,6 +2810,16 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - `objc2-screen-capture-kit` is the only new dependency, approved with D-204. No new permission; no new request.
 - Alternatives: Stop only in the notch (a Mac without one, or a full-screen app); covers drawn into every frame (later, if it is missed); a cut that keeps the original (then something the person cut away is still in an export).
 
+## D-215: 1 for a picture, 2 for a recording (2027-01-01, accepted)
+
+- **Asked for by the author:** ⌃⌥B begins with a picture as before, and a hint low on the screen says how to record instead. It goes when the person begins to select.
+- **A hint, not buttons.** The crosshair of macOS takes every click. So it stays, with its choice of a whole window by Space, and nobody learns a second way to select.
+- **Two keys for a moment instead of one more shortcut to remember.** While the hint is there, 1 and 2 do not reach the app in front; from the first press of the mouse on they do again.
+- **A recording still begins with Enter,** although a picture is taken when the mouse is let go: an area is worth moving before 30 seconds of it.
+- **Tried on macOS 26.2:** a panel of Pewit stands over the crosshair, digits can be taken without a modifier, and the crosshair can be ended without a trace. That the keys arrive while the crosshair is up has to be tried by hand. If they do not, ⌃⌥B works as before.
+- No new dependency, permission or request.
+- Alternatives: buttons in a bar, as ⌘⇧5 has (needs our own crosshair, and choosing a window built again); a shortcut of its own for recording (one more to remember, and to be taken by another app).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

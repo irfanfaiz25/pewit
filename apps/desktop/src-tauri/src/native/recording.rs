@@ -23,6 +23,7 @@ use super::capture::{self, CaptureError, Draft, Turn};
 use super::finding_card::{build, on_main, take_down};
 use super::movie::{self, Movie};
 use super::recorder::Recorder;
+use super::taking::Hint;
 use crate::app_state::AppState;
 use crate::domain::findings::recording::MAX_MS;
 use crate::domain::findings::recording::area::{self, Area};
@@ -60,6 +61,8 @@ pub struct RecordingStart {
     /// The area that is chosen already; only one display has it.
     pub area: Option<Area>,
     pub max_ms: u32,
+    /// The part of this display where the hint about the keys stands (`taking.rs`); nothing goes there.
+    pub hint: Option<Area>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -140,6 +143,11 @@ impl Recordings {
             }
             _ => false,
         }
+    }
+
+    /// It is past choosing.
+    fn has_begun(&self) -> bool {
+        !matches!(&*self.lock(), Phase::None | Phase::Choosing { .. })
     }
 
     fn choose(&self, chosen: Option<(u32, Area)>) {
@@ -391,13 +399,23 @@ pub fn stop(app: &AppHandle) -> bool {
     app.state::<Recordings>().end(End::Keep(Instant::now()))
 }
 
+/// Whether an area was chosen and is being recorded.
+pub(super) fn has_begun(app: &AppHandle) -> bool {
+    app.state::<Recordings>().has_begun()
+}
+
+/// Takes the choosing away, as Esc does. Once it records this does nothing.
+pub(super) fn leave(app: &AppHandle) {
+    app.state::<Recordings>().choose(None);
+}
+
 /// The whole flow. `front` is the window in front before anything of Pewit moved.
 pub async fn record(
     app: &AppHandle,
-    turn: Turn,
+    turn: &Turn,
     front: Option<Placement>,
 ) -> Result<Movie, CaptureError> {
-    capture::allowed(&turn)?;
+    capture::allowed(turn)?;
     let made = match choose(app, front).await {
         Some((display, area)) => run(app, display, area).await,
         None => Err(CaptureError::Cancelled),
@@ -405,7 +423,6 @@ pub async fn record(
     app.state::<Recordings>().set(Phase::None);
     tell(app);
     on_main(app, |app| clear(app, &[]));
-    drop(turn);
     made
 }
 
@@ -417,15 +434,13 @@ fn display_of(window: &Window) -> Option<u32> {
 #[tauri::command]
 pub fn record_start(app: AppHandle, window: Window) -> RecordingStart {
     let id = display_of(&window);
-    let area = match &*app.state::<Recordings>().lock() {
-        Phase::Choosing { displays, .. } => displays
-            .iter()
-            .find(|one| Some(one.id) == id)
-            .and_then(|one| one.area),
+    let display = match &*app.state::<Recordings>().lock() {
+        Phase::Choosing { displays, .. } => displays.iter().find(|one| Some(one.id) == id).copied(),
         _ => None,
     };
     RecordingStart {
-        area,
+        area: display.and_then(|one| one.area),
+        hint: display.and_then(|one| app.state::<Hint>().on(one.bounds)),
         max_ms: MAX_MS,
     }
 }
@@ -530,6 +545,7 @@ mod tests {
         recordings.choose(None);
         assert!(answer.try_recv().unwrap().is_none());
         assert!(!recordings.end(End::Discard), "nothing runs yet");
+        assert!(!recordings.has_begun());
         assert_eq!(recordings.now(), None);
     }
 
@@ -538,6 +554,7 @@ mod tests {
         let recordings = Recordings::default();
         let (end, asked) = mpsc::channel();
         recordings.set(Phase::Starting { end });
+        assert!(recordings.has_begun());
         assert_eq!(recordings.now(), None);
         assert!(recordings.end(End::Keep(Instant::now())));
         assert_eq!(asked.try_recv().unwrap(), End::Discard);

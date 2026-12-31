@@ -61,6 +61,7 @@ const COMMANDS: &[&str] = &[
     "finding_picture_add",
     "finding_picture_take",
     "finding_recording_take",
+    "taking_now",
     "record_start",
     "record_here",
     "record_choose",
