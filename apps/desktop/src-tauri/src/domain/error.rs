@@ -86,6 +86,8 @@ pub enum Reason {
     Taken,
     /// The link's time is over; make a new one.
     Expired,
+    /// The note is private: it does not leave Pewit (D-199).
+    Private,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]

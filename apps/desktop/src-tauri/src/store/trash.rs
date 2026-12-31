@@ -41,7 +41,7 @@ pub fn list(conn: &Connection) -> rusqlite::Result<Vec<TrashRow>> {
     let mut statement = conn.prepare(
         "SELECT 'todo', id, space_id, title, '', deleted_at FROM todos WHERE deleted_at IS NOT NULL
          UNION ALL
-         SELECT 'note', id, space_id, title, body, deleted_at FROM notes WHERE deleted_at IS NOT NULL
+         SELECT 'note', id, space_id, title, CASE WHEN private = 1 THEN '' ELSE body END, deleted_at FROM notes WHERE deleted_at IS NOT NULL
          UNION ALL
          SELECT 'doc', id, space_id, title, '', deleted_at FROM docs WHERE deleted_at IS NOT NULL
          UNION ALL

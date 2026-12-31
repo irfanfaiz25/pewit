@@ -180,6 +180,7 @@ const COMMANDS: &[&str] = &[
     "notes_update",
     "notes_set_pinned",
     "notes_set_color",
+    "notes_set_private",
     "notes_get",
     "notes_pop_out",
     "notes_pop_in",

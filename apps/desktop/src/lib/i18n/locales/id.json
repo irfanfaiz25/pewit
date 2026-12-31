@@ -399,7 +399,8 @@
         "too_long": "Catatannya terlalu panjang."
       },
       "body": {
-        "too_long": "Catatannya terlalu panjang."
+        "too_long": "Catatannya terlalu panjang.",
+        "private": "Catatan ini privat. Hentikan itu dulu."
       },
       "query": {
         "too_long": "Pencariannya terlalu panjang."
@@ -429,7 +430,8 @@
         "already_shared": "Ini sudah punya tautan.",
         "empty": "Tidak ada isi daftar untuk dibagikan.",
         "too_many": "Satu daftar memuat paling banyak 500 butir.",
-        "invalid": "Itu tidak bisa dibagikan dengan cara ini."
+        "invalid": "Itu tidak bisa dibagikan dengan cara ini.",
+        "private": "Catatan ini privat, jadi tidak bisa punya tautan."
       },
       "place": {
         "invalid": "Pilih kota dari daftar."
@@ -518,7 +520,20 @@
     },
     "showPopped": "Tampilkan {{title}} (di jendelanya sendiri)",
     "saved": "“{{title}}” tersimpan",
-    "doneTip": "Simpan dan tutup (⌘↵ atau Esc)"
+    "doneTip": "Simpan dan tutup (⌘↵ atau Esc)",
+    "private": {
+      "label": "Privat",
+      "start": "Jadikan privat",
+      "stop": "Berhenti privat",
+      "on": "Privat: aktif",
+      "tip": "Hanya Anda yang melihat catatan privat: tidak ada agen, tautan, atau check-in yang mendapatkannya",
+      "hasLink": "Catatan ini punya tautan yang bisa dibuka orang lain.",
+      "removeLink": "Hapus tautan dan jadikan privat",
+      "cancel": "Batal",
+      "linkStays": "Tautannya belum bisa dihapus, jadi catatan ini belum privat. Periksa koneksi internet Anda.",
+      "tryAgain": "Coba lagi",
+      "done": "Sekarang privat: tidak terlihat oleh agen, tautan, dan check-in."
+    }
   },
   "search": {
     "open": "Cari",

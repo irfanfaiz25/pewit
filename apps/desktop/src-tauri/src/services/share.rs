@@ -13,6 +13,7 @@ use aes_gcm::aead::Generate;
 
 use rusqlite::Connection;
 
+use super::note_outlet::{Outlet, leaving};
 use super::{Moment, Services};
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::share::{
@@ -374,7 +375,8 @@ impl Services {
                 Ok((read.doc.title, read.content))
             }
             ShareKind::Note => {
-                let note = self.notes_get(item_id)?;
+                let note = leaving(self.notes_get(item_id)?, Outlet::Link)
+                    .ok_or_else(|| AppError::invalid(Field::Link, Reason::Private))?;
                 Ok((share::note_title(&note.title, &note.body), note.body))
             }
             // A list has no markdown; it is built from its todos or findings.
@@ -466,6 +468,12 @@ impl Services {
                     return Err(AppError::invalid(Field::Link, Reason::AlreadyShared));
                 }
                 store::delete(tx, &old.id)?;
+            }
+            // The note may have been made private while the link was on its way.
+            if kind == ShareKind::Note
+                && leaving(super::notes::existing(tx, item_id)?, Outlet::Link).is_none()
+            {
+                return Err(AppError::invalid(Field::Link, Reason::Private));
             }
             store::insert(tx, &row)?;
             store::set_members(tx, kind, &row.id, &members)?;
@@ -717,6 +725,22 @@ impl Services {
         }
         self.write(|tx, _, _| Ok(store::delete(tx, &row.id)?))?;
         Ok(true)
+    }
+
+    /// Ends every link of an item on the service, now: for one that no link may show any more (D-199). Unlike `share_revoke`
+    /// it never leaves that for later: a link the service could not end stays as it was, and the error says why.
+    pub(super) fn shares_end_item(&self, kind: ShareKind, item_id: &str) -> Result<(), AppError> {
+        let rows = self.read(|conn, _| Ok(store::list(conn)?))?;
+        for row in rows
+            .iter()
+            .filter(|row| row.kind == kind && row.item_id == item_id)
+        {
+            match self.share.delete(&row.id, &row.delete_token) {
+                Err(error) if error.can_retry() => return Err(error.for_the_person()),
+                _ => self.write(|tx, _, _| Ok(store::delete(tx, &row.id)?))?,
+            };
+        }
+        Ok(())
     }
 
     /// Retries the take-backs the service has not confirmed, and drops links that ended long ago. Stops at the

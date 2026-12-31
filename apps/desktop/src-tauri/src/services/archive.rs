@@ -11,6 +11,7 @@ use std::path::Path;
 
 use rusqlite::Connection;
 
+use super::note_outlet::{Outlet, leaving};
 use super::prayer::PRAYER;
 use super::{Moment, Services};
 use crate::domain::archive::{
@@ -118,7 +119,10 @@ impl Services {
                     app_version: env!("CARGO_PKG_VERSION").to_owned(),
                     spaces: spaces::list(conn, true)?,
                     todos: todos::list(conn, None, TodoView::All, true, &moment.today())?,
-                    notes: notes::list(conn, None)?,
+                    notes: notes::list(conn, None)?
+                        .into_iter()
+                        .filter_map(|note| leaving(note, Outlet::Export))
+                        .collect(),
                     reminders: reminders_store::list_open(conn)?
                         .iter()
                         .map(record_of)

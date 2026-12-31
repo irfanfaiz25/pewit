@@ -14,6 +14,7 @@ use sha2::{Digest, Sha256};
 use ts_rs::TS;
 
 use super::agents::AgentScope;
+use super::note_outlet::{Outlet, leaving};
 use super::{Services, todo_reminders};
 use crate::domain::agent::{self, AgentTool, ToolError};
 use crate::domain::civil::Time;
@@ -520,12 +521,9 @@ impl Services {
                     }
                 }
                 Call::NoteAppend(args) => {
-                    let note = match super::notes::existing(tx, &args.id) {
-                        Ok(note) if scope.sees(&note.space_id) => note,
-                        Ok(_) | Err(AppError::NotFound { .. }) => {
-                            return Ok(Err(ToolError::not_found()));
-                        }
-                        Err(error) => return Err(error),
+                    let note = match note_for_agent(tx, scope, &args.id)? {
+                        Some(note) => note,
+                        None => return Ok(Err(ToolError::not_found())),
                     };
                     let added = appended(&note.body, &args.text);
                     let body = format!("{}{added}", note.body);
@@ -546,12 +544,9 @@ impl Services {
                     }
                 }
                 Call::NoteEdit(args) => {
-                    let note = match super::notes::existing(tx, &args.id) {
-                        Ok(note) if scope.sees(&note.space_id) => note,
-                        Ok(_) | Err(AppError::NotFound { .. }) => {
-                            return Ok(Err(ToolError::not_found()));
-                        }
-                        Err(error) => return Err(error),
+                    let note = match note_for_agent(tx, scope, &args.id)? {
+                        Some(note) => note,
+                        None => return Ok(Err(ToolError::not_found())),
                     };
                     let form = match args.form() {
                         Ok(form) => form,
@@ -998,6 +993,19 @@ impl Services {
                 entity: Entity::Doc,
             }),
         }
+    }
+}
+
+/// The note an agent wants to write in, or `None` when it may not know of it.
+fn note_for_agent(
+    tx: &rusqlite::Transaction<'_>,
+    scope: &AgentScope,
+    id: &str,
+) -> Result<Option<crate::domain::model::Note>, AppError> {
+    match super::notes::existing(tx, id) {
+        Ok(note) if scope.sees(&note.space_id) => Ok(leaving(note, Outlet::Agent)),
+        Ok(_) | Err(AppError::NotFound { .. }) => Ok(None),
+        Err(error) => Err(error),
     }
 }
 

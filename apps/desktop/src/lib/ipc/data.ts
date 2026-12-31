@@ -200,6 +200,8 @@ export interface DataApi {
   notesSetPinned(id: string, pinned: boolean): Promise<Note>;
   /** Gives a note a paper colour (`none` for plain). */
   notesSetColor(id: string, color: NoteColor): Promise<Note>;
+  /** Only for the person (D-199). With `endLink` its shared link is removed first; without, a live link refuses it. */
+  notesSetPrivate(id: string, on: boolean, endLink: boolean): Promise<Note>;
   notesDelete(id: string): Promise<Note>;
   notesRestore(id: string): Promise<Note>;
   /** Makes a doc of the note in the same Space and deletes the note. */
@@ -328,6 +330,7 @@ export const tauriDataApi: DataApi = {
   notesUpdate: (id, patch) => invoke('notes_update', { id, patch }),
   notesSetPinned: (id, pinned) => invoke('notes_set_pinned', { id, pinned }),
   notesSetColor: (id, color) => invoke('notes_set_color', { id, color }),
+  notesSetPrivate: (id, on, endLink) => invoke('notes_set_private', { id, private: on, endLink }),
   notesDelete: (id) => invoke('notes_delete', { id }),
   notesRestore: (id) => invoke('notes_restore', { id }),
   notesPromote: (id) => invoke('notes_promote', { id }),

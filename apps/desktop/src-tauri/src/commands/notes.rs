@@ -47,6 +47,24 @@ pub async fn notes_set_color(
     Ok(note)
 }
 
+/// Makes a note private or stops that (D-199); `end_link` also removes its shared link, first.
+#[tauri::command]
+pub async fn notes_set_private(
+    app: AppHandle,
+    id: String,
+    private: bool,
+    end_link: bool,
+) -> Result<Note, AppError> {
+    let result = run(&app, move |s| s.notes_set_private(&id, private, end_link)).await;
+    if end_link {
+        // Links may be gone even when the note could not be made private.
+        changed(&app, Entity::Share, Vec::new());
+    }
+    let note = result?;
+    changed(&app, Entity::Note, vec![note.id.clone()]);
+    Ok(note)
+}
+
 #[tauri::command]
 pub async fn notes_delete(app: AppHandle, id: String) -> Result<Note, AppError> {
     let note = run(&app, move |s| s.notes_delete(&id)).await?;

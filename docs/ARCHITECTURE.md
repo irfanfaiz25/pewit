@@ -182,6 +182,7 @@ more than the text in the ranking.
   `notes.pop_frame` (window state, not part of `Note`); `todo_steps` (removed with its todo only when the todo is purged,
   `ON DELETE CASCADE`) in `store/steps.rs`; `todo_series` with its rule as checked JSON (`SeriesRule`) in
   `store/series.rs`.
+- Private notes (`0026_private_notes.sql`, D-199): `notes.private`. What may leave Pewit is decided in `services/note_outlet.rs`; whatever gives note text to an agent, a link or a file asks it. Export version 4 carries the flag.
 - Backups (`store/backup.rs`, D-038): a snapshot per day (keep 7), the copy before a migration, and a staged restore applied at
   the next start before the database is opened.
 - WAL mode, `foreign_keys=ON`, migrations run at startup inside a transaction, with a backup

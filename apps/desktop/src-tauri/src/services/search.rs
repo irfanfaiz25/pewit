@@ -12,11 +12,29 @@ impl Services {
     /// Best matches first. Words are matched as prefixes of the last word, so it works while typing.
     /// Anything that is not a word is ignored; a query with no words finds nothing.
     pub fn search(&self, query: &str, space_id: Option<&str>) -> Result<Vec<SearchHit>, AppError> {
+        self.search_with(query, space_id, true)
+    }
+
+    /// `search` for an agent: private notes are not looked at (D-199).
+    pub(super) fn search_open(
+        &self,
+        query: &str,
+        space_id: &str,
+    ) -> Result<Vec<SearchHit>, AppError> {
+        self.search_with(query, Some(space_id), false)
+    }
+
+    fn search_with(
+        &self,
+        query: &str,
+        space_id: Option<&str>,
+        private_too: bool,
+    ) -> Result<Vec<SearchHit>, AppError> {
         let query = validation::search_query(query)?;
         let Some(fts) = search::to_fts_query(&query) else {
             return Ok(Vec::new());
         };
-        self.read(|conn, _| Ok(store::search(conn, &fts, space_id, LIMIT)?))
+        self.read(|conn, _| Ok(store::search(conn, &fts, space_id, LIMIT, private_too)?))
     }
 }
 

@@ -8,6 +8,7 @@ import { MarkdownEditor, type EditorControl } from '@/features/docs/editor/Markd
 import { errorMessageKey } from '@/lib/ipc/data';
 import { DragTitle } from './DragTitle';
 import { NOTE_COLORS, noteBackground } from '../noteColors';
+import { PrivacyLines } from '../PrivacyLines';
 import type { PoppedNote } from './usePoppedNote';
 
 interface PoppedNoteViewProps {
@@ -90,6 +91,12 @@ export function PoppedNoteView({ popped, onOpenLink, onStartDrag }: PoppedNoteVi
           onEnter={() => control.current?.focus()}
           onStartDrag={onStartDrag}
         />
+        {note.private && (
+          <span title={t('notes.private.label')} className="text-ink-2 shrink-0">
+            <Icon name="lock" size="sm" />
+            <span className="sr-only">{t('notes.private.label')}</span>
+          </span>
+        )}
         {/* The free part of the row: it moves the window (and zooms it on a double-click). */}
         <span data-tauri-drag-region className="min-w-3 flex-1 self-stretch" />
         <p
@@ -135,6 +142,11 @@ export function PoppedNoteView({ popped, onOpenLink, onStartDrag }: PoppedNoteVi
               })),
             },
             {
+              key: 'private',
+              label: t(note.private ? 'notes.private.stop' : 'notes.private.start'),
+              onSelect: () => popped.privacy.set(note, !note.private),
+            },
+            {
               key: 'putBack',
               label: t('noteWindow.putBack'),
               separatorBefore: true,
@@ -147,7 +159,9 @@ export function PoppedNoteView({ popped, onOpenLink, onStartDrag }: PoppedNoteVi
         </DropdownMenu>
       </header>
 
-      {status === 'error' && error && (
+      <PrivacyLines privacy={popped.privacy} className="mx-3 mb-1" />
+
+      {error && (status === 'error' || !popped.privacy.asking) && (
         <p role="alert" className="text-warning px-4 pb-1 text-[12px]">
           {t(errorMessageKey(error), { defaultValue: t('errors.unknown') })}
         </p>

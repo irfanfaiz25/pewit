@@ -8,6 +8,9 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Notes: make one private from its menu. AI agents, links and check-ins do not get it, and the list shows only its title. A link it had is removed first.
+- Todos: an open todo has the whole panel, with its note, steps, day, reminder and repeat. It saves by itself, and one Undo brings it back as it was.
+
 - Findings: "What it should be" takes several lines. It grows while you write, ⇧Enter starts a line and Enter still saves. The check, the developer's page, print and PDF show them as you wrote them.
 
 - Findings: look closely at a picture. Click it in the check, or press Space on the card, and it opens as large as your screen, up to 400%: pinch, ⌘+ and ⌘−, a double click, and ← and → for the next one. What you covered stays covered. Opened from the card you can draw there too, with the same tools and the same undo. Developers can do the same on their page, also on a phone.

@@ -9,4 +9,8 @@ color: NoteColor,
 /**
  * Shown in its own floating window.
  */
-popped: boolean, createdAt: number, updatedAt: number, };
+popped: boolean, 
+/**
+ * Only for the person: no agent, link or doc gets it (D-199).
+ */
+private: boolean, createdAt: number, updatedAt: number, };

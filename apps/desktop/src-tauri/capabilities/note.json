@@ -11,6 +11,7 @@
     "allow-notes-get",
     "allow-notes-update",
     "allow-notes-set-color",
+    "allow-notes-set-private",
     "allow-notes-put-away",
     "allow-note-window-new",
     "allow-note-window-set-on-top",

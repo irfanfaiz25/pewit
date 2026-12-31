@@ -4,7 +4,8 @@
 //! changed. The note is only soft-deleted, so the move can be undone.
 
 use super::Services;
-use crate::domain::error::{AppError, Entity};
+use super::note_outlet::{Outlet, leaving};
+use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::model::{Note, PromotedNote};
 use crate::domain::promote::doc_from_note;
 use crate::domain::share::ShareKind;
@@ -16,6 +17,9 @@ impl Services {
         self.write(|tx, moment, ids| {
             let note =
                 notes_store::get(tx, note_id)?.ok_or_else(|| AppError::not_found(Entity::Note))?;
+            // A doc is a file that agents and links can read.
+            let note = leaving(note, Outlet::Doc)
+                .ok_or_else(|| AppError::invalid(Field::Body, Reason::Private))?;
             let (title, content) = doc_from_note(&note.title, &note.body);
             // The database step first: if the doc cannot be made, the whole transaction is undone,
             // and no file was written yet.

@@ -390,6 +390,7 @@ pub fn run() {
             commands::notes_update,
             commands::notes_set_pinned,
             commands::notes_set_color,
+            commands::notes_set_private,
             commands::todos_snapshot,
             commands::todos_restore_edit,
             commands::series_badges,

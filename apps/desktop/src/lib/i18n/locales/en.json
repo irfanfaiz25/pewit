@@ -399,7 +399,8 @@
         "too_long": "The notes are too long."
       },
       "body": {
-        "too_long": "The note is too long."
+        "too_long": "The note is too long.",
+        "private": "This note is private. Stop that first."
       },
       "query": {
         "too_long": "That search is too long."
@@ -429,7 +430,8 @@
         "already_shared": "This already has a link.",
         "empty": "There is nothing on the list to share.",
         "too_many": "A list can hold up to 500 items.",
-        "invalid": "That cannot be shared this way."
+        "invalid": "That cannot be shared this way.",
+        "private": "This note is private, so it cannot have a link."
       },
       "place": {
         "invalid": "Pick a city from the list."
@@ -518,7 +520,20 @@
     },
     "showPopped": "Show {{title}} (in its own window)",
     "saved": "Saved “{{title}}”",
-    "doneTip": "Save and close (⌘↵ or Esc)"
+    "doneTip": "Save and close (⌘↵ or Esc)",
+    "private": {
+      "label": "Private",
+      "start": "Make private",
+      "stop": "Stop being private",
+      "on": "Private: on",
+      "tip": "Only you see a private note: no agent, link or check-in gets it",
+      "hasLink": "This note has a link that others can open.",
+      "removeLink": "Remove the link and make it private",
+      "cancel": "Cancel",
+      "linkStays": "The link could not be removed, so the note is not private yet. Check your internet.",
+      "tryAgain": "Try again",
+      "done": "Private now: agents, links and check-ins do not see it."
+    }
   },
   "search": {
     "open": "Search",

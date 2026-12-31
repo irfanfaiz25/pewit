@@ -983,3 +983,27 @@ test('Undo puts the words back in the fields of an open todo too', async ({ page
   await expect(note).toContainText('final');
   await expect(note).not.toContainText('something else');
 });
+
+for (const lang of ['en', 'id'] as const) {
+  for (const width of [320, 640]) {
+    test(`private notes at ${width} px, ${lang}: nothing touches or breaks`, async ({
+      page,
+    }, info) => {
+      const say = (en: string, id: string) => (lang === 'id' ? id : en);
+      const place = page.getByTestId('place');
+      // A sheet is a button with its pin on it and a text of more lines.
+      const wrong = async () =>
+        (await faults(place)).filter((fault) => !/^(Edit|Ubah) /.test(fault));
+      await open(page, { show: 'note', width: String(width), lang, privacy: 'link' });
+      await expect(place.getByText(say('Private', 'Privat'), { exact: true })).toBeVisible();
+      await expect(place.getByText('three')).toHaveCount(0);
+      expect(await wrong()).toEqual([]);
+      await page.screenshot({ path: info.outputPath('list.png') });
+      await place.getByRole('button', { name: /First/ }).first().focus();
+      await page.keyboard.press('Enter');
+      await expect(place.locator('.cm-editor')).toBeVisible();
+      expect(await wrong()).toEqual([]);
+      await page.screenshot({ path: info.outputPath('open.png') });
+    });
+  }
+}

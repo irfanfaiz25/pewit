@@ -298,6 +298,8 @@ open upwards when there is no room below. **Quick add** follows the last row and
 only once the list scrolls. **Sticky header:** the Space and close always show; search, pin, scan,
 Settings, collapse and expand stay while they fit and fold into "⋯" from the end.
 
+**A private note (D-199)** has a lock before its title and "Private" where its first lines would be, in the list and in a search.
+
 **Notes (D-069, D-148):** a note is a sheet of paper, 128 px high, three, two or one beside each other by the width of the
 panel: `sheet-<colour>` with `sheet-ink-1` and `sheet-ink-2` in both themes (AA, in a test). An open note takes the whole width. Its foot has two rows: the tools for writing; then reminder, colour, "Make tasks" (icons alone when narrow) and "Done" as a pill in ink. It saves by itself, and Esc keeps it (D-182). The note row's hover actions are the link button, the pin and a
 "⋯" menu (Colour with swatches, Turn into a doc, Delete).

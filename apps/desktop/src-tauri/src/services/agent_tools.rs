@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 
 use super::Services;
 use super::agents::AgentScope;
+use super::note_outlet::{Outlet, leaving};
 use crate::domain::agent::{self, ToolError};
 use crate::domain::civil;
 use crate::domain::error::AppError;
@@ -202,6 +203,9 @@ impl Services {
                 if !scope.sees(&note.space_id) {
                     continue;
                 }
+                let Some(note) = leaving(note, Outlet::Agent) else {
+                    continue;
+                };
                 let (text, truncated) = agent::cut(&note.body, agent::NOTE_PREVIEW_CHARS);
                 items.push(json!({
                     "id": note.id,
@@ -240,7 +244,7 @@ impl Services {
         let mut hits: Vec<SearchHit> = Vec::new();
         for space in self.chosen_spaces(scope, query.space_id.as_deref())? {
             hits.extend(
-                self.search(text, Some(&space))
+                self.search_open(text, &space)
                     .map_err(tool_error)?
                     .into_iter()
                     .filter(|hit| hit.kind == kind && scope.sees(&hit.space_id)),
@@ -294,6 +298,7 @@ impl Services {
                     ShareKind::Note => self
                         .notes_get(&share.item_id)
                         .ok()
+                        .and_then(|note| leaving(note, Outlet::Agent))
                         .map(|note| note.space_id),
                 };
                 space.is_some_and(|space| scope.sees(&space))

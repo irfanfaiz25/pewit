@@ -15,6 +15,7 @@ import type { Prayer, PrayerApi, PrayerAsk, PrayerPrefs, PrayerState } from '@/l
 import { MusicMessage, MusicStrip, MusicTab } from '@/features/music/MusicViews';
 import type { Music } from '@/features/music/useMusic';
 import { NotesSection } from '@/features/notes/NotesSection';
+import { quietPrivacy } from '@/features/notes/testing';
 import type { NotesState } from '@/features/notes/useNotes';
 import { FindingsSection } from '@/features/findings/FindingsSection';
 import { FindingCardView } from '@/features/findings/card/FindingCardView';
@@ -55,6 +56,7 @@ const note = (id: string, title: string, body: string): Note => ({
   pinned: false,
   color: 'butter',
   popped: false,
+  private: id === 'n3',
   createdAt: 0,
   updatedAt: 0,
 });
@@ -77,6 +79,11 @@ const notes: NotesState = {
   undoEdit: nothing,
   setPinned: nothing,
   setColor: nothing,
+  privacy: quietPrivacy(
+    ask.get('privacy') === 'link'
+      ? { asking: { note: note('n1', 'First', 'one'), failed: false } }
+      : {},
+  ),
   remove: nothing,
   lastMoved: null,
   move: nothing,

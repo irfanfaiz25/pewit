@@ -20,11 +20,12 @@ use super::reminders::{parse_when, repeat_from_parts};
 use super::validation;
 
 pub const FORMAT: &str = "pewit-export";
+/// 4 adds private notes, which an older Pewit would show to agents (D-199).
 /// 3 adds projects, findings and their pictures (Phase 19).
 /// 2 (beta.6) adds the steps of todos, repeat series, stars and note colours; files of version 1 are
 /// still read (the new fields take their defaults). A Pewit that knows only version 1 refuses a
 /// version 2 file as "too new" instead of dropping the steps and series without a word.
-pub const VERSION: u32 = 3;
+pub const VERSION: u32 = 4;
 pub const FILE_NAME: &str = "pewit-export.json";
 pub const DOCS_DIR: &str = "docs";
 /// The pictures of findings as they were taken: `pictures/<finding id>/<file>`.

@@ -23,6 +23,7 @@ mod http;
 mod journeys;
 #[cfg(test)]
 mod killtest;
+mod note_outlet;
 mod notes;
 mod now;
 mod prayer;

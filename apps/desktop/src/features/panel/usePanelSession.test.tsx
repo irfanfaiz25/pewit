@@ -39,6 +39,7 @@ const hit = (kind: SearchHit['kind'], spaceId: string): SearchHit => ({
   spaceId,
   title: 't',
   snippet: '',
+  private: false,
 });
 
 describe('usePanelSession', () => {

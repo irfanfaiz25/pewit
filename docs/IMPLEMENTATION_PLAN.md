@@ -2104,7 +2104,7 @@ One branch and one pull request with a commit per part, as in Phase 21. A part t
 
 **The order outside the app:** a new page goes to dev with 22B, 22C and 22J, and to production before the release. The page must work with links of beta.18 to beta.21, and an old page with links of beta.22. Nothing here needs a new route of the service.
 
-**Migrations** (append-only, one per part): `0026` private notes and secrets (22E), `0027` agent tools (22G, 22H), `0028` recordings (22J).
+**Migrations** (append-only, one per part): `0026` private notes and `0027` secrets (22E), `0028` agent tools (22G, 22H), `0029` recordings (22J).
 
 Not in this phase: secrets in docs (plain `.md` files that any program on the Mac can read), sharing a secret, filling in passwords, sound or drawing on a recording, agents that delete or that close a finding, the Hijri calendar.
 
@@ -2177,10 +2177,10 @@ Left for a build by hand: the panel folding and quitting while typing, the focus
 
 Pewit is not a password manager and does not become one. It makes sure that what already lies in notes does not travel. **A preview first.**
 
-- [ ] **A private note** (D-199): "Private" in the menu of a note, with a lock in its row. Agents do not get it, not in a list, a search, by id, or as a count: `not_found`, as for a Space they may not see. It cannot be shared, and the check-in leaves it out.
-- [ ] The list shows its title and "Private", not its first lines. Pewit's own search finds it and shows only the title.
-- [ ] A note with a live link asks first: "Remove the link and make it private". When the link cannot be removed (offline), the note is not made private and says why.
-- [ ] The filter is in one place in the services, used by every way out, with a test that goes through the list of them: agents, links, bundles, copied text, check-in, export. A new way out that is not in the list fails the test.
+- [x] **A private note** (D-199, D-208): "Private" in the menu of a note, with a lock in its row. Agents do not get it, not in a list, a search, by id, or as a count: `not_found`, as for a Space they may not see. It cannot be shared, and the check-in leaves it out.
+- [x] The list shows its title and "Private", not its first lines. Pewit's own search finds it and shows only the title.
+- [x] A note with a live link asks first: "Remove the link and make it private". When the link cannot be removed (offline), the note is not made private and says why.
+- [x] The filter is in one place (`services/note_outlet.rs`) in the services, used by every way out, with a test that goes through the list of them: agents, links, bundles, copied text, check-in, export. A new way out that is not in the list fails the test.
 - [ ] **Secret text** (D-200): select, then "Make secret" (toolbar, `/`, ⇧⌘H). It shows as `••••••` with Copy and Show.
 - [ ] **The value is never in the text of the note.** The text holds only a reference, `{{secret:<id>}}`, and the value lies in a table of its own (`note_secrets`). So search, agents, links, exports, history and logs cannot carry it, also those that are written later.
 - [ ] Show asks for nothing at first (22F adds Touch ID), and hides again after 10 s, when the note closes, when the screen is shared or locked. Copy marks the clipboard as concealed for clipboard managers and empties it after 60 s, if it still holds that value.

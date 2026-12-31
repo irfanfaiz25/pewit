@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useReloadOnChange } from '@/features/data/useReloadOnChange';
+import { useNotePrivacy, type NotePrivacy } from '../useNotePrivacy';
 import { toUiError, type DataApi, type Note, type NoteColor, type UiError } from '@/lib/ipc/data';
 
 /** Typing is saved this long after the last key, and at once on Cmd+Enter or close. */
@@ -23,6 +24,8 @@ export interface PoppedNote {
   /** Saves what is typed now; resolves true when nothing is left unsaved. */
   flush: () => Promise<boolean>;
   setColor: (color: NoteColor) => void;
+  /** Making it private (D-199). */
+  privacy: NotePrivacy;
   setOnTop: (onTop: boolean) => void;
   /** Saves, then puts the note back in the list (the window closes). */
   putBack: () => Promise<void>;
@@ -43,6 +46,7 @@ export function usePoppedNote(api: DataApi, noteId: string, startOnTop: boolean)
   const [error, setError] = useState<UiError | null>(null);
   const [version, setVersion] = useState(0);
   const [onTop, setOnTopState] = useState(startOnTop);
+  const privacy = useNotePrivacy(api, setError);
   // What is typed and not yet saved, and the note it was typed on.
   const pending = useRef<{ title?: string; body?: string } | null>(null);
   const shown = useRef<Note | null>(null);
@@ -192,6 +196,7 @@ export function usePoppedNote(api: DataApi, noteId: string, startOnTop: boolean)
     edit,
     flush: save,
     setColor,
+    privacy,
     setOnTop,
     putBack,
     startNew,

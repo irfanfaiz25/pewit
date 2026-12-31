@@ -1432,6 +1432,16 @@ Automated: `domain::findings::card`, `services::findings`, `FindingCard`, `check
 - [ ] A card without a picture, then "Add picture" with a tall one: it turns to the other shape once. Another, wide picture does not turn it back.
 - [ ] VoiceOver on "What it should be" says which keys save and start a line.
 
+### Private notes (22E)
+
+Automated: `services::note_outlet` (every agent tool, links, docs, search, Trash, export, and the list of files that read notes), `NotesSection`, `PoppedNoteView`, `SearchView`, and `e2e/layout.spec.ts` at 320 and 640 px in both languages.
+
+By hand, in the built app:
+
+- [ ] Share a note, then make it private: it asks, and the page is gone afterwards. The same with Wi-Fi off: it says why it is not private.
+- [ ] Ask an agent for the notes of the Space, and for that one by its words: it does not know of it.
+- [ ] A private note in its own window, and an export and import of it.
+
 ### A todo with room (22D)
 
 Automated: `services::todo_edit` (all or nothing, also with input that is not from Pewit), `useTodoDraft` (when it saves, changes from outside, Undo), `StepsEditor`, `TodoView` (each row of the old form with the keyboard alone, the question about a repeat, leaving in every way), `Popover`, `Behind`, `choices`, `dayChoices`, `usePanelSession`, `NotchPanel`, and in WebKit `e2e/layout.spec.ts`: 260, 320 and 640 px, both languages, 0 to 20 steps, with every box open.

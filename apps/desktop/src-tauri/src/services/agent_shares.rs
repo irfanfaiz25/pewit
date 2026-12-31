@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use super::Services;
 use super::agent_writes::{AgentChange, WriteOutcome};
 use super::agents::AgentScope;
+use super::note_outlet::{Outlet, leaving};
 use crate::domain::agent::{self, AgentTool, ToolError};
 use crate::domain::approval::{
     ALLOWED_DAYS, Approval, ApprovalState, AskError, MAX_WAITING_PER_AGENT, WAIT_MS,
@@ -108,7 +109,8 @@ impl Services {
                 })
             }
             ShareKind::Note => {
-                let note = self.notes_get(id)?;
+                let note = leaving(self.notes_get(id)?, Outlet::Agent)
+                    .ok_or_else(|| AppError::not_found(Entity::Note))?;
                 Ok(Item {
                     space_id: note.space_id,
                     title: share::note_title(&note.title, &note.body),

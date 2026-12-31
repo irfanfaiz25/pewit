@@ -29,6 +29,8 @@ interface NoteRowProps {
   onMoveTo?: (space: Space) => void;
   /** Gives the note a paper colour. */
   onColor?: (color: NoteColor) => void;
+  /** Makes the note private, or stops that (D-199). */
+  onPrivate?: (on: boolean) => void;
   /** Pops the note out into its own window, or brings that window to the front (D-071). */
   onPopOut?: () => void;
   /** Puts a popped note back in the list. */
@@ -52,6 +54,11 @@ function previewOf(note: Note): string {
   return (note.title ? lines : lines.slice(1)).slice(0, 4).join(' ');
 }
 
+/** What a note is called where it is listed: its title, or its first line. A private one never says a line of its text. */
+export function nameOf(note: Note): string {
+  return note.title || (note.private ? '' : firstLine(note.body));
+}
+
 /**
  * One note as a sheet: a title and a short preview; a click opens it (`NoteEditor`).
  * A web address in it opens on ⌘-click, or from the link button by keyboard.
@@ -64,6 +71,7 @@ export function NoteRow({
   onDelete,
   onPromote,
   onColor,
+  onPrivate,
   spaces = [],
   onMoveTo,
   onPopOut,
@@ -76,9 +84,9 @@ export function NoteRow({
     if (takeFocus) sheet.current?.focus({ preventScroll: true });
   }, [takeFocus]);
 
-  const heading = note.title || firstLine(note.body) || t('notes.untitled');
-  const preview = previewOf(note);
-  const links = linksIn(note.title, note.body);
+  const heading = nameOf(note) || t('notes.untitled');
+  const preview = note.private ? '' : previewOf(note);
+  const links = linksIn(note.title, note.private ? '' : note.body);
 
   const open = (event: MouseEvent) => {
     const link = linkFromClick(event);
@@ -133,7 +141,15 @@ export function NoteRow({
         })),
       });
     }
-    if (sharing) {
+    if (onPrivate) {
+      items.push({
+        key: 'private',
+        label: t(note.private ? 'notes.private.stop' : 'notes.private.start'),
+        onSelect: () => onPrivate(!note.private),
+      });
+    }
+    // A private note has no link and becomes no doc.
+    if (sharing && !note.private) {
       if (sharing.share?.state === 'active') {
         items.push(
           { key: 'shareCopy', label: t('share.copy'), onSelect: sharing.onCopy },
@@ -146,10 +162,15 @@ export function NoteRow({
         items.push({ key: 'shareCreate', label: t('share.create'), onSelect: sharing.onCreate });
       }
     }
-    items.push(
-      { key: 'promote', label: t('notes.promoteTip'), onSelect: onPromote },
-      { key: 'delete', label: t('notes.deleteTip'), separatorBefore: true, onSelect: onDelete },
-    );
+    if (!note.private) {
+      items.push({ key: 'promote', label: t('notes.promoteTip'), onSelect: onPromote });
+    }
+    items.push({
+      key: 'delete',
+      label: t('notes.deleteTip'),
+      separatorBefore: true,
+      onSelect: onDelete,
+    });
     return items;
   }
 
@@ -200,13 +221,24 @@ export function NoteRow({
             onPopOut();
           }
         }}
-        aria-label={t(note.popped ? 'notes.showPopped' : 'notes.edit', { title: heading })}
+        aria-label={
+          t(note.popped ? 'notes.showPopped' : 'notes.edit', { title: heading }) +
+          (note.private ? `, ${t('notes.private.label')}` : '')
+        }
         aria-keyshortcuts={onPopOut ? 'Meta+Shift+P' : undefined}
         className="flex min-h-0 w-full flex-1 flex-col text-left"
       >
-        <span className="block truncate pr-6 text-[14px] leading-5 font-semibold">
-          <LinkedText text={heading} />
+        <span className="flex items-center gap-1.5 pr-6 text-[14px] leading-5 font-semibold">
+          {note.private && <Icon name="lock" size="sm" className="text-ink-2 shrink-0" />}
+          <span className="min-w-0 truncate">
+            <LinkedText text={heading} />
+          </span>
         </span>
+        {note.private && (
+          <span className="text-ink-2 mt-0.5 text-[12px] leading-[17px]">
+            {t('notes.private.label')}
+          </span>
+        )}
         {preview && (
           <span className="text-ink-2 mt-0.5 line-clamp-3 text-[12px] leading-[17px]">
             <LinkedText text={preview} />

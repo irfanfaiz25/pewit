@@ -280,6 +280,9 @@ pub struct Note {
     /// Shown in its own floating window.
     #[serde(default)]
     pub popped: bool,
+    /// Only for the person: no agent, link or doc gets it (D-199).
+    #[serde(default)]
+    pub private: bool,
     #[ts(type = "number")]
     pub created_at: i64,
     #[ts(type = "number")]
@@ -673,7 +676,10 @@ pub struct SearchHit {
     pub id: String,
     pub space_id: String,
     pub title: String,
+    /// The words around the match. Empty for a private note, which shows only its title.
     pub snippet: String,
+    /// A private note (D-199).
+    pub private: bool,
 }
 
 /// What a reminder is about.

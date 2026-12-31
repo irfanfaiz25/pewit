@@ -49,6 +49,7 @@ part of life they belong to. Light enough to never think about, private enough t
 
 - Short plain-text/markdown notes, pin to top, search across Spaces.
 - Promote a note into a Doc.
+- Private notes (D-199): no agent, link, doc or check-in gets them, and lists show only the title.
 
 ### F5. Docs (markdown)
 

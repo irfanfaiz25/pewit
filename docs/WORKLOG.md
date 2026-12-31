@@ -15,6 +15,12 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-31: Private notes (first half of 22E, D-199, D-208)
+
+- "Make private" in the menu of a note, in the open note and in its own window. Agents, links and docs do not get it; a link is removed first, or the note stays as it was and says why.
+- `services/note_outlet.rs` holds the rule. Its tests ask every agent tool for a marker word, and fail when a new file starts to read notes. Migration `0026`, export version 4.
+- Next: secret text, the second half of 22E. Not tried in a built app yet (`TESTING.md`).
+
 ## 2026-12-31: A todo with room (22D, D-198, D-207)
 
 - A todo opens on the whole panel, from the list, Home, a search and a reminder, and saves by itself. `TodoEditor.tsx` is gone; every row of it is a case in `TodoView.test.tsx`, done with the keyboard alone.

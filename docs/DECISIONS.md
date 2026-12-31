@@ -2721,6 +2721,15 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **A popover of our own,** since a menu holds no fields. No library: placing and layers are those of the menus.
 - Alternatives: a row of calls for Undo (a stop in between leaves half); reminders relative to the due time (a new column and a new rule for the scheduler; worth it when somebody asks).
 
+## D-208: Where a private note is kept back (2026-12-31, accepted; details of D-199)
+
+- **One function, `leaving(note, outlet)`,** asked by agents, links and docs. The two queries that give text without a note (search, Trash) leave the words out themselves. A test lists every file that reads notes, so a new one fails until somebody has looked at it.
+- **A link goes first, and really.** The service has to say that it is gone; one that still waits to be removed counts too. Offline the note stays as it was, because "private" with a page that still opens would be a lie.
+- **It becomes no doc** until it stops being private: a doc is a file that agents and links can read. "Make tasks" stays, since the person picks the words and sees the tasks first.
+- **An export holds it, marked as private.** The version is 4, so an older Pewit refuses the file instead of showing such notes to agents. What an agent read before is with the agent; no lock takes that back.
+- **An untitled one is called "Untitled note"** everywhere, never by its first line.
+- Alternatives: leave the link and only warn (nobody reads it twice); hide its title from the person too (then it cannot be found).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

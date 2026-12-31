@@ -143,6 +143,8 @@ whitelist rules as `~/.claude`, links are not followed, and a path is a hash in 
 profiles because their `settings.json` is a link to `~/.claude/settings.json`. Each config folder gets its own limits file, named by a hash of the folder
 path (`CLAUDE_CONFIG_DIR`), never the path itself (D-123).
 
+**Private notes (D-199, D-208):** a note marked private is left out of every answer to an agent and cannot get a link or become a doc. A live link is removed from the service before the note counts as private. It is not encrypted: the database, backups and an export hold it as text, and what an agent read before is not taken back.
+
 **Agents that change what exists (D-136):** `todo_update`, `note_append`, `note_edit` and `doc_edit` are off until you
 turn them on for an agent, are not part of "Read and add", and are in the same transaction as their log entry. An edit is
 found by its exact text and refused unless it matches once, so a note or doc cannot be overwritten, only changed in the

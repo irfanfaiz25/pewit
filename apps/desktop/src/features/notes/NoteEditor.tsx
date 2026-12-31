@@ -39,6 +39,8 @@ export interface NoteEditorProps {
   /** It was left without a word. The words from before are stored again by then, so this can be undone. */
   onEmptied: () => void;
   onColor?: (color: NoteColor) => void;
+  /** Makes the note private, or stops that (D-199). */
+  onPrivate?: (on: boolean) => void;
   /** Turns the selected text (or the whole note) into tasks; the note is saved and closed first. */
   onMakeTasks?: (text: string) => void;
   onPopOut?: () => void;
@@ -63,6 +65,7 @@ export function NoteEditor({
   onChanged,
   onEmptied,
   onColor,
+  onPrivate,
   onMakeTasks,
   onPopOut,
 }: NoteEditorProps) {
@@ -246,6 +249,19 @@ export function NoteEditor({
           >
             <Icon name="listChecks" size="sm" />
             <Label>{t('notes.makeTasks')}</Label>
+          </button>
+        )}
+        {onPrivate && (
+          <button
+            type="button"
+            aria-pressed={note.private}
+            title={t('notes.private.tip')}
+            aria-label={t('notes.private.label')}
+            onClick={() => onPrivate(!note.private)}
+            className={`${ACTION} aria-pressed:text-ink`}
+          >
+            <Icon name="lock" size="sm" />
+            <Label>{t(note.private ? 'notes.private.on' : 'notes.private.start')}</Label>
           </button>
         )}
         <span className="flex-1" />
