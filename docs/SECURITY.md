@@ -94,7 +94,7 @@ taken back, and every picture is noted before it is sent, so none stays behind u
 
 **The keys 1 and 2 (D-215):** Pewit holds them as global shortcuts only between asking for a new finding and the first press of the mouse, or Esc. It hears that they were pressed and nothing else of the keyboard, so no permission is needed.
 
-**Recordings (D-214):** nothing in one can be covered, so the card says that before it is saved and Share counts them. Pewit does not record itself, but for ordinary windows of its own that are open already. It stops when the screen locks, sleeps or is another user's, and what comes after Stop is not in the file. What is cut away is not in it either, since the file is written anew. Nothing says when or on what it was made. Agents get only the first frame, with its covers. In a link each part is bound to its place, so parts cannot be swapped or left out unnoticed. The panels that choose and stop it can read neither the recording nor any data.
+**Recordings (D-214):** nothing in one can be covered, so the card says that before it is saved and Share counts them. Pewit does not record itself, but for ordinary windows of its own that are open already. It stops when the screen locks, sleeps or is another user's, and a count that runs just then is ended too, so none starts while nobody looks (22K). What comes after Stop is not in the file. What is cut away is not in it either, since the file is written anew. Nothing says when or on what it was made. A recording in an import can hold anything, so it is read without a decoder and refused unless it is one silent H.264 track of at most 30 seconds and 8 MiB. Agents get only the first frame, with its covers. In a link each part is bound to its place, so parts cannot be swapped or left out unnoticed. The panels that choose and stop it can read neither the recording nor any data.
 
 **The developer's page (D-163):** `blob:` in `img-src` and `media-src` is all its CSP gained, for pictures and recordings decrypted in the page; scripts, styles and connections stay
 `'self'`. The bytes must start like a PNG, JPEG or MP4, so an SVG or HTML is never shown, and the type is set by the page, not by the sender. Every
@@ -114,13 +114,13 @@ link ends it. A link from before the update takes none until the person switches
 
 ## macOS permissions
 
-| Permission       | When requested                   | Why                                                |
-| ---------------- | -------------------------------- | -------------------------------------------------- |
-| Notifications    | First time a reminder is created | Deliver reminders                                  |
-| Screen Recording | First capture                    | OCR/QR, or a finding's picture, of a screen region |
-| Automation       | "Fill in from …" on a finding    | The address and title of the page, per browser     |
-| Login item       | Only if the user enables it      | Launch at login                                    |
-| Camera           | The button in the mirror         | Show the person themselves (D-170)                 |
+| Permission       | When requested                   | Why                                                             |
+| ---------------- | -------------------------------- | --------------------------------------------------------------- |
+| Notifications    | First time a reminder is created | Deliver reminders                                               |
+| Screen Recording | First capture                    | OCR/QR, or a finding's picture or recording, of a screen region |
+| Automation       | "Fill in from …" on a finding    | The address and title of the page, per browser                  |
+| Login item       | Only if the user enables it      | Launch at login                                                 |
+| Camera           | The button in the mirror         | Show the person themselves (D-170)                              |
 
 No Accessibility, Full Disk Access, contacts, location or microphone.
 

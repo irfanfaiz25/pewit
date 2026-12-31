@@ -16,17 +16,18 @@ it can reach, and how you can check it yourself. It is the long form of the prom
 
 ## What Pewit stores, and where
 
-| What                                      | Where                                                                                     |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Spaces, todos, notes, reminders, settings | One SQLite file in `~/Library/Application Support/app.pewit.desktop/`                     |
-| Daily backups (the last 7)                | `backups/` in the same folder                                                             |
-| Crash reports (only if Pewit crashes)     | `logs/` in the same folder, the newest 10; shown in Settings, About; never sent           |
-| Docs                                      | `~/Documents/Pewit/` by default, or the folder you choose in Settings                     |
-| Web view caches                           | `~/Library/WebKit/app.pewit.desktop` and `~/Library/Caches/app.pewit.desktop` (system)    |
-| A picture of the screen area you select   | To read text: a temporary file, deleted at once, whatever happens next                    |
-| Prayer times of the city you picked       | In the same SQLite file; last year, this one and the next, and one city only              |
-| Pictures and recordings of findings       | `findings/` in the data folder, until 30 days after the finding was done and last changed |
-| What developers wrote about a finding     | In the same SQLite file with your replies, at most 50 for one finding                     |
+| What                                      | Where                                                                                         |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Spaces, todos, notes, reminders, settings | One SQLite file in `~/Library/Application Support/app.pewit.desktop/`                         |
+| Daily backups (the last 7)                | `backups/` in the same folder                                                                 |
+| Crash reports (only if Pewit crashes)     | `logs/` in the same folder, the newest 10; shown in Settings, About; never sent               |
+| Docs                                      | `~/Documents/Pewit/` by default, or the folder you choose in Settings                         |
+| Web view caches                           | `~/Library/WebKit/app.pewit.desktop` and `~/Library/Caches/app.pewit.desktop` (system)        |
+| A picture of the screen area you select   | To read text: a temporary file, deleted at once, whatever happens next                        |
+| Prayer times of the city you picked       | In the same SQLite file; last year, this one and the next, and one city only                  |
+| Pictures and recordings of findings       | `findings/` in the data folder, until 30 days after the finding was done and last changed     |
+| Secret text in notes                      | In the same SQLite file, encrypted for this Mac's chip; an export has it only with a password |
+| What developers wrote about a finding     | In the same SQLite file with your replies, at most 50 for one finding                         |
 
 What you export (Settings, Data) goes where you choose.
 
@@ -87,9 +88,20 @@ which can hold private data (D-160). You see all of it on the card and can chang
 picture as it was, a copy with your marks and covers drawn in, and a small one, on this Mac only. A cover hides what is under it in the copies; the
 original still has it, so you can move the cover later, and an export of your data has the originals. "Copy for an AI agent" puts text with the path of the
 marked copy on the clipboard; Pewit sends it nowhere. Settings → Docs and data shows how much room the pictures take.
-**A recording** of a finding is of the area you draw, for as long as you let it run and 30 seconds at most, without sound. You see how long it runs and can stop it at any time; it stops by itself when the screen locks or sleeps. Nothing in it can be covered, and Pewit tells you before you save it. What you cut away is gone.
+
+**A recording** of a finding is of the area you draw, for as long as you let it run and 30 seconds at most, without sound. You see how long it runs and can stop it at any time; it stops by itself when the screen locks or sleeps, and none starts then. Nothing in it can be covered, and Pewit tells you before you save it. What you cut away is gone.
 It is kept and deleted with the finding's pictures, and is in an export of your data. In a link it is sent whole, encrypted the same way. AI agents get only its first picture.
 While you are testing, Pewit keeps which Space and project you chose and when that began, until you finish; there is no record of your hours.
+
+**Secret text in a note (D-200, D-210).** What you hide is taken out of the note's text and kept apart, encrypted with a key that only the chip of
+this Mac can use. macOS asks for Touch ID or your password before it is shown or copied; Pewit never sees either. AI agents, links, docs and search
+do not get it. A link you made before still has it until you update or remove it, and older backups have it as text until they are deleted (after 7
+days, or at once with "Delete old backups"). What you copy leaves the clipboard after a minute, but another app can read it until then. On another Mac it
+cannot be opened: an export with a password is the only way to move it, and a forgotten password cannot be recovered. To offer once to hide a password,
+Pewit looks at the note's text on your Mac when you close it, and keeps only that it asked.
+
+**Private notes (D-199).** A private note is not given to AI agents and cannot be shared; a link it had is removed first. It is not encrypted: the
+database, backups and an export hold it as text. What an agent read before you made it private is not taken back.
 
 ## What can leave your Mac
 
@@ -122,7 +134,7 @@ When you press **Create link** on a doc, a note, a list of todos or findings, an
   You can remove a link at any time (Settings, Sharing), and deleting the doc or note removes its links too.
 - **Updating by itself:** only for a link whose "Update automatically when I save" you turned on (off by default). Then Pewit sends the new encrypted copy about a minute after you save, at most once a minute, and nothing while the text has not changed.
 - **Findings:** a link of findings sends the text, the project, where each was seen (app, page, address, system) and the picture with your marks, encrypted the same way; what you
-  covered is not in it, and the original never leaves. It works for 1, 7 or 30 days or until everything is done: then Pewit keeps it alive while something is not
+  covered is not in it, and the original never leaves. A recording is sent whole, since nothing in one can be covered; the link says how many there are before you make it. It works for 1, 7 or 30 days or until everything is done: then Pewit keeps it alive while something is not
   done, and it ends 30 days after Pewit last ran. "Done", "returned" and deletions are sent by themselves; other changes when you press Update link.
 - **Off switch:** a setting turns sharing off; then Pewit never contacts the share service. Offline, the button
   says it needs internet and everything else works as usual.
@@ -184,14 +196,14 @@ link, with the name you gave the agent. Undo works only until it has left. Detai
 
 ## Permissions
 
-| Permission       | When it is asked                   | Why                                                                            |
-| ---------------- | ---------------------------------- | ------------------------------------------------------------------------------ |
-| Screen Recording | The first time you read the screen | To read text or a QR code in the area you select. Nothing is recorded or kept. |
-| Notifications    | The first time you add a reminder  | To show the reminder when it is due                                            |
-| Calendars        | Only if you turn on Next up        | To show your next meeting on Home, and a prayer in it. Events are not stored.  |
-| Automation       | Only from "Fill in from …"         | To note the address of the page you found something on. Asked per browser.     |
-| Login item       | Only if you turn it on in Settings | To start Pewit when you log in                                                 |
-| Camera           | Only from the button in the mirror | To show you yourself. Nothing is recorded, kept or sent.                       |
+| Permission       | When it is asked                                     | Why                                                                                                                       |
+| ---------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Screen Recording | The first time you read the screen or take a finding | For the area you select: to read text or a QR code, which is not kept, or for a finding's picture or recording, which is. |
+| Notifications    | The first time you add a reminder                    | To show the reminder when it is due                                                                                       |
+| Calendars        | Only if you turn on Next up                          | To show your next meeting on Home, and a prayer in it. Events are not stored.                                             |
+| Automation       | Only from "Fill in from …"                           | To note the address of the page you found something on. Asked per browser.                                                |
+| Login item       | Only if you turn it on in Settings                   | To start Pewit when you log in                                                                                            |
+| Camera           | Only from the button in the mirror                   | To show you yourself. Nothing is recorded, kept or sent.                                                                  |
 
 Pewit does not ask for Accessibility, Full Disk Access, contacts, location or microphone.
 

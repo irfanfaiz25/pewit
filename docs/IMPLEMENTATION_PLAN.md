@@ -2284,10 +2284,12 @@ Exit: 30 s of a checkout on a 5K display reach a developer over a slow connectio
 
 #### 22K: Hardening and release
 
-- [ ] Two reviews of the code: native, data and agents; interface and page. What they find is fixed with a test. 22F has had its own.
-- [ ] `SECURITY.md` and `PRIVACY.md`: private notes, secrets, the new tools, recordings.
-- [ ] Budgets against beta.21 (`PERFORMANCE.md`): CPU at rest, memory with the viewer and a recording closed again, opening the card, a tab with 500 todos.
-- [ ] An update from beta.21 with made-up data and with the author's own, after a backup: nothing lost, live links readable, no agent can do more than before.
+- [x] Two reviews of the code: native, data and agents; interface and page. What they find is fixed with a test. 22F has had its own. Three findings, one of them real.
+- [x] `SECURITY.md` and `PRIVACY.md`: private notes, secrets, the new tools, recordings.
+- [x] Budgets against beta.21 (`PERFORMANCE.md`): CPU at rest, opening the card, a tab with 500 todos.
+- [ ] Memory with the viewer and a recording closed again: by hand, since both need a person (`TESTING.md`, Recording).
+- [x] An update from beta.21 with made-up data: nothing lost, and an agent has the switches it had.
+- [ ] The same with the author's own data, after a backup, and a live link that is opened before and after.
 - [ ] By hand on a real build: the new lists in `TESTING.md`, and what is still open from beta.18 to beta.21 (a Mac with a Touch Bar, VoiceOver, a click on a real notification).
 - [ ] The round that beta.21 still owes: one tester, one developer, 10 findings, one of them tall, one with a recording.
 - [ ] Page to production with the smoke test, then the app as in `RELEASING.md`, after the author's word.

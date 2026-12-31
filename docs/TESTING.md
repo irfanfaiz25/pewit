@@ -1547,6 +1547,8 @@ Automated: `domain::findings::recording`, `native::movie` (real files), `native:
 - [ ] From the menu bar, the tab and a card: draw an area, move it, pull a corner, Enter. The frame, the dim, the bar and the notch are not in the recording; clicks reach the app under it, and the keyboard stays there.
 - [ ] Stop at the bar, in the notch, with ⌃⌥B and from the menu bar; Discard; and once let it run to 30 s.
 - [ ] While it records: a reminder comes, and a sticky note is open. Neither is in it. A window of Settings that was open is.
+- [ ] Lock the screen while the three seconds count: after unlocking, nothing was recorded and the choosing is gone (22K).
+- [ ] `footprint -p <pid>` of Pewit and its WebKit helpers before, with the viewer or a recording on its card open, and after closing: it comes back to about what it was (22K).
 - [ ] Lock the screen while it records: the card has what was there until then. Lock it while macOS asks for the permission: nothing is recorded.
 - [ ] On a second display with another scale; unplug it while it records.
 - [ ] `kill -9` Pewit while it records: the purple sign of macOS goes, and after a restart no draft and no file is left.

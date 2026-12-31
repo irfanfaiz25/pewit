@@ -15,6 +15,14 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2027-01-01: Reviews, privacy page and budgets before beta.22 (22K, part 1)
+
+- Two reviews of the code found no way for a private note, a secret or another Space to get out. Three findings, all mended with tests: when the screen was locked while an area was chosen, the count went on and the recording began with nobody looking; a recording in a hand-made import file could be damaged when it was read in; and a window was lit under the buttons of the chooser, where a click does not choose it.
+- `PRIVACY.md` said nothing about secret text and private notes, and still said that nothing taken from the screen is kept. Both are right now. `SECURITY.md` has what an import may hold.
+- Measured against beta.21: CPU and memory at rest are the same, the page opens about 20 ms later. Memory is over the budget with much data, in both (KI-075).
+- An update from beta.21 with made-up data lost nothing, and the agent in it can write no more than before.
+- Open, and for a person: the lists by hand, the update with the author's own data, the round with a tester and a developer. Then the page to production and the release, after the author's word.
+
 ## 2027-01-01: A quiet place for pictures on their way (D-217)
 
 - The developer's page shows a still block of the right size with a ring until a picture is there, instead of the browser's broken sign. The large view and a recording have the ring too. A new test holds the pictures back and compares the size before and after, for five shapes in Chromium and WebKit.
