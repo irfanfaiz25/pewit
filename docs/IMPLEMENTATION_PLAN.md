@@ -2256,7 +2256,7 @@ Built as D-212 says. Still to do by hand: the list "Findings for agents" in `TES
 #### 22I: Ramadan and Jumat
 
 - [x] **In Ramadan** the tab and Home count down to imsak in the night and to Maghrib in the day, named "Imsak" and "Buka puasa". The prayers go on as they are. The times are the ones that are stored already; no new request.
-- [x] **When it begins** is not ours to say (D-205). The calendar of macOS (Umm al-Qura) gives a day, 8 February to 8 March 2027 (9 March is Eid), and the government may decide on another. From five days before, one question: "Ramadan starts on Monday 8 February?", with Yes and one day later. It can be changed in Settings, also its end, and turned off.
+- [x] **When it begins** is not ours to say (D-205). The calendar of macOS (Umm al-Qura) gives a day, 8 February to 8 March 2027, and the government may decide on another. From five days before, one question: "Ramadan starts on Monday 8 February?", with Yes and one day later. It can be changed in Settings, also its end, and turned off.
 - [x] Reminders, each off until picked: before imsak (10, 30 or 60 minutes) and at Maghrib. They follow the rules of the others: never twice, never late, in the queue with the rest.
 - [x] A wait over midnight, the first and last day, a trip from WIB to WIT, a missing day ("Estimate"): each has a test with a false clock.
 - [x] **"Jumat"** in the place of Dzuhur on Fridays, everywhere it is named: tab, Home, closed notch, messages, the question, a meeting. With a switch, because not everyone prays it.

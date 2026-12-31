@@ -2785,7 +2785,8 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **Without an answer nothing about Ramadan is shown or said.** A countdown on a day that is not one of fasting is worse than none. The question is one message a year and then waits where prayer times are.
 - **"One day later" keeps the last day of the calendar,** unless the month would have fewer than 29 days. The start and the end are decided apart; both can be changed in Settings. A last day the person chose stays when the first one moves.
 - **On Home the news of an update comes first.** The question can stay open for weeks and also waits in the tab and in Settings.
-- **The calendar says 8 February to 8 March 2027, 29 days.** The plan said 9 March, which is Eid.
+- **Pewit follows the calendar of macOS, which for 2027 is that of Muhammadiyah too:** 8 February to 8 March, 29 days, Eid on 9 March (the author's choice). The calendar of Kemenag expects 30 days and Eid on
+  10 March; the government decides shortly before. Who follows that sets the last day to 9 March in Settings. A question on the 29th day ("Fasting tomorrow?") was offered and not taken.
 - **A name is not a prayer.** `TimeName` (Jumat, Imsak, Buka puasa) is what a time is called; what is picked, marked and remembered stays Dzuhur or Maghrib. So the switch loses nothing, and a message is never said twice under two names.
 - **Imsak is only announced before it,** never "has begun": it is a caution, not a prayer. At Maghrib one message, "Time to break the fast", takes the place of the one of Maghrib.
 - **Jumat and Ramadan are on at first, their reminders off.** The first is a name, and the second asks before it does anything.

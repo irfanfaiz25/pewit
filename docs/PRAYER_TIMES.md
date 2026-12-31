@@ -151,7 +151,7 @@ changes: the prayer that is picked, marked and remembered is still Dzuhur, and S
 **Ramadan** (22I, D-205, D-213). The tab counts down to imsak in the night and to Maghrib ("Buka puasa") in the day, with the next prayer on a line of its own. Home has the same under its headline. The closed notch
 also counts the last 10 minutes before imsak, and calls Maghrib "Buka puasa". The times are the stored ones; there is no new request.
 
-- **When it begins** is what the person says. The calendar of macOS (Umm al-Qura) gives a day, for 2027 Monday 8 February with 29 days, so the last day of fasting is 8 March. The government may decide on another.
+- **When it begins** is what the person says. The calendar of macOS (Umm al-Qura) gives a day, for 2027 Monday 8 February with 29 days, so the last day of fasting is 8 March, as Muhammadiyah has it. Kemenag expects 30 days, until 9 March, and decides shortly before; Settings can move the last day.
 - **One question,** from five days before, between 09:00 and 21:00 where the city is: "Fasting Monday?", with Yes and Next day. It is said once a year. Without an answer it waits in the tab, on Home (with "Show on Home") and in Settings.
 - **Without an answer nothing about Ramadan is shown or said.** After it, Settings can move the first day (one day before the calendar's to two after) and the last (29 or 30 days), or turn it all off.
 - **A later first day** keeps the last day of the calendar, unless the month would then have fewer than 29 days.
