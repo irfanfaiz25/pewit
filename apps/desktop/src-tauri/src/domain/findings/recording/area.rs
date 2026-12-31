@@ -41,7 +41,18 @@ impl Area {
         (area.width >= MIN_SIDE && area.height >= MIN_SIDE).then_some(area)
     }
 
-    /// What is chosen before the person draws: the window in front where it is on the display, or the middle of it.
+    /// The part of a window that is on this display. `None` when that is too small.
+    pub fn of(window: Placement, display: ScreenRect) -> Option<Self> {
+        Self {
+            x: window.x - display.x,
+            y: window.y - display.y,
+            width: window.width,
+            height: window.height,
+        }
+        .on(display.width, display.height)
+    }
+
+    /// What the keyboard starts with: the window in front where it is on the display, or the middle of it.
     pub fn first(window: Option<Placement>, display: ScreenRect) -> Self {
         let middle = Self {
             x: (display.width / 6.0).round(),
@@ -50,15 +61,7 @@ impl Area {
             height: (display.height * 2.0 / 3.0).round(),
         };
         window
-            .and_then(|window| {
-                Self {
-                    x: window.x - display.x,
-                    y: window.y - display.y,
-                    width: window.width,
-                    height: window.height,
-                }
-                .on(display.width, display.height)
-            })
+            .and_then(|window| Self::of(window, display))
             .unwrap_or(middle)
     }
 }
@@ -129,7 +132,7 @@ mod tests {
     }
 
     #[test]
-    fn it_starts_with_the_window_in_front() {
+    fn the_keyboard_starts_with_the_window_in_front() {
         let window = |x, y| Placement {
             x,
             y,

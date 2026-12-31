@@ -108,7 +108,7 @@ part of life they belong to. Light enough to never think about, private enough t
 - "Copy summary" of a project or a Space: how many are done, ready, returned and urgent, the urgent ones by name, and the link when there is one.
 - Up to 6 pictures in a finding, in the order of the steps, each with its own marks. They also come from files, by dropping, and with paste. A finding can have none.
 - While choosing a part of the screen, 1 takes a picture (as it begins) and 2 a recording. A hint low on the screen says so until the person begins to select.
-- One recording of the screen in a finding, up to 30 s without sound, of an area the person draws. It is played on the card before it is saved, and its start and end can be cut. Nothing in it can be covered, and the card says so. The developer plays it on the page.
+- One recording of the screen in a finding, up to 30 s without sound, of an area the person draws or a window they click. It starts by itself after three seconds. It is played on the card before it is saved, and its start and end can be cut. Nothing in it can be covered, and the card says so. The developer plays it on the page.
 - A number on a picture counts by itself (1 to 99), and a text has up to 40 characters. Both read on any picture and look the same on the card, in the list and on the page.
 - "Copy for an AI agent" gives text with the path of each marked picture and asks to talk before code is changed.
 - Pictures go from this Mac 30 days after a finding is done and was last changed.
@@ -180,7 +180,7 @@ table copies it). The four global shortcuts are set in the same tab.
 | Cmd+Z, Shift+Cmd+Z        | A finding's card                | Undo or redo a mark                            |
 | Cmd+U                     | A finding's card                | Urgent, or not any more                        |
 | 1, 2                      | A new finding, before selecting | Take a picture, or a recording                 |
-| Enter, Esc                | Choosing an area                | Start recording, or cancel                     |
+| Enter, Esc                | Choosing an area                | Take the front window, then start; or cancel   |
 | Arrows, Shift+arrows      | Choosing an area                | Move the area, or resize it                    |
 | Space                     | A new recording                 | Play or pause                                  |
 | Arrows, Shift+arrows      | A mark                          | Move it, or resize it                          |

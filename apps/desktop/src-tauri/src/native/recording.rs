@@ -54,12 +54,14 @@ pub struct RecordingNow {
 }
 
 /// What a panel to choose on starts with.
-#[derive(Debug, Clone, Copy, Serialize, TS)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct RecordingStart {
-    /// The area that is chosen already; only one display has it.
-    pub area: Option<Area>,
+    /// What the keyboard starts with; only one display has it. Nothing is chosen yet.
+    pub suggested: Option<Area>,
+    /// The windows on this display from the front to the back: a click chooses one.
+    pub windows: Vec<Area>,
     pub max_ms: u32,
     /// The part of this display where the hint about the keys stands (`taking.rs`); nothing goes there.
     pub hint: Option<Area>,
@@ -75,7 +77,7 @@ enum End {
 struct Display {
     id: u32,
     bounds: ScreenRect,
-    area: Option<Area>,
+    suggested: Option<Area>,
 }
 
 impl Display {
@@ -90,6 +92,7 @@ enum Phase {
     None,
     Choosing {
         displays: Vec<Display>,
+        windows: Vec<Placement>,
         chosen: Sender<Option<(Display, Area)>>,
     },
     /// macOS was asked to begin, and may ask the person something first.
@@ -154,6 +157,7 @@ impl Recordings {
         if let Phase::Choosing {
             displays,
             chosen: answer,
+            ..
         } = &*self.lock()
         {
             let picked = chosen.and_then(|(id, area)| {
@@ -193,14 +197,14 @@ fn displays() -> Vec<Display> {
                     width: bounds.size.width,
                     height: bounds.size.height,
                 },
-                area: None,
+                suggested: None,
             }
         })
         .collect()
 }
 
-/// The displays, with an area on the one where the window in front is, or else the pointer.
-fn with_area(
+/// The displays, with a suggestion on the one where the window in front is, or else the pointer.
+fn with_suggestion(
     mut displays: Vec<Display>,
     front: Option<Placement>,
     pointer: (f64, f64),
@@ -220,7 +224,7 @@ fn with_area(
         })
         .unwrap_or_default();
     if let Some(display) = displays.get_mut(at) {
-        display.area = Some(Area::first(front, display.bounds));
+        display.suggested = Some(Area::first(front, display.bounds));
     }
     displays
 }
@@ -278,13 +282,14 @@ async fn choose(app: &AppHandle, front: Option<Placement>) -> Option<(Display, A
     let (chosen, mut answer) = channel(1);
     let start = app.clone();
     on_main(app, move |app| {
-        let found = with_area(displays(), front, super::finding_card::pointer(app));
+        let found = with_suggestion(displays(), front, super::finding_card::pointer(app));
         if found.is_empty() {
             let _ = chosen.try_send(None);
             return;
         }
         start.state::<Recordings>().set(Phase::Choosing {
             displays: found.clone(),
+            windows: super::front::window_places(),
             chosen,
         });
         for display in &found {
@@ -305,9 +310,9 @@ async fn choose(app: &AppHandle, front: Option<Placement>) -> Option<(Display, A
         if let Some(frame) = bar {
             make(app, BAR, "bar", frame);
         }
-        // The one with the area gets the keyboard.
+        // The one with the suggestion gets the keyboard.
         let mut order = found;
-        order.sort_by_key(|display| display.area.is_some());
+        order.sort_by_key(|display| display.suggested.is_some());
         for display in order {
             if let Ok(panel) = app.get_webview_panel(&display.label()) {
                 panel.show_and_make_key();
@@ -434,12 +439,23 @@ fn display_of(window: &Window) -> Option<u32> {
 #[tauri::command]
 pub fn record_start(app: AppHandle, window: Window) -> RecordingStart {
     let id = display_of(&window);
-    let display = match &*app.state::<Recordings>().lock() {
-        Phase::Choosing { displays, .. } => displays.iter().find(|one| Some(one.id) == id).copied(),
-        _ => None,
+    let (display, windows) = match &*app.state::<Recordings>().lock() {
+        Phase::Choosing {
+            displays, windows, ..
+        } => (
+            displays.iter().find(|one| Some(one.id) == id).copied(),
+            windows.clone(),
+        ),
+        _ => (None, Vec::new()),
     };
     RecordingStart {
-        area: display.and_then(|one| one.area),
+        suggested: display.and_then(|one| one.suggested),
+        windows: display.map_or_else(Vec::new, |one| {
+            windows
+                .into_iter()
+                .filter_map(|window| Area::of(window, one.bounds))
+                .collect()
+        }),
         hint: display.and_then(|one| app.state::<Hint>().on(one.bounds)),
         max_ms: MAX_MS,
     }
@@ -490,7 +506,7 @@ mod tests {
                 width: 900.0,
                 height: 600.0,
             },
-            area: None,
+            suggested: None,
         }
     }
 
@@ -502,10 +518,10 @@ mod tests {
     };
 
     #[test]
-    fn the_area_starts_where_the_window_in_front_is() {
+    fn the_suggestion_is_where_the_window_in_front_is() {
         let all = || vec![display(1, 0.0), display(2, 900.0)];
         let on = |displays: Vec<Display>| -> Vec<bool> {
-            displays.iter().map(|one| one.area.is_some()).collect()
+            displays.iter().map(|one| one.suggested.is_some()).collect()
         };
         let window = Placement {
             x: 1000.0,
@@ -514,12 +530,15 @@ mod tests {
             height: 300.0,
         };
         assert_eq!(
-            on(with_area(all(), Some(window), (5.0, 5.0))),
+            on(with_suggestion(all(), Some(window), (5.0, 5.0))),
             [false, true]
         );
-        assert_eq!(on(with_area(all(), None, (5.0, 5.0))), [true, false]);
-        assert_eq!(on(with_area(all(), None, (-50.0, 5.0))), [true, false]);
-        assert!(with_area(vec![], None, (0.0, 0.0)).is_empty());
+        assert_eq!(on(with_suggestion(all(), None, (5.0, 5.0))), [true, false]);
+        assert_eq!(
+            on(with_suggestion(all(), None, (-50.0, 5.0))),
+            [true, false]
+        );
+        assert!(with_suggestion(vec![], None, (0.0, 0.0)).is_empty());
     }
 
     #[test]
@@ -528,6 +547,7 @@ mod tests {
         let (chosen, mut answer) = channel(1);
         recordings.set(Phase::Choosing {
             displays: vec![display(7, 0.0)],
+            windows: vec![],
             chosen,
         });
         let small = Area { width: 3.0, ..AREA };

@@ -266,8 +266,9 @@ html[data-window='record'] body {
   cursor: crosshair;
   touch-action: none;
 }
+/* Lighter until something is drawn: then all but that goes dark. */
 .record-choose[data-empty] {
-  background: color-mix(in srgb, var(--bg-notch) 36%, transparent);
+  background: color-mix(in srgb, var(--bg-notch) 14%, transparent);
 }
 .record-area {
   position: absolute;
@@ -279,12 +280,35 @@ html[data-window='record'] body {
 .record-choose .record-area {
   /* Nearly clear: macOS lets clicks through where a window has nothing at all. */
   background: color-mix(in srgb, var(--bg-notch) 2%, transparent);
-  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--bg-notch) 36%, transparent);
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--bg-notch) 48%, transparent);
   cursor: move;
+}
+.record-choose .record-area[data-drawing] {
+  cursor: crosshair;
+}
+/* The window a click would choose. */
+.record-choose .record-area[data-window] {
+  background: color-mix(in srgb, var(--accent-fill) 14%, transparent);
+  box-shadow: none;
+  pointer-events: none;
+}
+.record-size {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 99px;
+  background: var(--bg-notch);
+  color: var(--ink-1);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
 .record-area[data-started] {
   position: fixed;
   outline-width: 3px;
+  /* Clicks go through it, and Pewit is not in the recording. */
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--bg-notch) 30%, transparent);
 }
 .record-grip {
   position: absolute;
@@ -338,6 +362,9 @@ html[data-window='record'] body {
   background: var(--bg-notch);
   color: var(--ink-1);
   font-size: 13px;
+}
+.record-pill[hidden] {
+  display: none;
 }
 .record-pill {
   position: absolute;

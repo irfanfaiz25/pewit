@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PILL, between, moved, pillAt, resized } from './area';
+import { PILL, SIZE, between, isEnough, moved, pillAt, resized, sizeAt, windowAt } from './area';
 import { isWhole, movedEnd, wholeOf } from './cut';
 import { clock, lengthOf } from './time';
 
@@ -14,7 +14,22 @@ describe('the area to record', () => {
     expect(between({ x: 800, y: 500 }, { x: 990, y: 700 }, SCREEN)).toEqual({
       ...{ x: 800, y: 500, width: 100, height: 100 },
     });
-    expect(between({ x: 10, y: 20 }, { x: 60, y: 300 }, SCREEN)).toBeNull();
+    expect(isEnough(area)).toBe(true);
+    expect(isEnough(between({ x: 10, y: 20 }, { x: 60, y: 300 }, SCREEN))).toBe(false);
+  });
+
+  it('can be a window: the first one at that point', () => {
+    const all = [AREA, { x: 0, y: 0, width: 900, height: 300 }];
+    expect(windowAt(all, { x: 100, y: 100 })).toBe(AREA);
+    expect(windowAt(all, { x: 400, y: 100 })).toBe(all[1]);
+    expect(windowAt(all, { x: 400, y: 300 })).toBeNull();
+  });
+
+  it('tells its size beside the pointer, never off the display', () => {
+    expect(sizeAt({ x: 100, y: 100 }, SCREEN)).toEqual({ x: 112, y: 112 });
+    expect(sizeAt({ x: 890, y: 590 }, SCREEN)).toEqual({
+      ...{ x: 890 - 12 - SIZE.width, y: 590 - 12 - SIZE.height },
+    });
   });
 
   it('stops at the edges, whole when it is moved and never too small when it is resized', () => {
@@ -45,6 +60,8 @@ describe('the area to record', () => {
     const hint = { x: 334, y: 536, width: 232, height: 40 };
     const whole = { x: 0, y: 0, width: 900, height: 600 };
     expect(pillAt(whole, SCREEN, hint).y).toBe(536 - 12 - PILL.height);
+    expect(pillAt(null, SCREEN, hint).y).toBe(536 - 12 - PILL.height);
+    expect(pillAt(null, SCREEN).y).toBe(600 - 36 - PILL.height);
     expect(pillAt(AREA, SCREEN, hint)).toEqual(pillAt(AREA, SCREEN));
     // Beside it there is room.
     const small = { x: 0, y: 460, width: 64, height: 70 };

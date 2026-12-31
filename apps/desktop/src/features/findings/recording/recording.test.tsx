@@ -9,10 +9,15 @@ import { TakingHint } from './TakingHint';
 
 const AREA: Area = { x: 100, y: 100, width: 300, height: 200 };
 
-function chooser(area: Area | null) {
+const WINDOWS: Area[] = [
+  { x: 500, y: 300, width: 200, height: 200 },
+  { x: 400, y: 200, width: 500, height: 400 },
+];
+
+function chooser(suggested: Area | null) {
   let elsewhere = () => {};
   return {
-    start: () => Promise.resolve({ area, maxMs: 30_000, hint: null }),
+    start: () => Promise.resolve({ suggested, windows: WINDOWS, maxMs: 30_000, hint: null }),
     here: vi.fn(() => Promise.resolve()),
     choose: vi.fn<ChooseAreaApi['choose']>(() => Promise.resolve()),
     onElsewhere: (callback: () => void) => {
@@ -44,46 +49,90 @@ describe('choosing what is recorded', () => {
     return { api, ...shown };
   };
 
-  it('starts with an area, which the keys move, resize and start', async () => {
+  const root = () => screen.getByRole('main');
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  it('records what was drawn after a short count, also inside the window in front', async () => {
+    vi.useFakeTimers();
     const { api, container } = await show(AREA);
+    expect(screen.getByText('Drag, or click a window')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
+    fireEvent.pointerDown(root(), { clientX: 150, clientY: 150, button: 0 });
+    // It is seen from the first points on, with its size.
+    fireEvent.pointerMove(root(), { clientX: 170, clientY: 160 });
+    expect(container.querySelector('.record-size')).toHaveTextContent('20 × 10');
+    fireEvent.pointerMove(root(), { clientX: 350, clientY: 250 });
+    fireEvent.pointerUp(root(), { clientX: 350, clientY: 250 });
+    expect(api.here).toHaveBeenCalledOnce();
+    expect(screen.getByText('starts in 3 s')).toBeVisible();
+    await wait(1000);
+    expect(screen.getByText('starts in 2 s')).toBeVisible();
+    await wait(1000);
+    expect(api.choose).not.toHaveBeenCalled();
+    await wait(1000);
+    expect(api.choose).toHaveBeenCalledExactlyOnceWith({ x: 150, y: 150, width: 200, height: 100 });
+    // Now it is only a frame.
+    expect(screen.queryByRole('button')).toBeNull();
+    press('Escape');
+    await wait(5000);
+    expect(api.choose).toHaveBeenCalledOnce();
+  });
+
+  it('chooses the window that is clicked, the one in front first', async () => {
+    const { api, container } = await show(null);
+    fireEvent.pointerMove(root(), { clientX: 550, clientY: 350 });
+    expect(container.querySelector('[data-window]')).toHaveStyle({ left: '500px' });
+    drag(root(), [550, 350], [551, 351]);
+    expect(screen.getByText('200 × 200')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(api.choose).toHaveBeenCalledExactlyOnceWith(WINDOWS[0]);
+  });
+
+  it('waits once the area is changed', async () => {
+    vi.useFakeTimers();
+    const { api } = await show(null);
+    drag(root(), [10, 10], [210, 110]);
+    drag(screen.getByTestId('record-area'), [50, 50], [60, 80]);
+    await wait(10_000);
+    expect(api.choose).not.toHaveBeenCalled();
+    press('Enter');
+    expect(api.choose).toHaveBeenCalledWith({ x: 20, y: 40, width: 200, height: 100 });
+  });
+
+  it('chooses nothing with a click beside an area, or where nothing is, or one too small', async () => {
+    const { api } = await show(null);
+    drag(root(), [10, 10], [12, 11]);
+    expect(api.here).not.toHaveBeenCalled();
+    drag(root(), [10, 10], [40, 30]);
+    expect(screen.queryByTestId('record-area')).toBeNull();
+    drag(root(), [10, 10], [210, 110]);
+    drag(root(), [550, 350], [550, 350]);
+    expect(screen.queryByTestId('record-area')).toBeNull();
+  });
+
+  it('can be done with the keys: the window in front, moved, resized and started', async () => {
+    vi.useFakeTimers();
+    const { api, container } = await show(AREA);
+    press('Enter');
     expect(screen.getByText('300 × 200')).toBeVisible();
     expect(screen.getByText('up to 30 s, no sound')).toBeVisible();
+    await wait(10_000);
+    expect(api.choose).not.toHaveBeenCalled();
+    vi.useRealTimers();
     await expectAccessible(container);
     press('ArrowRight');
     press('ArrowDown', { shiftKey: true });
     press('Enter');
     expect(api.choose).toHaveBeenCalledExactlyOnceWith({ ...AREA, x: 110, height: 210 });
-    // Now it is only a frame.
-    expect(screen.queryByRole('button')).toBeNull();
-    press('Escape');
-    press('Enter');
-    expect(api.choose).toHaveBeenCalledOnce();
   });
 
-  it('draws another one, moves it, and ignores a slip of the hand', async () => {
-    const { api } = await show(AREA);
-    drag(screen.getByRole('main'), [400, 400], [600, 500]);
-    expect(api.here).toHaveBeenCalledOnce();
-    drag(screen.getByRole('main'), [10, 10], [14, 12]);
-    expect(screen.getByText('200 × 100')).toBeVisible();
-    drag(screen.getByTestId('record-area'), [450, 450], [440, 430]);
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-    expect(api.choose).toHaveBeenCalledWith({ x: 390, y: 380, width: 200, height: 100 });
-  });
-
-  it('stays on its display after a click on another one', async () => {
+  it('has none, and no count, after one was started on another display, and Esc cancels', async () => {
+    vi.useFakeTimers();
     const { api } = await show(null);
-    drag(screen.getByRole('main'), [10, 10], [12, 11]);
-    expect(api.here).not.toHaveBeenCalled();
-    drag(screen.getByRole('main'), [10, 10], [300, 200]);
-    expect(api.here).toHaveBeenCalledOnce();
-  });
-
-  it('has none after one was started on another display, and Esc cancels', async () => {
-    const { api } = await show(AREA);
+    drag(root(), [10, 10], [210, 110]);
     act(() => api.elsewhere());
-    expect(screen.getByText('Drag to choose what to record')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled();
+    expect(screen.getByText('Drag, or click a window')).toBeVisible();
+    await wait(10_000);
     press('Enter');
     expect(api.choose).not.toHaveBeenCalled();
     press('Escape');
@@ -92,6 +141,7 @@ describe('choosing what is recorded', () => {
 
   it('leaves Enter on Cancel to the button', async () => {
     const { api } = await show(AREA);
+    press('Enter');
     fireEvent.keyDown(screen.getByRole('button', { name: 'Cancel' }), { key: 'Enter' });
     expect(api.choose).not.toHaveBeenCalled();
   });

@@ -2820,6 +2820,15 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - No new dependency, permission or request.
 - Alternatives: buttons in a bar, as ⌘⇧5 has (needs our own crosshair, and choosing a window built again); a shortcut of its own for recording (one more to remember, and to be taken by another app).
 
+## D-216: Choosing what to record works like a screenshot (2027-01-01, accepted; changes D-214 and D-215)
+
+- **Nothing is chosen at first.** An area around the window in front was there before, so a drag inside that window moved it instead of drawing. The author found that odd, and it was. That area is now only what the keyboard begins with.
+- **Drag anywhere, or click a window.** The windows come from the list macOS already gives (D-160), read once when choosing begins, so one that moves meanwhile is highlighted where it was.
+- **It starts by itself after three seconds.** This replaces "a recording still begins with Enter" of D-215: a screenshot is taken when the mouse is let go too. The seconds give time to put the pointer in place. Changing the area stops the count, because then the person is not ready.
+- **The outside stays dim while it records.** It shows what is in it better than a line does. Pewit is left out of the recording, so the dim is too, and clicks go through it.
+- The author tried it and approved it, the three seconds included. No new dependency, permission or request.
+- Alternatives: record as soon as the mouse is let go (the first second would show the pointer leaving the corner); keep Enter as the only way (one more step than a screenshot).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

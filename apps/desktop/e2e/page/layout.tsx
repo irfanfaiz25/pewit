@@ -815,7 +815,11 @@ function Hint() {
 const AREA_API: ChooseAreaApi = {
   start: () =>
     Promise.resolve({
-      area: { x: 200, y: 120, width: 640, height: 360 },
+      suggested: { x: 200, y: 120, width: 640, height: 360 },
+      windows: [
+        { x: 700, y: 80, width: 400, height: 300 },
+        { x: 100, y: 60, width: 800, height: 520 },
+      ],
       maxMs: 30_000,
       hint: null,
     }),

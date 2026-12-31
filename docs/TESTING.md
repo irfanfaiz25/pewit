@@ -1543,7 +1543,8 @@ Automated: `domain::findings::taking`, `native::taking`, `recording.test.ts(x)`,
 
 Automated: `domain::findings::recording`, `native::movie` (real files), `native::recording`, `services::finding_recordings`, `services::share_findings`, `recording.test.ts(x)` in `recording/` and `card/`, `useNotch`, `NotchPanel`, the layout tests, and for the page `recordings.test.ts` and `e2e/findings.spec.ts`. A real screen for two seconds: `cargo test --lib records_the_screen -- --ignored --nocapture`. In a real build:
 
-- [ ] From the menu bar, the tab and a card: draw an area, move it, pull a corner, Enter. The frame, the bar and the notch are not in the recording; clicks reach the app under it, and the keyboard stays there.
+- [ ] Choosing (D-216): drag inside the window in front; click a window that is partly behind another; click beside the area and draw again; let it count to the end; move the area and see that it waits. The pointer is a crosshair, also on a second display, and drawing there takes the area away from the first.
+- [ ] From the menu bar, the tab and a card: draw an area, move it, pull a corner, Enter. The frame, the dim, the bar and the notch are not in the recording; clicks reach the app under it, and the keyboard stays there.
 - [ ] Stop at the bar, in the notch, with ⌃⌥B and from the menu bar; Discard; and once let it run to 30 s.
 - [ ] While it records: a reminder comes, and a sticky note is open. Neither is in it. A window of Settings that was open is.
 - [ ] Lock the screen while it records: the card has what was there until then. Lock it while macOS asks for the permission: nothing is recorded.

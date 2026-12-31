@@ -4,6 +4,8 @@ import type { Area } from '@/lib/ipc/record';
 
 /** Less than this is no area; the same as in Rust. */
 export const MIN_SIDE = 64;
+/** The size beside the pointer. */
+export const SIZE = { width: 104, height: 26 };
 /** The pill under the area. */
 export const PILL = { width: 420, height: 44, away: 12 };
 
@@ -24,17 +26,36 @@ export interface Grip {
 const clamp = (value: number, least: number, most: number) =>
   Math.max(least, Math.min(value, Math.max(least, most)));
 
-/** The area between two points, or `null` when it is too small to be meant. */
-export function between(a: Point, b: Point, screen: Size): Area | null {
+/** Less than this is a click, not a drag. */
+const SLIP = 4;
+export const isClick = (from: Point, to: Point) =>
+  Math.abs(to.x - from.x) < SLIP && Math.abs(to.y - from.y) < SLIP;
+
+/** The area between two points, of any size: what is seen while it is drawn. */
+export function between(a: Point, b: Point, screen: Size): Area {
   const [left, right] = [Math.min(a.x, b.x), Math.max(a.x, b.x)].map((x) =>
     Math.round(clamp(x, 0, screen.width)),
   ) as [number, number];
   const [top, bottom] = [Math.min(a.y, b.y), Math.max(a.y, b.y)].map((y) =>
     Math.round(clamp(y, 0, screen.height)),
   ) as [number, number];
-  const area = { x: left, y: top, width: right - left, height: bottom - top };
-  return area.width >= MIN_SIDE && area.height >= MIN_SIDE ? area : null;
+  return { x: left, y: top, width: right - left, height: bottom - top };
 }
+
+/** Whether it is large enough to be meant. */
+export const isEnough = (area: Area) => area.width >= MIN_SIDE && area.height >= MIN_SIDE;
+
+/** The window at a point; they are from the front to the back. */
+export const windowAt = (windows: readonly Area[], { x, y }: Point): Area | null =>
+  windows.find(
+    (one) => x >= one.x && x < one.x + one.width && y >= one.y && y < one.y + one.height,
+  ) ?? null;
+
+/** Where the size stands while the person draws: beside the pointer, on the display. */
+export const sizeAt = (to: Point, screen: Size): Point => ({
+  x: to.x + 12 + SIZE.width <= screen.width ? to.x + 12 : to.x - 12 - SIZE.width,
+  y: to.y + 12 + SIZE.height <= screen.height ? to.y + 12 : to.y - 12 - SIZE.height,
+});
 
 /** Moves it as a whole; it stops at the edge of the display. */
 export const moved = (area: Area, by: Point, screen: Size): Area => ({
@@ -61,12 +82,15 @@ export function resized(area: Area, grip: Grip, by: Point, screen: Size): Area {
 }
 
 /**
- * Where the pill goes: under the area, above it, or inside at its lower edge, as the bar later (`recording/area.rs`).
+ * Where the pill goes: at the bottom while there is no area, and then under the area, above it, or inside at its lower edge, as the bar later (`recording/area.rs`).
  * Never over the `hint` about the keys: then it goes above that.
  */
 export function pillAt(area: Area | null, screen: Size, hint: Area | null = null): Point {
   const { width, height, away } = PILL;
-  if (!area) return { x: (screen.width - width) / 2, y: (screen.height - height) / 2 };
+  if (!area) {
+    const y = (hint ? hint.y : screen.height - 2 * away) - away - height;
+    return { x: (screen.width - width) / 2, y };
+  }
   const under = area.y + area.height + away;
   const above = area.y - away - height;
   const x = clamp(area.x + (area.width - width) / 2, 8, screen.width - width - 8);

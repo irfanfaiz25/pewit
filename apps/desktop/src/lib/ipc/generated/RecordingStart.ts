@@ -6,9 +6,13 @@ import type { Area } from "./Area";
  */
 export type RecordingStart = { 
 /**
- * The area that is chosen already; only one display has it.
+ * What the keyboard starts with; only one display has it. Nothing is chosen yet.
  */
-area: Area | null, maxMs: number, 
+suggested: Area | null, 
+/**
+ * The windows on this display from the front to the back: a click chooses one.
+ */
+windows: Array<Area>, maxMs: number, 
 /**
  * The part of this display where the hint about the keys stands (`taking.rs`); nothing goes there.
  */

@@ -15,6 +15,11 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2027-01-01: Choosing what to record works like a screenshot (D-216)
+
+- Drag anywhere or click a window; the outside goes dark; it records after three seconds, unless the area is changed. The dim stays while it records.
+- The author tried it in the running app and approved it. The rest of "Recording (22J)" in `TESTING.md` is still open.
+
 ## 2027-01-01: 1 for a picture, 2 for a recording (D-215)
 
 - After ⌃⌥B a hint low on the screen says that 2 records and 1 takes a picture. It goes with the first press of the mouse. The crosshair of macOS stays.

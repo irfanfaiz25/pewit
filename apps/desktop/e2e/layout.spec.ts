@@ -468,9 +468,21 @@ for (const lang of ['en', 'id']) {
 
     await page.setViewportSize({ width: 1200, height: 700 });
     await open(page, { show: 'record-area', lang });
-    await expect(place.getByText('640 × 360')).toBeVisible();
+    const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`) });
+    await page.mouse.move(300, 300);
+    await expect(place.locator('[data-window]')).toHaveCount(1);
     await whole(place.locator('.record-choose'));
-    await page.screenshot({ path: info.outputPath('area.png') });
+    await shot('area-window');
+    // Drawn inside the window in front: a new area, not a move.
+    await page.mouse.move(200, 120);
+    await page.mouse.down();
+    await page.mouse.move(840, 480, { steps: 4 });
+    await expect(place.locator('.record-size')).toHaveText('640 × 360');
+    await shot('area-drawing');
+    await page.mouse.up();
+    await expect(place.getByRole('status')).toHaveText('640 × 360');
+    await whole(place.locator('.record-choose'));
+    await shot('area');
     // The corner, then the middle of it.
     for (const [x, y, toX, toY] of [
       [840, 480, 740, 420],
@@ -486,6 +498,7 @@ for (const lang of ['en', 'id']) {
     expect(await page.evaluate(() => (window as { chosen?: unknown }).chosen)).toEqual({
       ...{ x: 220, y: 150, width: 540, height: 300 },
     });
+    await shot('area-started');
     await page.screenshot({ path: info.outputPath('frame.png') });
   });
 
