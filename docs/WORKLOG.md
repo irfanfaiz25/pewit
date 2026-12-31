@@ -27,7 +27,7 @@ Entry format:
 - An independent review found eleven things, none critical. Ten are mended: a Pewit window that opened meanwhile was in the recording; a stop while macOS was still starting was lost; a link that plays the old recording was not told about on Esc; a cover drawn during the cut was lost; the keyboard had no place after some buttons; and five smaller ones. The eleventh is mended for new findings and stays as KI-074 for saved ones.
 - **Not tried yet: a real recording.** It needs the permission and a person. No automated test records a screen or ends Pewit while it does. The list "Recording" in `TESTING.md` has both.
 - All checks pass, also the tests in WebKit and Chromium of the app and the page.
-- The page changed: it goes to dev and production before the next release of the app. An old page shows the first frame. Next: 22K, hardening and release.
+- The page changed: it is on dev since 2027-01-01, with the smoke test passed, and goes to production before the next release of the app. An old page shows the first frame. Next: 22K, hardening and release.
 
 ## 2026-12-31: Ramadan and Jumat (22I, D-213)
 
