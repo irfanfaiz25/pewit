@@ -2293,7 +2293,7 @@ Exit: 30 s of a checkout on a 5K display reach a developer over a slow connectio
 - [ ] A live link of the author's is opened before and after the update.
 - [ ] By hand on a real build: the new lists in `TESTING.md`, and what is still open from beta.18 to beta.21 (a Mac with a Touch Bar, VoiceOver, a click on a real notification).
 - [ ] The round that beta.21 still owes: one tester, one developer, 10 findings, one of them tall, one with a recording.
-- [ ] Page to production with the smoke test, then the app as in `RELEASING.md`, after the author's word.
+- [x] Page to production with the smoke test, then the app as in `RELEASING.md`, after the author's word.
 
 Exit: the author's six points are ticked in their own note, by them.
 

@@ -15,6 +15,12 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2027-01-01: Release 1.0.0-beta.22
+
+- Phase 22, 22A to 22K. The author gave the word. The page went to production first, with every smoke test ok.
+- The audit reported `minimatch` and `ws` on the day of the release, both only in development tools. `ws` is pinned in `pnpm-workspace.yaml` until miniflare asks for a mended one.
+- Released before these were tried: most lists of phase 22 in `TESTING.md`, a real agent with the new tools, a live link opened before and after the update, a round of 10 findings with a tester and a developer, a Mac with a Touch Bar, VoiceOver. What they find goes into the next beta.
+
 ## 2027-01-01: Reviews, privacy page and budgets before beta.22 (22K, part 1)
 
 - Two reviews of the code found no way for a private note, a secret or another Space to get out. Three findings, all mended with tests: when the screen was locked while an area was chosen, the count went on and the recording began with nobody looking; a recording in a hand-made import file could be damaged when it was read in; and a window was lit under the buttons of the chooser, where a click does not choose it.
