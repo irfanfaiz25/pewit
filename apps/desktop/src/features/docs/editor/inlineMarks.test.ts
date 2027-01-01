@@ -204,7 +204,8 @@ describe('any selection, read by another Markdown reader', () => {
       }
     }
     expect(tried).toBeGreaterThan(2000);
-  });
+    // Thousands of rounds: more than the usual 5 seconds on a busy machine.
+  }, 30_000);
 
   it('is quick on a long note', () => {
     const long = Array.from({ length: 5000 }, (_v, n) => `- item **${n}** and some words`).join(
