@@ -22,6 +22,7 @@ pub mod prefs;
 pub mod projects;
 pub mod reminders;
 pub mod search;
+pub mod secrets;
 pub mod series;
 pub mod settings;
 pub mod share_findings;

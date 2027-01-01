@@ -90,6 +90,47 @@ pub fn add(conn: &Connection, finding_id: &str, message: &Message) -> rusqlite::
     Ok(added)
 }
 
+/// An agent wrote this one, and it did not leave yet.
+pub fn set_unsent(conn: &Connection, finding_id: &str, id: &str) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE finding_messages SET unsent = 1 WHERE finding_id = ?1 AND id = ?2",
+        params![finding_id, id],
+    )?;
+    Ok(())
+}
+
+/// Replies that are in a list from now on, by what readers see of them: no id of a reply leaves Pewit, so none is there.
+pub fn set_leaving(
+    conn: &Connection,
+    finding_id: &str,
+    (at, text): (i64, &str),
+) -> rusqlite::Result<()> {
+    conn.prepare_cached(
+        "UPDATE finding_messages SET unsent = 0
+          WHERE finding_id = ?1 AND unsent = 1 AND at = ?2 AND text = ?3",
+    )?
+    .execute(params![finding_id, at, text])?;
+    Ok(())
+}
+
+/// Nobody knows any more what left: nothing can be taken back.
+pub fn set_all_left(conn: &Connection) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE finding_messages SET unsent = 0 WHERE unsent = 1",
+        [],
+    )?;
+    Ok(())
+}
+
+/// Takes back a reply that did not leave yet. False when it left, or is not there.
+pub fn remove_unsent(conn: &Connection, finding_id: &str, id: &str) -> rusqlite::Result<bool> {
+    let removed = conn.execute(
+        "DELETE FROM finding_messages WHERE finding_id = ?1 AND id = ?2 AND unsent = 1",
+        params![finding_id, id],
+    )?;
+    Ok(removed > 0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

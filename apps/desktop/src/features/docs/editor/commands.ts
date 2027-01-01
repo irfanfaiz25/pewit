@@ -2,6 +2,7 @@ import type { EditorState } from '@codemirror/state';
 import type { Command, KeyBinding } from '@codemirror/view';
 import type { IconName } from '@/components/ui/Icon';
 import { COMMAND_KEYS, type CommandId } from './commandKeys';
+import { makeSecret } from './secretCommand';
 import {
   bulletList,
   codeBlock,
@@ -10,6 +11,7 @@ import {
   heading,
   insideNode,
   isList,
+  isMarked,
   isText,
   isQuote,
   makeLink,
@@ -52,19 +54,19 @@ const SPECS: readonly Spec[] = [
     id: 'bold',
     icon: 'bold',
     run: toggleBold,
-    isActive: (state) => insideNode(state, 'StrongEmphasis'),
+    isActive: (state) => isMarked(state, '**', 'StrongEmphasis'),
   },
   {
     id: 'italic',
     icon: 'italic',
     run: toggleItalic,
-    isActive: (state) => insideNode(state, 'Emphasis'),
+    isActive: (state) => isMarked(state, '_', 'Emphasis'),
   },
   {
     id: 'strike',
     icon: 'strikethrough',
     run: toggleStrike,
-    isActive: (state) => insideNode(state, 'Strikethrough'),
+    isActive: (state) => isMarked(state, '~~', 'Strikethrough'),
   },
   {
     id: 'code',
@@ -134,6 +136,8 @@ const SPECS: readonly Spec[] = [
   },
   { id: 'divider', icon: 'divider', run: divider },
   { id: 'table', icon: 'table', run: table, isActive: (state) => insideNode(state, 'Table') },
+  // Only in an editor that has secrets (`canMakeSecret`), which brings its key too.
+  { id: 'secret', icon: 'eyeOff', run: makeSecret },
 ];
 
 const LIST: readonly EditorCommand[] = SPECS.map((spec) => ({ ...spec, ...COMMAND_KEYS[spec.id] }));
@@ -147,5 +151,7 @@ export const ALL_COMMANDS: readonly EditorCommand[] = LIST;
 
 /** The keys of every command; put before the default keymap (Mod-i is taken there). */
 export const formattingKeymap: readonly KeyBinding[] = LIST.flatMap((command) =>
-  command.key ? [{ key: command.key, run: command.run, preventDefault: true }] : [],
+  command.key && command.id !== 'secret'
+    ? [{ key: command.key, run: command.run, preventDefault: true }]
+    : [],
 );

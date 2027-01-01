@@ -113,6 +113,8 @@ while nothing shows it.
 Off until a city is picked in Settings → Prayer times. Pins on the day line, a headline from the reminder until the prayer begins, a moon and the minutes in the pill for the last ten, and
 messages for the prayers that were picked. "Prayed Asr yet?" (D-177) has Later, or Close when it would not ask again, and Done; it stays 15 seconds, and its detail may take two lines. A meeting over a prayer (D-178) names both, stays 8 seconds and opens Home, where the meeting has its Join. The rules are in `PRAYER_TIMES.md`.
 
+When Ramadan begins (D-213) is asked once, with Next day and Yes, and stays 15 seconds. Unanswered it waits on Home above the day line, after the news of an update. Home then has a line under its headline with the time until imsak or Maghrib.
+
 ## The mirror (D-170, D-172)
 
 A button in the top row, and "Check camera" beside Join while a meeting is on or about to start. It covers the tabs and the body, 16 by 9, until it is closed; the panel, search, Esc or a lock close it too, and opening
@@ -141,6 +143,8 @@ A tab from the first finding on, loaded when it is shown. After a finding is sav
 Undo. The panel folds before a capture, so it is never in the picture. What developers fixed makes one message ("Budi fixed a finding", "The total is wrong, New checkout", 12 s, "Check"; D-194), counts
 in the notch, and is a row per Space on Home after reminders (D-164). When a developer wrote something, the message says who and about which finding, never what, and
 "Reply" leads there; Home has a row for it after the one to check, and the notch counts a finding once (D-187). A message that waited while the panel was open is dropped when nothing is left to do. The rest is in [`FINDINGS.md`](FINDINGS.md).
+
+While the screen is recorded (D-214) the closed notch rests as the peek strip with a dot, `0:04 / 0:30` and Stop, and nothing else in it can be clicked. It says "Saving…" until the file is there.
 
 ## Not planned
 

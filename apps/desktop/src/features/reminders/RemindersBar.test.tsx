@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { RemindersBar } from './RemindersBar';
 import { fakeReminders, reminder } from './testing';
@@ -29,6 +29,21 @@ describe('RemindersBar', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Mark Call vendor done' }));
     expect(state.done).toHaveBeenCalledWith(waiting);
+  });
+
+  it('opens the todo a reminder is about; one on its own opens nothing', async () => {
+    const onOpenTodo = vi.fn();
+    const about = reminder({
+      ...{ id: 'a', title: 'Call vendor', state: 'notified' },
+      target: { kind: 'todo', id: 't1' },
+    });
+    const own = reminder({ id: 'b', title: 'Stand up', state: 'notified' });
+    render(
+      <RemindersBar reminders={fakeReminders([about, own])} now={now} onOpenTodo={onOpenTodo} />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: /^(Reminder: )?Call vendor$/ }));
+    expect(onOpenTodo).toHaveBeenCalledWith('t1');
+    expect(screen.queryByRole('button', { name: /^(Reminder: )?Stand up$/ })).toBeNull();
   });
 
   it('offers the three snooze lengths', async () => {

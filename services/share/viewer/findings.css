@@ -66,6 +66,10 @@
   overflow-wrap: anywhere;
 }
 
+.finding .said {
+  white-space: pre-line;
+}
+
 .finding .place,
 .finding .gone {
   font-size: 0.8rem;
@@ -83,6 +87,11 @@
   background: var(--sunken);
 }
 
+/* One of a phone: as wide as its words need, but never higher than the window. */
+.finding .shot.tall img {
+  max-height: min(46rem, 90vh);
+}
+
 .finding .place a {
   color: var(--ink-2);
 }
@@ -93,6 +102,308 @@
 
 .finding .shot .later {
   display: none;
+}
+
+/* A closer look (22C): the picture opens it, and so does its button, which shows itself to the pointer and the keyboard. */
+.finding .can-zoom {
+  position: relative;
+}
+
+.finding .can-zoom.ready img {
+  cursor: zoom-in;
+}
+
+.finding .look {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  opacity: 0;
+  background: var(--card);
+  font-size: 0.8125rem;
+}
+
+.finding .can-zoom:hover .look,
+.finding .look:focus-visible {
+  opacity: 1;
+}
+
+.finding .can-zoom:not(.ready) .look {
+  display: none;
+}
+
+/* The room of a picture. A recording (22J) has its button on it, and is played in the same place and size. */
+.finding .frame {
+  /* Of the picture; `shots.ts` sets them. */
+  --wide: 100%;
+  --ratio: 1.6;
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.finding .shot.ready .play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4rem;
+  height: 4rem;
+  padding: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.finding .play[aria-disabled='true'] {
+  opacity: 1;
+  font-size: 0.8125rem;
+}
+
+.finding .playing .frame :is(.play, .look, .later, .gone, .again) {
+  display: none;
+}
+
+.finding .playing img {
+  visibility: hidden;
+}
+
+.finding .shot video {
+  display: block;
+  max-width: 100%;
+  max-height: 34rem;
+  border-radius: 8px;
+  background: var(--sunken);
+}
+
+.finding .shot.ready video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+}
+
+.finding .recording {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  margin-top: 0.4rem;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+
+.finding .recording p {
+  margin: 0;
+}
+
+.finding .recording :is(.status, .next):empty {
+  display: none;
+}
+
+.finding .recording a {
+  color: var(--ink-2);
+}
+
+/* On its way (D-217): a quiet place of the right size, and a ring when it takes a moment. */
+@media screen {
+  .finding .shot img {
+    transition: opacity 160ms ease-out;
+  }
+
+  .finding [aria-busy='true'] img {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+
+  .finding [aria-busy='true'] .frame {
+    --high: 34rem;
+    width: min(100%, var(--wide) + 2px, var(--high) * var(--ratio));
+    aspect-ratio: var(--ratio);
+    border-radius: 8px;
+    background: var(--sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .finding .tall[aria-busy='true'] .frame {
+    --high: min(46rem, 90vh);
+  }
+
+  .finding [aria-busy='true'] .play {
+    display: none;
+  }
+
+  .finding [aria-busy='true'] .frame::after,
+  .finding .play[aria-disabled='true']::after,
+  .zoom .stage:not(.ready, .failed)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: auto;
+    border: 2px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: ring-show 160ms 300ms backwards;
+  }
+
+  .finding .play[aria-disabled='true']::after {
+    inset: -2px;
+    width: auto;
+    height: auto;
+  }
+}
+
+@keyframes ring-show {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ring-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* Over the whole page, dark in both themes: what is around a picture should not change how it looks. */
+dialog.zoom {
+  --paper: #161513;
+  --card: #1f1e1b;
+  --ink: #f4efe6;
+  --ink-2: #a8a194;
+  --line: rgb(244 239 230 / 0.24);
+  --accent: #f08a5e;
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  color-scheme: dark;
+}
+
+dialog.zoom[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.zoom .bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.zoom .words {
+  flex: 99 1 12rem;
+  min-width: 0;
+}
+
+.zoom .words p {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zoom .title {
+  font-weight: 600;
+}
+
+.zoom .place {
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.zoom .tools {
+  display: flex;
+  flex: 1 0 auto;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.zoom .tools button {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+}
+
+.zoom .tools button[aria-disabled='true'] {
+  opacity: 0.5;
+}
+
+/* `zoom.ts` puts the picture where it belongs, from the middle. */
+.zoom .stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.zoom .stage img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  visibility: hidden;
+  transform-origin: 0 0;
+  -webkit-touch-callout: none;
+}
+
+.zoom .stage.ready img {
+  visibility: visible;
+}
+
+.zoom .stage.can-move {
+  cursor: grab;
+}
+
+.zoom .stage.moving {
+  cursor: grabbing;
+}
+
+.zoom .gone {
+  display: none;
+  margin: 30vh 1rem 0;
+  text-align: center;
+}
+
+.zoom .stage.failed .gone {
+  display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .finding [aria-busy='true'] .frame::after,
+  .finding .play[aria-disabled='true']::after,
+  .zoom .stage:not(.ready, .failed)::after {
+    animation:
+      ring-show 160ms 300ms backwards,
+      ring-turn 900ms linear infinite;
+  }
+
+  dialog.zoom[open] {
+    animation: zoom-open 160ms ease-out;
+  }
+
+  @keyframes zoom-open {
+    from {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
 }
 
 /* Several pictures: one large, all of them small under it. On paper they are all there. */
@@ -436,6 +747,11 @@ form.name .hint {
   .board .trouble,
   .finding .actions,
   .finding .again,
+  .finding .look,
+  .finding .play,
+  .finding .shot video,
+  .finding .recording :is(.status, .next),
+  dialog.zoom[open],
   .steps .turn,
   .steps .strip {
     display: none;
@@ -468,11 +784,19 @@ form.name .hint {
     max-height: 14cm;
   }
 
+  .finding .shot.tall img {
+    max-height: 17cm;
+  }
+
+  .finding .playing img {
+    visibility: visible;
+  }
+
   .finding .shot:not(.ready) img {
     display: none;
   }
 
-  .finding .shot:not(.ready) .later {
+  .finding .shot:not(.ready) :is(.later, .gone) {
     display: block;
   }
 

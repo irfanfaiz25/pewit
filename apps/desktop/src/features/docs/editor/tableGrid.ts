@@ -1,6 +1,7 @@
 import { syntaxTree } from '@codemirror/language';
 import { type EditorState, StateField, type Range } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view';
+import { leaving } from './leaving';
 import { cellEndInSource } from './tables';
 
 export type Align = 'left' | 'center' | 'right' | null;
@@ -179,7 +180,7 @@ export function buildTableGrids(state: EditorState): DecorationSet {
       const touched = state.selection.ranges.some((range) => range.from <= to && range.to >= from);
       if (!wholeLines || touched) return false;
       const source = state.sliceDoc(from, to);
-      const table = parseTable(source);
+      const table = parseTable(leaving(state, source));
       if (table) {
         ranges.push(
           Decoration.replace({ widget: new TableWidget(source, table), block: true }).range(

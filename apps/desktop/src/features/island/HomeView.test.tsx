@@ -43,6 +43,7 @@ function setup(list: Partial<NowList>, extra: Partial<Now> = {}, props: Partial<
   };
   const calls = {
     onOpenTab: vi.fn(),
+    onOpenTodo: vi.fn(),
     onFindings: vi.fn(),
     onOpenAgents: vi.fn(),
     onJoin: vi.fn(),
@@ -121,7 +122,7 @@ describe('HomeView', () => {
       title: '',
       time: '14:08',
     });
-    const near = row({ kind: 'prayer', id: 'ashar', title: '', time: '14:08', spaceId: null });
+    const near = row({ kind: 'prayer', id: 'ashar', title: 'ashar', time: '14:08', spaceId: null });
     const { container, onOpenTab, unmount } = setup(
       { rows: [row({}), near] },
       {},
@@ -146,8 +147,8 @@ describe('HomeView', () => {
   it('leads with a question about a prayer and answers it, also from the list', async () => {
     const rows = [
       row({}),
-      row({ kind: 'prayer_ask', id: 'ashar', title: '', time: '18:14', spaceId: null }),
-      row({ kind: 'prayer', id: 'maghrib', title: '', time: '18:14', spaceId: null }),
+      row({ kind: 'prayer_ask', id: 'ashar', title: 'ashar', time: '18:14', spaceId: null }),
+      row({ kind: 'prayer', id: 'maghrib', title: 'maghrib', time: '18:14', spaceId: null }),
     ];
     const prayerAsk = { ask: ASHAR, minutes: 9 };
     const { container, onPrayed, reload, unmount } = setup({ rows }, {}, { prayerAsk });
@@ -297,16 +298,40 @@ describe('HomeView', () => {
     await waitFor(() => expect(reload).toHaveBeenCalled());
   });
 
+  it('opens a todo from its title, in the headline and in the rows, and a reminder about one', async () => {
+    const { container, onOpenTodo } = setup(
+      {
+        rows: [
+          row({ id: 't1', title: 'First' }),
+          row({ kind: 'due_today', id: 't2', title: 'Second' }),
+          row({ kind: 'reminder', id: 'r1', title: 'About the third' }),
+          row({ kind: 'reminder', id: 'r2', title: 'On its own' }),
+        ],
+      },
+      {},
+      { todoOfReminder: (id) => (id === 'r1' ? 't3' : null) },
+    );
+    expect(headline(container)?.querySelector('button')).not.toBeNull();
+    for (const title of ['First', 'Second', 'About the third']) {
+      await userEvent.click(screen.getByRole('button', { name: title }));
+    }
+    expect(onOpenTodo.mock.calls).toEqual([['t1'], ['t2'], ['t3']]);
+    expect(screen.queryByRole('button', { name: 'On its own' })).toBeNull();
+  });
+
   describe('the day line', () => {
-    const pin = (name: string) => screen.getByRole('button', { name });
+    const pin = (name: string) => {
+      const found = screen.getAllByRole('button', { name });
+      return found.find((one) => one.hasAttribute('aria-pressed')) as HTMLElement;
+    };
 
     it('says a chosen moment in the headline, and goes back to now', async () => {
-      const { container, onOpenTab } = setup({ rows: [row({})] }, {}, { moments: [moment({})] });
+      const { container, onOpenTodo } = setup({ rows: [row({})] }, {}, { moments: [moment({})] });
       await userEvent.click(pin('Review the form'));
       expect(pin('Review the form')).toHaveAttribute('aria-pressed', 'true');
       expect(headline(container)).toHaveTextContent('Review the form3:00 PM, in 1 h');
       await userEvent.click(screen.getByRole('button', { name: 'Open' }));
-      expect(onOpenTab).toHaveBeenCalledWith('todos');
+      expect(onOpenTodo).toHaveBeenCalledWith('t1');
       await userEvent.click(pin('Now, 2:00 PM'));
       expect(headline(container)).toHaveTextContent('Call the vendor');
     });
@@ -368,8 +393,8 @@ describe('HomeView', () => {
         ...{ key: 'meeting-m1', kind: 'meeting', id: 'm1', title: 'Weekly review' },
         ...{ at: 14 * 60 + 5, ends: 16 * 60 },
         prayers: [
-          { prayer: 'ashar', time: '15:20' },
-          { prayer: 'maghrib', time: '18:14 WIB' },
+          { name: 'ashar', time: '15:20' },
+          { name: 'maghrib', time: '18:14 WIB' },
         ],
       });
       setup({}, {}, { moments: [meeting] });

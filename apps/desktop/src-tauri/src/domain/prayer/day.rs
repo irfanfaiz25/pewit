@@ -5,7 +5,7 @@ use ts_rs::TS;
 
 use super::place::PrayerZone;
 use super::remind::Slot;
-use super::{Minute, Prayer, PrayerTimes};
+use super::{Minute, Prayer, PrayerTimes, TimeName};
 use crate::domain::civil::{self, Date, DateTime, Shift};
 
 /// The times of a day and whether they are the official ones.
@@ -57,20 +57,26 @@ pub struct Upcoming {
 }
 
 /// What a clock shows this many minutes after midnight; more than a day is the next one.
-pub(super) fn wall(date: Date, minute: Minute) -> DateTime {
+pub fn wall(date: Date, minute: Minute) -> DateTime {
     civil::shifted(
         date.to_datetime(jiff::civil::Time::midnight()),
         civil::minutes(i64::from(minute)),
     )
 }
 
-/// The five prayers of a day as instants.
-pub fn slots(date: Date, day: PrayerDay, zone: PrayerZone) -> impl Iterator<Item = Slot> {
+/// The five prayers of a day as instants. `jumat`: Dzuhur is called that on a Friday.
+pub fn slots(
+    date: Date,
+    day: PrayerDay,
+    zone: PrayerZone,
+    jumat: bool,
+) -> impl Iterator<Item = Slot> {
     day.times
         .prayers()
         .into_iter()
         .map(move |(prayer, minute)| Slot {
             prayer,
+            name: TimeName::of(prayer, date, jumat),
             minute,
             at: zone.instant_of(wall(date, minute)),
             estimate: day.estimate,

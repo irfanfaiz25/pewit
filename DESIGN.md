@@ -271,7 +271,7 @@ box "Take again" of the same height (a 44 px button below it in a narrow panel).
 before returning. Ember is on Done, and moves to Still wrong once a new picture was taken. Several pictures stand small above the pair, and one with a new look says "new". The message and Home's row are ember: somebody waits for the person.
 
 **The developer's page of findings (D-163):** in the shared page's column and tokens. Above the list: "3 of 4 fixed or done" in words, an 8 px bar in `tip`, and filters with their numbers, `ink` when chosen.
-A card is a `card` box with a 12 px radius: number, kind and project in `ink-2`, the state at the right end, the sentence in the serif, the picture at most 34 rem high, and where it was seen. Fixed and
+A card is a `card` box with a 12 px radius: number, kind and project in `ink-2`, the state at the right end, the sentence in the serif, the picture at most 34 rem high (a tall one 46 rem, and never higher than the window), and where it was seen. Fixed and
 done have a 4 px left bar in `tip` as well as the words. "Mark as fixed" is the only `accent` button; "Undo" is quiet. The name field opens inside the card, at least 16 px so iOS does not zoom. On paper only the
 cards and the count remain.
 
@@ -297,6 +297,10 @@ a checkbox item under a separator. Menus can open a second level in place ("‹ 
 open upwards when there is no room below. **Quick add** follows the last row and stays at the bottom
 only once the list scrolls. **Sticky header:** the Space and close always show; search, pin, scan,
 Settings, collapse and expand stay while they fit and fold into "⋯" from the end.
+
+**Secret text (D-200, D-209)** stands in its line as a small box: a lock, six dots (always six, so the length says nothing), "Show" and "Copy". Showing it keeps the buttons in place, and the keyboard on them. "Make secret" has the crossed-out eye, since the lock is "Make private". What it asks or tells stands under the notes, one line at a time. The question for Touch ID is macOS's own; the panel stays open behind it, and a "Cancel" there is not answered with an error.
+
+**A private note (D-199)** has a lock before its title and "Private" where its first lines would be, in the list and in a search.
 
 **Notes (D-069, D-148):** a note is a sheet of paper, 128 px high, three, two or one beside each other by the width of the
 panel: `sheet-<colour>` with `sheet-ink-1` and `sheet-ink-2` in both themes (AA, in a test). An open note takes the whole width. Its foot has two rows: the tools for writing; then reminder, colour, "Make tasks" (icons alone when narrow) and "Done" as a pill in ink. It saves by itself, and Esc keeps it (D-182). The note row's hover actions are the link button, the pin and a
@@ -340,7 +344,17 @@ right · align left, centre, right (the column's one pressed) · delete row, del
 (then "Number again" and the bin, only when they have something to do) and close; the picture; the sentence at 15px; "what it should be"; the address of the page, with "Fill in from …" beside it when the browser
 may be asked (D-160); its title and the system as one 12px `ink-2` line with a remove button; the kind as words, with the switch "Urgent" at the right end; the project after a dot in the colour of its Space (the Space's pill when there is no project, D-193), the app's name in `ink-2`, and Save. Lines and
 handles keep their size whatever the picture's. From the second picture on, small ones of 72×42 with their number stand under the large one, the one on show with an ember ring, then a
-dashed "+", and one 12px `ink-2` line: "Picture 2 of 4", Move, Move, Remove picture. With one picture there is only "Remove picture" and "Add picture" as quiet words in the top row (D-188). A problem is said in the row of the kind, so nothing moves.
+dashed "+", and one 12px `ink-2` line: "Picture 2 of 4", Move, Move, Remove picture. With one picture there is only "Remove picture" and "+ Picture" (its name stays "Add picture") as quiet words in the top row (D-188): the shorter word leaves room for Zoom on a card of 560 pt. A problem is said in the row of the kind, so nothing moves.
+"What it should be" grows from one line to six and then scrolls; the window grows with it. While it is written in, the row of the kind says its keys, and from 900 characters how much is left.
+**With a tall picture (D-203)** the card is up to 760 pt wide: the picture at the left, up to 520 pt high, and a form of 380 pt at the right, with the small pictures on top of it, the problem under the kind, and Save at the bottom.
+
+**Looking closely at a picture (D-203):** a window of its own on `bg.notch`, 12 pt inside the visible screen with a 20 pt radius, always Ink. One row at the top: the sentence in 14px semibold, under it in 12px `ink-2` which picture it is and the zoom ("Picture 2 of 4, 150%"); at the right previous, next, smaller, larger, all of it, close. The rest is the picture, in the middle, never larger than it is until it is asked. From a card the tools of the card stand before previous, with a hand first (D-206); lines and handles keep their size at every zoom, numbers and texts grow with the picture as in the file.
+
+**The hint about 1 and 2 (D-215):** 232 × 40 pt on `bg.notch`, 24 pt above the Dock in the middle: a key chip and a word for each, the one that is on with `bg.card` under it, `ink-1` and semibold, the other `ink-2`. It is no button and does not look like one: no accent, no pointer. It goes without a fade, so that it is never in a picture.
+
+**Recording the screen (D-214):** choosing is a light dim (14%) with a pill low on the display. While the person draws, all but the area is darker (48%) and only the size stands beside the pointer; a window under the pointer has the accent line and a faint tint (D-216). Then the area has eight grips, and a pill under it with the size, the seconds until it starts, Cancel and the one `ember` button, Start. While it records a frame stays around the area, with a dim of 30% outside it, and a bar of 280 × 40 pt beside it: a dot, the seconds, Discard, Stop. On the card a new recording
+stands where its picture will be, with a track under it: pictures of the recording, an orange end on both sides, and what is cut away dimmed. The warning that nothing in it can be covered is always there, never a tooltip. A saved finding opens on the picture, with one line for the recording. In the row of pictures and in the list it is `▶ 0:12`. Removing asks once more in the same place.
+It opens without a movement. On the card its button is `expand` in the top row; in the check each picture has the same sign in its corner on `bg.raised`. The developer's page has the same over the whole page, dark in both themes, with buttons of 40 px and a fade of 160 ms that Reduce Motion leaves out.
 
 **Popped note (D-071):** a small window (300×320 to start, 220×180 to 640×800) in the note's colour
 over `bg.card`; a 36 pt title row (drag area, the traffic lights over its first 76 pt) with the title
@@ -349,12 +363,20 @@ field, a press that moves drags the window), a mono `ink-3` save state, the pin 
 editor's compact look with 16 pt side padding; the toolbar at the foot. In the panel a popped note's
 row shows a small `ink-3` pop-out mark.
 
-**Steps (D-068):** in the todo editor under the notes: a mono `ink-2` heading "Steps · 2/3", one
-row a step (a `⠿` drag handle in `ink-3`, Checkbox, an inline field struck through when ticked, and
-on hover "make it a task" → and delete ✕), then a quiet "Add a step" field indented to the titles.
-"Make all steps tasks" is a small text button at the heading's end. On the row, "2/3" is a mono
-11 px label after the due pill (`clay-text` when all are ticked). "Complete it too?" uses the undo
-toast's look.
+**An open todo (D-198, D-207):** takes the panel's whole body, in the notch, on Home and in the sticky panel. From the top:
+
+- One row of 32 pt that never scrolls: back with the name of the place it came from (13px `ink-2`), "Saves by itself" (from 320 pt of width) or "Saved" with Undo (`clay-text`), and Close, a filled pill as in a note.
+- The checkbox and the title: 20px semibold on as many lines as it needs. Its ring is that of a box (`.field`).
+- Three small buttons of 30 pt, `sm` icon and 13px: date, reminder, repeat. Empty: `ink-2` with its name. Set: `ink` with what it is ("30 min before", "Every week"). The date is `clay-text` on a soft clay ground, as on the row. They wrap; from 400 pt on they line up with the title.
+- Steps, then the note in the editor of notes on `bg.card` with a 12 pt radius. An empty note is one quiet line, "Add a note", under "Add a step".
+
+What is empty is a button or a line, never an empty field. Messages stand under the scrolling part: changed elsewhere, not saved and why, "Complete it too?", and the question about a repeat with "This and the next ones" focused.
+
+**Popover:** 250 pt on `bg.raised` with a 12 pt radius, for choices and fields that a menu cannot hold. Choices are rows of 32 pt, the chosen one on `ink` at 10% in semibold, what they stand for at the end in 12px `ink-2` ("Tomorrow", "Fri"). A date or a time is a row of 36 pt with its name before the field. Arrows go through the choices, Tab goes around, Esc gives the focus back to the button.
+
+**Steps (D-068):** in an open todo: "Steps, 2 of 3" in 12px `ink-2`, one row a step (a `⠿` drag handle in `ink-3` in the margin, Checkbox, an inline field struck through when ticked, and
+on hover "make it a task" → and delete ✕), then a quiet "Add a step" line. "Make all steps tasks" is a small text button at the heading's end. On the row of the list, "2/3" is a mono
+11 px label after the due pill (`clay-text` when all are ticked).
 
 **Island (D-073):** the notch grows into a black pill (always black, like the notch, in both themes):
 at least as wide as the peek strip, with one 52 pt row under the notch and a 20 px bottom radius. The row
@@ -373,6 +395,7 @@ On the notch it is always Ink (black); the floating pill (no notch) and the stic
   dot), _music_ (a four-bar mark, only while playing). One state at a time, the most urgent. A prayer in its last ten minutes is a moon and the minutes in ember (D-171). The pill is a button;
   its name is the status line.
 - **A meeting over a prayer (D-192):** the island's message without buttons: the prayers and their times as the title, the meeting under it in up to two lines. On Home the prayers have a line of their own under the meeting.
+- **When Ramadan begins (D-213):** the island's message with Next day (soft) and Yes (ember), laid out as the question about a prayer. Where it waits (tab, Home, Settings) it is one row with a moon, in the place of a banner. In the tab the middle of the arc counts to imsak or "Buka puasa", and the next prayer is a line below.
 - **A question about a prayer (D-191):** the island's message with two buttons, Later (soft) and Done (ember). Its title is never cut and its detail takes up to two lines, so the gaps are 8 px and the sides 16. On Home it is a headline with Done only.
   In the tab a small soft button marks the prayer that is on; marked, it has a check mark. No red, no number, nothing for a prayer that was not marked.
 - **Mirror (D-172):** the camera's picture, turned as in a mirror, from under the header to the panel's corners, 16 by 9, over the tabs. No frame and no title. Two round 32 px buttons at the top right, `notch` at 70% so they read on any picture: which
@@ -384,13 +407,11 @@ On the notch it is always Ink (black); the floating pill (no notch) and the stic
   rows, the limits' dial (130 pt), the music and the timer side by side, and the line to add a todo.
 - **Empty and quiet:** "Nothing needs you" in `ink-2` with one small action ("Add a todo"); no illustration.
 
-**Repeat (D-072):** a "Repeat" row in the todo editor above the reminder: a select (Does not repeat,
-Every week, Every month, On chosen dates), then the weekday buttons (the reminder's), a days field, or
+**Repeat (D-072, D-207):** in the popover of its button on an open todo: four choices (Does not repeat, Every week, Every month, On chosen dates), and under them the weekday buttons (the reminder's), a days field, or
 a month calendar: 24 px round days, chosen ones `clay` with white text, today `clay-text`, past days at
 30 % and not reachable, chevron buttons around the month name, a mono "N dates chosen". An "Ends" select
-follows (never, on a date, after N times). On the row, a repeat mark with "2/3" in mono 11 px `ink-3`
-after the steps chip (the mark alone when the repeat has no end). The scope question replaces the editor's
-buttons: the question in `ink-2`, then "This one" and "This and the next ones" (primary, focused).
+follows (never, on a date, after N times). What misses something is not stored and says so in 12px `ink-2`. On the row of the list, a repeat mark with "2/3" in mono 11 px `ink-3`
+after the steps chip (the mark alone when the repeat has no end).
 
 **Paste preview (D-067):** replaces the quick add line while open: a `raised` card with "N lines
 pasted", a SegmentedControl "N tasks" / "1 task with N steps", one row a line (Checkbox, an inline
@@ -408,7 +429,8 @@ links gets a link icon button among its hover actions (a menu when there are sev
 links are under "Open link" in its row menu.
 
 Loading: content comes from local data and shows instantly; if something takes more than 300ms
-show a small inline spinner. No skeleton shimmer.
+show a small inline spinner. No skeleton shimmer. On the developer's page a picture comes from the
+network: a `sunken` block of its size with a ring of 24 px in it, then the picture fades in over 160ms (D-217).
 
 **Music (D-143, D-148):** three looks (Aura, Sticker, Tape) share the title lettering, `font-serif` italic 700. A title is set by its measured width: one large line, two smaller ones, or its ending ("Remastered", "Live") smaller below. A line that is still too long ends in "…" and glides to its end and back once, when the song starts and under the pointer. The album gives one
 colour, `--music-c`, taken from the artwork (or the name) and light enough to carry `--music-ink` at a contrast of 7. The place in

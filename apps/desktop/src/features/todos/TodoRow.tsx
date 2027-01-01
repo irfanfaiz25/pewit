@@ -11,22 +11,11 @@ import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { LinkedText, linkFromClick } from '@/components/ui/LinkedText';
 import { StrikeText } from '@/components/ui/StrikeText';
-import type { ReminderDraft } from '@/features/reminders/draft';
-import type {
-  DataApi,
-  Postpone,
-  Reminder,
-  SeriesBadge,
-  Space,
-  StepCount,
-  Todo,
-  TodoStep,
-} from '@/lib/ipc/data';
+import type { Postpone, Reminder, SeriesBadge, Space, StepCount, Todo } from '@/lib/ipc/data';
 import { linkLabel, linksIn } from '@/lib/linkify';
 import { openWebLink } from '@/lib/openLink';
 import { whenOf, type TodoLayout } from './agenda';
 import { formatDue, type LocalNow } from './due';
-import { TodoEditor, type TodoFields } from './TodoEditor';
 import type { TodoFlag } from './useTodoActions';
 
 /** How a row takes part in selecting many: ⌘-click or ⌘Enter adds it, ⇧-click selects a run. */
@@ -65,8 +54,8 @@ interface TodoRowProps {
   selection?: RowSelection;
   /** Pushes the todo to tomorrow or next Monday; absent for a todo that is done. */
   onPostpone?: (preset: Postpone) => void;
-  /** Saves an edit and the reminder; resolves true when it was saved. */
-  onSave: (fields: TodoFields, reminder: ReminderDraft | null) => Promise<boolean>;
+  /** Opens it, to read and change all of it. */
+  onOpen: () => void;
   /** Absent when the list cannot be reordered (other views) or the todo is done. */
   reorder?: RowReorder;
   /** Ticked and total steps, shown as "2/3" when the todo has steps. */
@@ -75,16 +64,10 @@ interface TodoRowProps {
   repeat?: SeriesBadge;
   /** "Skip this one", for an open occurrence of a repeat series. */
   onSkip?: () => void;
-  /** Lets the editor show and change the steps. */
-  api?: DataApi;
-  /** Every step was just ticked while the todo is open (offer to complete it). */
-  onAllStepsDone?: () => void;
-  /** Turns steps into todos, with an undo. */
-  onStepsToTasks?: (steps: TodoStep[]) => Promise<boolean>;
 }
 
 /**
- * One todo: checkbox, title (a click opens it to edit) that gets struck through, due label, the
+ * One todo: checkbox, title (a click opens it) that gets struck through, due label, the
  * star, and a menu with everything else. Keys on the title: S star, ⌘D duplicate, M move,
  * ⌫ delete, ⌘Enter select, Alt+arrows reorder and postpone. A web address in the title opens on
  * ⌘-click; the menu's "Open link" reaches the ones in the title and the notes by keyboard.
@@ -102,17 +85,13 @@ export function TodoRow({
   onMoveTo,
   spaces = [],
   selection,
-  onSave,
+  onOpen,
   reorder,
   steps,
   repeat,
   onSkip,
-  api,
-  onAllStepsDone,
-  onStepsToTasks,
 }: TodoRowProps) {
   const { t, i18n } = useTranslation();
-  const [editing, setEditing] = useState(false);
   /**
    * The hover actions (star, move to tomorrow, the menu) are made the first time the pointer or
    * the focus reaches the row, and kept after that so an open menu is never taken away. They were
@@ -146,7 +125,7 @@ export function TodoRow({
       selection.onToggle(event.shiftKey);
       return;
     }
-    setEditing(true);
+    onOpen();
   };
 
   const onTitleKeyDown = (event: KeyboardEvent) => {
@@ -425,25 +404,6 @@ export function TodoRow({
       onSelect: onDelete,
     });
     return items;
-  }
-
-  if (editing) {
-    return (
-      <TodoEditor
-        todo={todo}
-        reminder={reminder ?? null}
-        now={now}
-        onCancel={() => setEditing(false)}
-        api={api}
-        onAllStepsDone={onAllStepsDone}
-        onStepsToTasks={onStepsToTasks}
-        onSave={async (fields, draft) => {
-          const saved = await onSave(fields, draft);
-          if (saved) setEditing(false);
-          return saved;
-        }}
-      />
-    );
   }
 
   return (

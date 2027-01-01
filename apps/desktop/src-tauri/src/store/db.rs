@@ -152,6 +152,41 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "finding_pictures",
         sql: include_str!("migrations/0025_finding_pictures.sql"),
     },
+    Migration {
+        version: 26,
+        name: "private_notes",
+        sql: include_str!("migrations/0026_private_notes.sql"),
+    },
+    Migration {
+        version: 27,
+        name: "note_secrets",
+        sql: include_str!("migrations/0027_note_secrets.sql"),
+    },
+    Migration {
+        version: 28,
+        name: "sealed_secrets",
+        sql: include_str!("migrations/0028_sealed_secrets.sql"),
+    },
+    Migration {
+        version: 29,
+        name: "agent_daily_tools",
+        sql: include_str!("migrations/0029_agent_daily_tools.sql"),
+    },
+    Migration {
+        version: 30,
+        name: "agent_replies",
+        sql: include_str!("migrations/0030_agent_replies.sql"),
+    },
+    Migration {
+        version: 31,
+        name: "fresh_pictures",
+        sql: include_str!("migrations/0031_fresh_pictures.sql"),
+    },
+    Migration {
+        version: 32,
+        name: "recordings",
+        sql: include_str!("migrations/0032_recordings.sql"),
+    },
 ];
 
 /// The newest schema version this app knows.
@@ -218,6 +253,8 @@ fn configure(conn: &Connection) -> rusqlite::Result<()> {
     conn.pragma_update(None, "synchronous", "NORMAL")?;
     conn.pragma_update(None, "foreign_keys", "ON")?;
     conn.pragma_update(None, "trusted_schema", "OFF")?;
+    // What is taken out of a row is overwritten in the file, not only marked as free (D-200).
+    conn.pragma_update(None, "secure_delete", "ON")?;
     Ok(())
 }
 
@@ -422,7 +459,7 @@ mod tests {
     #[test]
     fn a_new_database_gets_every_migration() {
         let conn = open_in_memory().unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 25);
+        assert_eq!(schema_version(&conn).unwrap(), 32);
         for table in [
             "spaces",
             "todos",
@@ -741,7 +778,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 25);
+        assert_eq!(schema_version(&conn).unwrap(), 32);
 
         let todo: (String, String, i64, i64, Option<String>) = conn
             .query_row(
@@ -799,7 +836,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 25);
+        assert_eq!(schema_version(&conn).unwrap(), 32);
 
         let todo: (String, i64) = conn
             .query_row(
@@ -854,6 +891,71 @@ mod tests {
             insert("d", "note", "x", "active").is_ok(),
             "another kind may share the item id"
         );
+    }
+
+    /// What agents could do before 22G is what they can do after it, and the person is told once that they read more.
+    #[test]
+    fn agents_keep_what_they_had_and_get_no_new_tool_with_22g() {
+        let conn = Connection::open_in_memory().unwrap();
+        configure(&conn).unwrap();
+        migrate(&conn, &MIGRATIONS[..28], 0, None).unwrap();
+        conn.execute_batch(
+            "INSERT INTO agents (id, name, token_hash, created_at) VALUES ('a1', 'APX', 'h', 1), ('a2', 'Old', 'i', 2);
+             UPDATE agents SET revoked_at = 3 WHERE id = 'a2';
+             INSERT INTO agent_tools (agent_id, tool) VALUES ('a1', 'todo_update'), ('a1', 'doc_edit');
+             INSERT INTO agent_activity (id, agent_id, tool, item_kind, item_id, summary, result, idempotency_key,
+                                         created_at)
+             VALUES ('e1', 'a1', 'todo_update', 'todo', 't1', 'Call', '{\"x\":1}', 'k1', 5),
+                    ('e2', 'a2', 'share_create', 'share', 's1', 'Plan', '{}', 'k1', 6);",
+        )
+        .unwrap();
+        migrate(&conn, MIGRATIONS, 0, None).unwrap();
+        let text = |sql: &str| -> String { conn.query_row(sql, [], |row| row.get(0)).unwrap() };
+        assert_eq!(
+            text(
+                "SELECT group_concat(agent_id || tool, '|') FROM (SELECT * FROM agent_tools ORDER BY tool)"
+            ),
+            "a1doc_edit|a1todo_update"
+        );
+        assert_eq!(
+            text(
+                "SELECT group_concat(id || agent_id || tool || result || idempotency_key || created_at, '|') FROM agent_activity"
+            ),
+            "e1a1todo_update{\"x\":1}k15|e2a2share_create{}k16"
+        );
+        assert_eq!(
+            text("SELECT value FROM settings WHERE key = 'agents.reads_more'"),
+            "new"
+        );
+        for tool in crate::domain::agent::AgentTool::ALL {
+            conn.execute(
+                "INSERT OR REPLACE INTO agent_tools (agent_id, tool) VALUES ('a1', ?1)",
+                [tool.as_str()],
+            )
+            .unwrap();
+        }
+        assert!(
+            conn.execute(
+                "INSERT INTO agent_tools (agent_id, tool) VALUES ('a1', 'todo_delete')",
+                []
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn without_agents_there_is_no_news_about_them() {
+        let conn = Connection::open_in_memory().unwrap();
+        configure(&conn).unwrap();
+        migrate(&conn, MIGRATIONS, 0, None).unwrap();
+        let news: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM settings WHERE key = 'agents.reads_more'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(news, 0);
     }
 
     #[test]
@@ -979,7 +1081,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 25);
+        assert_eq!(schema_version(&conn).unwrap(), 32);
         let kept: (String, String, i64, String, i64, String) = conn
             .query_row(
                 "SELECT item_kind, title, updated_at, shared_hash, auto_sync, sync_issue FROM shares WHERE id = 's1'",
@@ -1136,6 +1238,36 @@ mod tests {
         assert_eq!(purge_deleted(&conn, now).unwrap(), 2);
         assert_eq!(count(&conn, "todo_steps"), 0);
         assert_eq!(count(&conn, "todo_series"), 1);
+    }
+
+    /// A secret from before 22F keeps its value until it is sealed, and still goes with its note.
+    #[test]
+    fn a_plain_secret_comes_along_to_the_table_of_sealed_ones() {
+        let conn = Connection::open_in_memory().unwrap();
+        configure(&conn).unwrap();
+        migrate(&conn, &MIGRATIONS[..27], 0, None).unwrap();
+        insert_space(&conn);
+        conn.execute_batch(
+            "INSERT INTO notes (id, space_id, body, created_at, updated_at) VALUES ('n1', 's1', 'x', 1, 1);
+             INSERT INTO note_secrets (id, note_id, value, created_at) VALUES ('a1', 'n1', 'hunter2', 7);",
+        )
+        .unwrap();
+        migrate(&conn, MIGRATIONS, 0, None).unwrap();
+        let row: String = conn
+            .query_row(
+                "SELECT concat_ws('|', id, note_id, value, coalesce(lock_id, '-'), created_at) FROM note_secrets",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(row, "a1|n1|hunter2|-|7");
+        // Never both, never neither.
+        assert!(
+            conn.execute("UPDATE note_secrets SET value = NULL", [])
+                .is_err()
+        );
+        conn.execute("DELETE FROM notes", []).unwrap();
+        assert_eq!(count(&conn, "note_secrets"), 0);
     }
 
     /// The database of beta.20 with findings and a link, and every value of its pictures after the update (D-176).

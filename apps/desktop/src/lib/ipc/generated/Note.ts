@@ -9,4 +9,12 @@ color: NoteColor,
 /**
  * Shown in its own floating window.
  */
-popped: boolean, createdAt: number, updatedAt: number, };
+popped: boolean, 
+/**
+ * Only for the person: no agent, link or doc gets it (D-199).
+ */
+private: boolean, 
+/**
+ * The ids of its secrets: `{{secret:<id>}}` in the body is one only for these (D-200). Never their values.
+ */
+secrets: Array<string>, createdAt: number, updatedAt: number, };

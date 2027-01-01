@@ -122,7 +122,7 @@ const read = (name) =>
 const bytes = (text) => new TextEncoder().encode(text);
 
 test('the vectors of a list of findings (v4) are in the same wire format', async () => {
-  for (const name of ['v4.json', 'v4-more.json']) {
+  for (const name of ['v4.json', 'v4-more.json', 'v4-video.json']) {
     const { blob: sealed, plaintext: text } = read(name);
     assert.equal(new TextDecoder().decode(await open(key, fromBase64Url(sealed))), text);
     assert.deepEqual(await seal(key, bytes(text), nonce), fromBase64Url(sealed));

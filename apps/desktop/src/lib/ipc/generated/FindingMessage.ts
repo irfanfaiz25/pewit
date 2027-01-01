@@ -7,7 +7,8 @@ import type { MessageSender } from "./MessageSender";
  */
 export type FindingMessage = { id: string, from: MessageSender, kind: MessageKind, 
 /**
- * The name a developer typed: a label, not proof. Empty for a reply.
+ * The name a developer typed: a label, not proof. For a reply the agent that wrote it, or empty when the person did
+ * (D-212).
  */
 by: string, text: string, 
 /**

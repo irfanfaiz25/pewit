@@ -10,6 +10,7 @@ travels in the link's `#fragment` (never sent to a server), and the viewer in th
 | `format.mjs`                   | The wire format (version 1) on WebCrypto: `seal`, `open`, base64url. Used by the viewer and tests                                                              |
 | `vectors/v1.json` to `v4.json` | A fixed key, nonce and plaintext and the blob made from them (v2: a doc and the docs it links to; v3: todos; v4: findings). Both sides must keep matching them |
 | `vectors/v4-more.json`         | A list with everything that came after 1.0.0-beta.20. `v4.json` stays as beta.20 makes it, which shows that nothing else changed                               |
+| `vectors/v4-video.json`        | A list with recordings (22J): of a first picture, of a later one, and a finding without                                                                        |
 | `vectors/parts.json`           | The same for a picture, an answer, an answer with a text and the mark token of a list of findings                                                              |
 | `vectors/answers.json`         | Answers, right and wrong, and what the page and Pewit both have to read in them                                                                                |
 | `scripts/make-vector.mjs`      | Writes the vectors. Run only to create a new payload or format version                                                                                         |
@@ -55,18 +56,26 @@ What came after beta.20 is only added, and left out when there is nothing to say
 | `urgent`  | `true`                                                                                                                                                                                                                                                                                               |
 | `talk`    | The last 6 messages, the oldest first: `{ "id"?, "from": "developer" \| "tester", "kind": "question" \| "intended" \| "reply", "by"?, "text", "at" }`. `id` is the one of a developer's text, so the page shows it once when it is still in an answer too. The page skips a message it does not know |
 
+**A recording (22J):** a picture, the first or one of `more`, can have `"video": { "parts", "bytes", "ms" }` after its `height`. The picture is
+the first frame of it. `parts` are the ids of 1 to 10 files in their order, all different. Each is stored, encrypted and fetched like a picture, holds
+at most 900 KiB, and counts for the 200 files of a link. Joined they are an MP4 (H.264, no sound) of `bytes` bytes (at most 8 MiB) and `ms`
+milliseconds (at most 31,000). Only the first recording of a finding counts. The page leaves out a `video` that is not like this and still shows the
+picture; an older page or app does not know it and shows the picture too. The page fetches the parts only when somebody presses play, three at a
+time, each at most three times, and "Try again" goes on with the ones that are missing. The policy of the page has `media-src blob:` for it.
+
 Over 1 MiB, Pewit leaves out the oldest messages of all findings first. Only when that is not enough the list cannot be sent.
 
-The page shows version 4 with a script of its own (`viewer/findings-page.ts`, built like the highlighter and loaded only for it, at most 16 KB gzip; D-163):
+The page shows version 4 with a script of its own (`viewer/findings-page.ts`, built like the highlighter and loaded only for it, at most 19 KB gzip; D-163):
 `board.ts` runs the list, `findings.ts` draws a card and `shots.ts` its pictures (also in the app's preview), `dom.ts` makes elements, `link.ts` makes the requests, `answers.ts` has the rules for answers and names,
-`compose.ts` is the field for a text, `drafts.ts` keeps what was typed in this browser until it is sent, `pictures.ts` loads pictures, and `findings-text.ts` writes Markdown and the text for an AI agent.
+`compose.ts` is the field for a text, `drafts.ts` keeps what was typed in this browser until it is sent, `pictures.ts` loads pictures, `recordings.ts` loads recordings and `player.ts` plays them on the card, and `findings-text.ts` writes Markdown and the text for an AI agent.
 
 Its other parts are blobs under the same key, each with an AAD of its own, so two that were swapped do not open:
 
-| Part      | AAD                                         | Plaintext                                                                                              |
-| --------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| A picture | `pewit-share-file-v1:<file>`                | PNG or JPEG, at most 1 MiB                                                                             |
-| An answer | `pewit-share-answer-v1:<link id>:<finding>` | `{ "v": 1, "round", "state": "fixed" \| "open", "by" }`, or version 2 below; at most 2.5 KiB as a blob |
+| Part                  | AAD                                         | Plaintext                                                                                              |
+| --------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| A picture             | `pewit-share-file-v1:<file>`                | PNG or JPEG, at most 1 MiB                                                                             |
+| A part of a recording | `pewit-share-file-v1:<file>`                | A piece of an MP4, at most 900 KiB                                                                     |
+| An answer             | `pewit-share-answer-v1:<link id>:<finding>` | `{ "v": 1, "round", "state": "fixed" \| "open", "by" }`, or version 2 below; at most 2.5 KiB as a blob |
 
 **Answer version 2** is written only with a text: `{ "v": 2, "round", "state", "by", "say": { "id", "kind": "question" | "intended", "by"?, "text" } }`. `id` is
 16 random bytes in base64url. `text` has at most 400 characters and keeps its line breaks. `say.by` is there only when the text is somebody else's: a finding has

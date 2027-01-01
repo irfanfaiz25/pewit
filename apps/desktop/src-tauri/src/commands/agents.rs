@@ -10,10 +10,21 @@ use super::{DataServices, changed, run};
 use crate::domain::agent::AgentTool;
 use crate::domain::approval::Approval;
 use crate::domain::error::{AppError, Entity};
-use crate::domain::island::{IslandKind, agent_notice, share_ask_notice};
+use crate::domain::island::{IslandKind, agent_notice, agent_reply_notice, share_ask_notice};
 use crate::native::backup::DataDir;
 use crate::native::mcp::{ChangeHook, McpControl};
+use crate::scheduler::Scheduler;
 use crate::services::{Agent, AgentActivity, AgentChange, NewAgentToken};
+
+/// A reminder may ring at another time now, and so may the one of a todo that was changed, moved or completed: without this
+/// the scheduler would notice up to five minutes later.
+fn scheduler_too(app: &AppHandle, entity: Entity) {
+    match entity {
+        Entity::Todo => super::todos::reminders_may_have_changed(app),
+        Entity::Reminder => app.state::<Scheduler>().poke(),
+        _ => {}
+    }
+}
 
 /// What happens after an agent changed something: every window reloads the item, Settings reloads the activity log,
 /// and the agent's first change of the day is said in the island (once a day per agent, D-096).
@@ -37,9 +48,17 @@ fn change_hook(app: &AppHandle) -> ChangeHook {
             return;
         }
         changed(&app, change.entity, vec![change.id.clone()]);
+        scheduler_too(&app, change.entity);
         changed(&app, Entity::Agent, vec![]);
-        if change.first_today {
-            let (title, detail) = agent_notice(&language, &change.agent_name);
+        // A reply goes to somebody else, so the first of a day is said even when the agent changed something before it.
+        let notice = if change.first_reply_today {
+            Some(agent_reply_notice(&language, &change.agent_name))
+        } else {
+            change
+                .first_today
+                .then(|| agent_notice(&language, &change.agent_name))
+        };
+        if let Some((title, detail)) = notice {
             // Only the island: the activity log is the record, so no notification waits when it cannot show.
             crate::native::island::post(&app, IslandKind::Agent, &title, &detail, None);
         }
@@ -81,6 +100,17 @@ pub async fn agents_set_enabled(app: AppHandle, enabled: bool) -> Result<(), App
 #[tauri::command]
 pub async fn agents_list(app: AppHandle) -> Result<Vec<Agent>, AppError> {
     run(&app, |s| s.agents_list()).await
+}
+
+/// Whether to say that agents of before an update read more now.
+#[tauri::command]
+pub async fn agents_news(app: AppHandle) -> Result<bool, AppError> {
+    run(&app, |s| s.agents_news()).await
+}
+
+#[tauri::command]
+pub async fn agents_news_seen(app: AppHandle) -> Result<(), AppError> {
+    run(&app, |s| s.agents_news_seen()).await
 }
 
 /// Makes an agent with the write tools it needs already on; the answer holds its token, shown once.
@@ -153,6 +183,7 @@ pub async fn agent_activity_undo(app: AppHandle, id: String) -> Result<AgentActi
         super::flush_in_background(&app);
     }
     changed(&app, entity, vec![activity.item_id.clone()]);
+    scheduler_too(&app, entity);
     changed(&app, Entity::Agent, vec![]);
     Ok(activity)
 }

@@ -14,7 +14,10 @@ describe('the command list', () => {
   it('binds each key once, and shows the same keys it binds', () => {
     const keys = ALL_COMMANDS.flatMap((command) => (command.key ? [command.key] : []));
     expect(new Set(keys).size).toBe(keys.length);
-    expect(formattingKeymap.map((binding) => binding.key)).toEqual(keys);
+    expect(formattingKeymap.map((binding) => binding.key)).toEqual(
+      // That of a secret comes with the text of a note.
+      keys.filter((key) => key !== 'Mod-Shift-h'),
+    );
     for (const command of ALL_COMMANDS) {
       expect(Boolean(command.key)).toBe(Boolean(command.keys));
       expect(Boolean(command.key)).toBe(Boolean(command.aria));

@@ -61,7 +61,11 @@ fn open_data(
             domain::share::default_host(),
         )))
         .with_prayer_source(std::sync::Arc::new(services::MyQuran::new()))
-        .with_calendar(std::sync::Arc::new(native::calendar::EventKit)),
+        .with_calendar(std::sync::Arc::new(native::calendar::EventKit))
+        .with_ramadan(std::sync::Arc::new(native::hijri::UmmAlQura))
+        .with_enclave(std::sync::Arc::new(native::enclave::SecureEnclave::new(
+            &native::locale::preferred_language(),
+        ))),
     );
     // Before anything looks after the links: what the service has may be newer than this database.
     if restored {
@@ -102,7 +106,16 @@ fn open_data(
     native::screen_watch::on_back(move || commands::after_wake(&woken));
     // Nobody sees the mirror: the camera goes off (D-170).
     let unseen = handle.clone();
-    native::screen_watch::on_away(move || native::camera::stop(&unseen));
+    let vault = std::sync::Arc::clone(&services);
+    native::screen_watch::on_away(move || {
+        native::camera::stop(&unseen);
+        // Nor what is being recorded: what is there is kept, and none starts by itself.
+        native::recording::unseen(&unseen);
+        // The next secret asks for Touch ID again (D-210).
+        vault.secrets_close();
+        // Secrets that are shown are hidden again (D-200).
+        let _ = tauri::Emitter::emit(&unseen, commands::SCREEN_AWAY, ());
+    });
     // Prayer times: what is not stored yet. No request while they are off or without a city.
     handle.manage(commands::start_prayer_sync(
         handle,
@@ -145,6 +158,9 @@ pub fn run() {
         .manage(native::music::Music::default())
         .manage(native::updater::Pending::default())
         .manage(native::finding_card::Retake::default())
+        .manage(native::zoom::Zoomed::default())
+        .manage(native::recording::Recordings::default())
+        .manage(native::taking::Hint::default())
         .manage(native::archive::PendingImport::default())
         .manage(native::docs_folder::PendingMove::default())
         .setup(|app| {
@@ -276,13 +292,27 @@ pub fn run() {
             native::shortcut::finding_shortcut_state,
             native::shortcut::finding_shortcut_set,
             native::finding_card::finding_capture,
+            native::finding_card::finding_capture_recording,
             native::finding_card::finding_card_open,
             native::finding_card::finding_add_picture,
             native::finding_card::finding_picture_add,
             native::finding_card::finding_picture_take,
+            native::finding_card::finding_recording_take,
+            native::taking::taking_now,
+            native::recording::record_start,
+            native::recording::record_here,
+            native::recording::record_choose,
+            native::recording::record_now,
+            native::recording::record_end,
+            native::finding_card::finding_card_room,
             native::finding_card::finding_card_close,
             native::finding_card::finding_retake,
             native::finding_card::finding_return,
+            native::zoom::zoom_look,
+            native::zoom::zoom_shown,
+            native::zoom::zoom_picture,
+            native::zoom::zoom_draw,
+            native::zoom::zoom_close,
             native::testing::testing_get,
             native::testing::testing_start,
             native::testing::testing_finish,
@@ -305,6 +335,9 @@ pub fn run() {
             commands::findings_delete,
             commands::findings_restore,
             commands::findings_picture,
+            commands::findings_recording,
+            commands::findings_cut_recording,
+            commands::findings_remove_recording,
             commands::findings_bytes,
             commands::projects_list,
             commands::projects_create,
@@ -383,7 +416,19 @@ pub fn run() {
             commands::notes_update,
             commands::notes_set_pinned,
             commands::notes_set_color,
-            commands::series_get,
+            commands::notes_set_private,
+            commands::note_secret_add,
+            commands::note_secret_show,
+            commands::note_secret_copy,
+            commands::note_secret_settle,
+            commands::note_secret_ask,
+            commands::secret_notice_get,
+            commands::secret_notice_set,
+            commands::secret_ask_get,
+            commands::secret_ask_set,
+            native::backup::backups_replace,
+            commands::todos_snapshot,
+            commands::todos_restore_edit,
             commands::series_badges,
             commands::todos_set_repeat,
             commands::todos_skip,
@@ -424,6 +469,8 @@ pub fn run() {
             commands::agents_helper_path,
             commands::agents_set_enabled,
             commands::agents_list,
+            commands::agents_news,
+            commands::agents_news_seen,
             commands::agent_create,
             commands::agent_rotate,
             commands::agent_set_spaces,
@@ -445,6 +492,7 @@ pub fn run() {
             commands::prayer_mark,
             commands::prayer_later,
             commands::prayer_pause,
+            commands::prayer_ramadan,
             commands::calendar_state,
             commands::calendar_enabled_set,
             commands::calendar_next,
@@ -524,6 +572,7 @@ pub fn run() {
             if matches!(event, tauri::RunEvent::Exit) {
                 native::music::stop(handle);
                 native::last_run::leave();
+                native::secret_clipboard::leave();
             }
             if matches!(event, tauri::RunEvent::Ready) {
                 // macOS ignores an activation made while the app is still finishing its launch, so

@@ -5,6 +5,7 @@ import type {
   PrayerAsk,
   PrayerPlace,
   PrayerPrefs,
+  PrayerRamadan,
   PrayerState,
   PrayerTimes,
 } from '@/lib/ipc/prayer';
@@ -40,6 +41,10 @@ export const PREFS: PrayerPrefs = {
   askMinutes: 30,
   isyaUntil: 1320,
   meetings: [],
+  jumat: true,
+  ramadan: true,
+  imsakMinutes: 0,
+  iftar: false,
 };
 
 /** The instant a clock in Bandung shows this on 27 December 2026. */
@@ -49,6 +54,7 @@ export const inBandung = (time: string, day = '2026-12-27') =>
 /** Ashar, while it is on and asked about: Maghrib at 18:14 ends it. */
 export const ASHAR: PrayerAsk = {
   prayer: 'ashar',
+  name: 'ashar',
   end: 'maghrib',
   endsAt: inBandung('18:14'),
   time: '18:14',
@@ -63,7 +69,10 @@ export function aPrayerState(part: Partial<PrayerState> = {}): PrayerState {
     pending: null,
     date: '2026-12-27',
     today: { times: TIMES, estimate: false },
-    next: { prayer: 'ashar', at: inBandung('15:20'), estimate: false },
+    next: { name: 'ashar', at: inBandung('15:20'), estimate: false },
+    jumat: false,
+    fast: null,
+    ramadan: null,
     ask: null,
     prayed: false,
     pausedUntil: null,
@@ -74,6 +83,14 @@ export function aPrayerState(part: Partial<PrayerState> = {}): PrayerState {
     ...part,
   };
 }
+
+/** Three days before Ramadan, which may start on Monday 8 February 2027. */
+export const RAMADAN: PrayerRamadan = {
+  open: true,
+  first: '2027-02-08',
+  days: 29,
+  offered: ['2027-02-07', '2027-02-08', '2027-02-09', '2027-02-10'],
+};
 
 /** Off, as it is until the person turns it on. */
 export const OFF: PrayerState = aPrayerState({
@@ -107,6 +124,14 @@ export function fakePrayerApi(first: PrayerState, places: PrayerPlace[] = [BANDU
     later: vi.fn(() => Promise.resolve()),
     pause: vi.fn((pausedUntil: string | null) => {
       current = { ...current, pausedUntil };
+      return answer();
+    }),
+    ramadan: vi.fn((first: string, days: number | null) => {
+      const { ramadan } = current;
+      current = {
+        ...current,
+        ramadan: ramadan && { ...ramadan, open: false, first, days: days ?? ramadan.days },
+      };
       return answer();
     }),
     onChanged: vi.fn((callback: () => void) => {

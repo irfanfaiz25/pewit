@@ -75,7 +75,11 @@ html[data-window='notch'] body,
 html[data-window='sticky'],
 html[data-window='sticky'] body,
 html[data-window='finding'],
-html[data-window='finding'] body {
+html[data-window='finding'] body,
+html[data-window='zoom'],
+html[data-window='zoom'] body,
+html[data-window='record'],
+html[data-window='record'] body {
   background: transparent;
   overflow: hidden;
   user-select: none;
@@ -152,6 +156,364 @@ html[data-window='finding'] body {
   background: var(--bg-notch);
   color: var(--ink-1);
   padding: 14px 16px;
+  container: finding-card / inline-size;
+}
+/* The recording of a finding on its card (D-214). */
+.recording-video {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.recording-video video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.recording-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.recording-play span {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bg-notch) 78%, transparent);
+  color: var(--ink-1);
+}
+/* As high as `RECORDING` in `domain/findings/card.rs`. */
+.recording-panel {
+  display: flex;
+  height: 124px;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+.recording-track {
+  position: relative;
+  height: 40px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--bg-raised);
+  touch-action: none;
+}
+.recording-track canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.recording-off {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--bg-notch) 68%, transparent);
+}
+.recording-keep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border: 2px solid var(--accent-fill);
+  border-radius: 7px;
+  pointer-events: none;
+}
+.recording-end {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  width: 14px;
+  place-items: center;
+  background: var(--accent-fill);
+  cursor: ew-resize;
+  touch-action: none;
+}
+.recording-end::before {
+  width: 2px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--on-accent);
+  content: '';
+}
+.recording-end:focus-visible {
+  outline-offset: -3px;
+  outline-color: var(--on-accent);
+}
+.recording-head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink-1);
+  box-shadow: 0 0 0 1px var(--bg-notch);
+  pointer-events: none;
+}
+
+/* Choosing what is recorded, and the frame around it (D-214). */
+.record-choose {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  outline: none;
+  cursor: crosshair;
+  touch-action: none;
+}
+/* Lighter until something is drawn: then all but that goes dark. */
+.record-choose[data-empty] {
+  background: color-mix(in srgb, var(--bg-notch) 14%, transparent);
+}
+.record-area {
+  position: absolute;
+  /* The line is around the area, not on it. */
+  outline: 2px solid var(--accent-fill);
+  outline-offset: 0;
+  border-radius: 2px;
+}
+.record-choose .record-area {
+  /* Nearly clear: macOS lets clicks through where a window has nothing at all. */
+  background: color-mix(in srgb, var(--bg-notch) 2%, transparent);
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--bg-notch) 48%, transparent);
+  cursor: move;
+}
+.record-choose .record-area[data-drawing] {
+  cursor: crosshair;
+}
+/* The window a click would choose. */
+.record-choose .record-area[data-window] {
+  background: color-mix(in srgb, var(--accent-fill) 14%, transparent);
+  box-shadow: none;
+  pointer-events: none;
+}
+.record-size {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 99px;
+  background: var(--bg-notch);
+  color: var(--ink-1);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.record-area[data-started] {
+  position: fixed;
+  outline-width: 3px;
+  /* Clicks go through it, and Pewit is not in the recording. */
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--bg-notch) 30%, transparent);
+}
+.record-grip {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+}
+.record-grip[data-x='0'] {
+  height: 12px;
+  cursor: ns-resize;
+}
+.record-grip[data-y='0'] {
+  width: 12px;
+  cursor: ew-resize;
+}
+.record-grip[data-x='-1'] {
+  right: auto;
+  left: -6px;
+}
+.record-grip[data-x='1'] {
+  right: -6px;
+  left: auto;
+}
+.record-grip[data-y='-1'] {
+  top: -6px;
+  bottom: auto;
+}
+.record-grip[data-y='1'] {
+  top: auto;
+  bottom: -6px;
+}
+.record-grip:not([data-x='0'], [data-y='0']) {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--bg-notch);
+  border-radius: 50%;
+  background: var(--accent-fill);
+  cursor: nwse-resize;
+}
+.record-grip:is([data-x='1'][data-y='-1'], [data-x='-1'][data-y='1']) {
+  cursor: nesw-resize;
+}
+.record-pill,
+.record-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  background: var(--bg-notch);
+  color: var(--ink-1);
+  font-size: 13px;
+}
+.record-pill[hidden] {
+  display: none;
+}
+.record-pill {
+  position: absolute;
+  padding: 0 7px 0 16px;
+  cursor: default;
+}
+.record-bar {
+  height: 100vh;
+  padding: 0 5px 0 14px;
+}
+.taking-hint {
+  display: flex;
+  height: 100vh;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  padding: 0 5px;
+  background: var(--bg-notch);
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.taking-hint > span {
+  display: flex;
+  height: 28px;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 99px;
+}
+.taking-hint > [aria-current] {
+  background: var(--bg-card);
+  color: var(--ink-1);
+  font-weight: 600;
+}
+.record-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+.record-dot[data-on] {
+  background: var(--danger);
+}
+
+/* The viewer of its pictures (D-203). `zoom.ts` puts the picture where it belongs, from the middle of the stage. */
+.zoom-view {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line-default);
+  border-radius: 20px;
+  outline: none;
+  background: var(--bg-notch);
+  color: var(--ink-1);
+}
+.zoom-stage {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  touch-action: none;
+}
+.zoom-stage img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  transform-origin: 0 0;
+}
+/* Over the picture, and as large as the stage: a mark keeps its size at every zoom. */
+.zoom-stage .mark-drawing {
+  position: absolute;
+  inset: 0;
+}
+.zoom-stage.can-move {
+  cursor: grab;
+}
+.zoom-stage.moving {
+  cursor: grabbing;
+}
+/* The picture above the form, or beside it when it is tall (D-203): `domain/findings/card.rs` makes the window wider then. */
+.finding-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+}
+.finding-picture {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--bg-sunken);
+}
+.finding-form {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 10px;
+}
+.finding-kind {
+  display: flex;
+  min-height: 28px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px 16px;
+}
+.finding-words {
+  min-width: 0;
+  flex: 1;
+  font-size: 12px;
+  text-align: right;
+}
+@container finding-card (min-width: 600px) {
+  .finding-body {
+    flex-direction: row;
+    gap: 16px;
+  }
+  /* What may be more than the picture is high (messages on a small display) scrolls. The edge is for the focus rings. */
+  .finding-form {
+    width: 388px;
+    margin: -4px;
+    overflow-y: auto;
+    padding: 4px;
+  }
+  .finding-form:only-child {
+    flex: 1;
+  }
+  .finding-kind {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .finding-words {
+    height: 18px;
+    flex: 1 0 100%;
+    order: 1;
+    text-align: left;
+  }
+  .finding-form :is(.strip-picture, .strip-add) {
+    width: 54px;
+  }
 }
 
 /* The small pictures of a finding, on its card and in the check. Six of them and their gaps fit in the card. */
@@ -201,6 +563,21 @@ html[data-window='finding'] body {
   background: var(--accent-fill);
   color: var(--on-accent);
 }
+.strip-length {
+  position: absolute;
+  bottom: 3px;
+  left: 3px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  border-radius: 8px;
+  padding: 0 5px;
+  background: var(--bg-notch);
+  color: var(--ink-1);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+}
 .strip-add {
   border: 1px dashed var(--line-strong);
   background: none;
@@ -214,8 +591,21 @@ html[data-window='finding'] body {
 }
 
 /* What is drawn on its picture. The lines keep one width, whatever the size of the picture. */
+.mark-drawing {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
 .mark-canvas {
   cursor: crosshair;
+}
+/* Only looked at for now: the picture under it is dragged. */
+.mark-drawing[data-idle],
+.mark-drawing[data-idle] .mark-canvas * {
+  pointer-events: none;
+}
+.mark-drawing .mark-field {
+  pointer-events: auto;
 }
 .mark {
   cursor: move;

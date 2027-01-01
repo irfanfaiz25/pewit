@@ -37,6 +37,10 @@ ask: PrayerAsk | null,
  */
 meeting: IslandMeeting | null, 
 /**
+ * The first day of Ramadan a question is about, `YYYY-MM-DD`, for its buttons.
+ */
+ramadan: string | null, 
+/**
  * Whether "Later" would ask again.
  */
 later: boolean, stayMs: number, };

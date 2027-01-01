@@ -31,6 +31,8 @@ export interface PrayerView {
   mark: (prayer: Prayer, done: boolean) => Promise<void>;
   /** Rests the questions until a day, or goes on now with null. */
   pause: (until: string | null) => Promise<void>;
+  /** Says when Ramadan begins (`YYYY-MM-DD`), and how many days it has when that is known. */
+  setRamadan: (first: string, days?: number) => Promise<void>;
 }
 
 /**
@@ -133,6 +135,10 @@ export function usePrayer(api: PrayerApi, { active, clock }: Options): PrayerVie
     [api, ask],
   );
   const pause = useCallback((until: string | null) => ask(() => api.pause(until)), [api, ask]);
+  const setRamadan = useCallback(
+    (first: string, days?: number) => ask(() => api.ramadan(first, days ?? null)),
+    [api, ask],
+  );
 
-  return { ...view, failed, setPrefs, update, retry, mark, pause };
+  return { ...view, failed, setPrefs, update, retry, mark, pause, setRamadan };
 }

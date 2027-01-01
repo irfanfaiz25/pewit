@@ -52,6 +52,8 @@ pub struct Approval {
     pub kind: ShareKind,
     pub item_id: String,
     pub title: String,
+    /// The titles of the todos of a list, so the person sees what would be shared. Empty for a doc or note.
+    pub todos: Vec<String>,
     /// The size of what would be shared, in bytes.
     #[ts(type = "number")]
     pub bytes: i64,
@@ -61,6 +63,10 @@ pub struct Approval {
     #[ts(type = "number")]
     pub expires_at: i64,
     pub state: ApprovalState,
+    /// The todos of a list, by id, in the order of the page.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub members: Vec<String>,
     /// A fingerprint of the item when asked, so a change before the answer is noticed.
     #[serde(skip)]
     #[ts(skip)]
@@ -190,6 +196,8 @@ mod tests {
             kind: ShareKind::Doc,
             item_id: "d1".into(),
             title: "Plan".into(),
+            todos: Vec::new(),
+            members: Vec::new(),
             bytes: 10,
             days: 1,
             requested_at: now_ms,

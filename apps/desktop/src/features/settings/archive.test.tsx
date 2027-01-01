@@ -18,6 +18,9 @@ const summary = (patch: Partial<ImportSummary> = {}): ImportSummary => ({
   series: kind(1),
   projects: kind(1),
   findings: kind(2),
+  secrets: 0,
+  secretsClosed: 0,
+  secretsFailed: 0,
   exportedAt: 0,
   ...patch,
 });
@@ -33,6 +36,8 @@ const exportResult: ExportResult = {
   series: 1,
   findings: 2,
   docsFailed: 0,
+  secrets: 0,
+  secretsFailed: 0,
   picturesFailed: 0,
 };
 
@@ -55,7 +60,7 @@ describe('useArchive', () => {
     const api = makeApi({ importPreview: vi.fn(() => Promise.resolve(null)) });
     const { result } = renderHook(() => useArchive(api));
     await act(async () => {
-      await result.current.exportAll();
+      await result.current.exportAll(null);
     });
     expect(result.current.exported).toEqual(exportResult);
     await act(async () => {
@@ -69,7 +74,7 @@ describe('useArchive', () => {
     const api = makeApi({ exportAll: vi.fn(() => Promise.reject('io')) });
     const { result } = renderHook(() => useArchive(api));
     await act(async () => {
-      await result.current.exportAll();
+      await result.current.exportAll(null);
     });
     expect(result.current.error).toBe('io');
     expect(result.current.busy).toBe(false);
@@ -84,7 +89,7 @@ describe('useArchive', () => {
     expect(result.current.preview).not.toBeNull();
     expect(api.importApply).not.toHaveBeenCalled();
     await act(async () => {
-      await result.current.confirmImport();
+      await result.current.confirmImport(null);
     });
     expect(result.current.preview).toBeNull();
     expect(result.current.imported).not.toBeNull();
@@ -188,5 +193,79 @@ describe('ArchiveSection', () => {
     await i18n.changeLanguage('id');
     render(<Harness api={makeApi()} />);
     expect(screen.getByRole('button', { name: 'Ekspor semuanya…' })).toBeInTheDocument();
+  });
+
+  it('has secrets only with a password typed twice, and says which could not come (D-210)', async () => {
+    const api = makeApi();
+    render(<Harness api={api} />);
+    const go = screen.getByRole('button', { name: 'Export everything…' });
+    await userEvent.click(go);
+    expect(api.exportAll).toHaveBeenLastCalledWith(null);
+
+    await userEvent.click(screen.getByRole('checkbox', { name: /Include secret text/ }));
+    expect(go).toBeDisabled();
+    await userEvent.type(screen.getByLabelText('Password for this export'), 'long enough');
+    expect(screen.getByText('The two are not the same yet.')).toBeInTheDocument();
+    expect(go).toBeDisabled();
+    await userEvent.type(screen.getByLabelText('The same again'), 'long enough');
+    expect(screen.getByText(/Nobody can open the secrets without it/)).toBeInTheDocument();
+    vi.mocked(api.exportAll).mockResolvedValueOnce({
+      ...exportResult,
+      secrets: 2,
+      secretsFailed: 1,
+    });
+    await userEvent.click(go);
+    expect(api.exportAll).toHaveBeenLastCalledWith('long enough');
+    expect(await screen.findByText(/2 secrets are in it, protected/)).toBeInTheDocument();
+    expect(screen.getByText(/1 secret cannot be opened on this Mac/)).toBeInTheDocument();
+  });
+
+  it('imports secrets with the password of the export, or without them', async () => {
+    const api = makeApi({
+      importPreview: vi.fn(() => Promise.resolve(summary({ secrets: 2 }))),
+      importApply: vi.fn(() => Promise.resolve(summary())),
+    });
+    render(<Harness api={api} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Import…' }));
+    await userEvent.type(await screen.findByLabelText('Password of the export'), 'wrong');
+    vi.mocked(api.importApply).mockRejectedValueOnce('wrong_password');
+    await userEvent.click(screen.getByRole('button', { name: 'Import' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/not the password/);
+    // It can be tried again, or left out.
+    await userEvent.clear(screen.getByLabelText('Password of the export'));
+    await userEvent.click(screen.getByRole('button', { name: 'Import without secrets' }));
+    expect(api.importApply).toHaveBeenLastCalledWith(null);
+    expect(await screen.findByText('Imported.')).toBeInTheDocument();
+  });
+
+  it('can import only to open secrets that came to this Mac closed', async () => {
+    const none = Object.fromEntries(
+      [
+        'spaces',
+        'todos',
+        'steps',
+        'series',
+        'notes',
+        'docs',
+        'reminders',
+        'projects',
+        'findings',
+      ].map((name) => [name, kind(0, 1)]),
+    );
+    const api = makeApi({
+      importPreview: vi.fn(() =>
+        Promise.resolve(summary({ ...none, secrets: 2, secretsClosed: 1 })),
+      ),
+      importApply: vi.fn(() => Promise.resolve(summary({ secretsFailed: 1 }))),
+    });
+    render(<Harness api={api} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Import…' }));
+    expect(
+      await screen.findByText(/opens 1 secret that is closed on this Mac/),
+    ).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Password of the export'), 'long enough');
+    await userEvent.click(screen.getByRole('button', { name: 'Import' }));
+    expect(api.importApply).toHaveBeenLastCalledWith('long enough');
+    expect(await screen.findByText(/1 secret in the export is damaged/)).toBeInTheDocument();
   });
 });

@@ -3,11 +3,12 @@
 use serde::Serialize;
 use ts_rs::TS;
 
-use super::Prayer;
+use super::TimeName;
 use super::ask::PrayerAsk;
 use super::day::PrayerDay;
 use super::place::PrayerPlace;
 use super::prefs::PrayerPrefs;
+use super::ramadan::{FastGoal, PrayerRamadan};
 
 /// Why times are not coming in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -26,7 +27,7 @@ pub enum PrayerProblem {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct NextPrayer {
-    pub prayer: Prayer,
+    pub name: TimeName,
     /// The instant it begins, for a countdown that is right in any time zone.
     #[ts(type = "number")]
     pub at: i64,
@@ -47,6 +48,12 @@ pub struct PrayerState {
     /// Null: nothing is downloaded for today.
     pub today: Option<PrayerDay>,
     pub next: Option<NextPrayer>,
+    /// The Dzuhur of `today` is called Jumat.
+    pub jumat: bool,
+    /// What a day of fasting counts down to now: imsak or Maghrib. Null outside Ramadan.
+    pub fast: Option<FastGoal>,
+    /// Ramadan, from five days before until it is over; null at any other time and while it is turned off.
+    pub ramadan: Option<PrayerRamadan>,
     /// The prayer that is on now, when it is one to ask about (D-177): it can be marked as prayed.
     pub ask: Option<PrayerAsk>,
     /// Whether that one was marked.

@@ -1,7 +1,7 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ComponentPropsWithRef } from 'react';
 
 /** Words that do something small on the card, without the weight of a button. */
-export function QuietButton({ className = '', ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
+export function QuietButton({ className = '', ...rest }: ComponentPropsWithRef<'button'>) {
   return (
     <button
       type="button"

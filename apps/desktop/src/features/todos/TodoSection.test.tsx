@@ -75,7 +75,6 @@ function setup(
     postpone,
     carryOver,
     setDone: vi.fn(),
-    update: vi.fn(),
     remove: vi.fn(),
     undo: vi.fn(),
     bulk: vi.fn(() => Promise.resolve(true)),
@@ -92,32 +91,20 @@ function setup(
       Promise.resolve({ title: '', dueDate: null, dueTime: null, remind: true }),
     ),
     remindersParse: vi.fn(() => Promise.resolve({ kind: 'not_a_reminder' })),
-    stepsList: vi.fn(() =>
-      Promise.resolve([
-        {
-          id: 'st',
-          todoId: 'a',
-          title: 'only step',
-          doneAt: null,
-          position: 1024,
-          createdAt: 0,
-          updatedAt: 0,
-        },
-      ]),
-    ),
-    stepsSetDone: vi.fn(() => Promise.resolve({})),
     onChanged: vi.fn(() => Promise.resolve(() => {})),
   };
+  const onOpenTodo = vi.fn();
   render(
     <TodoSection
       workspace={workspace}
       reminders={fakeReminders()}
       api={api as unknown as DataApi}
       now={{ date: '2026-12-16', time: '08:00' }}
+      onOpenTodo={onOpenTodo}
       reveal={reveal}
     />,
   );
-  return { move, workspace, postpone, carryOver };
+  return { move, workspace, postpone, carryOver, onOpenTodo };
 }
 
 /** The rows a pointer can drag. */
@@ -196,19 +183,19 @@ describe('TodoSection reordering', () => {
   });
 
   it('a press that hardly moves is a click, and the end of a drag is not', async () => {
-    const { move } = setup();
+    const { move, onOpenTodo } = setup();
     const rows = layRows();
     const title = drag(rows[0], 70);
     release();
     fireEvent.click(title);
-    expect(screen.queryByRole('textbox', { name: 'Title' })).toBeNull();
+    expect(onOpenTodo).not.toHaveBeenCalled();
     await waitFor(() => expect(move).toHaveBeenCalledTimes(1));
 
     drag(rows[1], 2);
     expect(rows[1]).not.toHaveAttribute('data-dragging');
     release();
     await userEvent.click(screen.getByRole('button', { name: 'Edit b' }));
-    expect(screen.queryByRole('button', { name: 'Edit b' })).toBeNull();
+    expect(onOpenTodo).toHaveBeenCalledWith('b');
     expect(move).toHaveBeenCalledTimes(1);
   });
 
@@ -392,7 +379,7 @@ describe('TodoSection managing todos', () => {
   });
 
   it('⌘-click and ⇧-click select, the bar acts on all of them at once, Esc clears', async () => {
-    const { workspace } = setup();
+    const { workspace, onOpenTodo } = setup();
     const user = userEvent.setup();
     await user.keyboard('{Meta>}');
     await user.click(screen.getByRole('button', { name: 'Edit a' }));
@@ -401,7 +388,7 @@ describe('TodoSection managing todos', () => {
     await user.click(screen.getByRole('button', { name: 'Edit c' }));
     await user.keyboard('{/Shift}');
     expect(screen.getByText('3 selected')).toBeInTheDocument();
-    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(onOpenTodo).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Complete' }));
     expect(workspace.bulk).toHaveBeenCalledWith(workspace.todos, { kind: 'done', done: true });
@@ -414,19 +401,6 @@ describe('TodoSection managing todos', () => {
     expect(screen.queryByText('3 selected')).toBeNull();
   });
 
-  it('leaves ⌘A to the text while a todo is being edited (U-027)', async () => {
-    setup();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Edit b' }));
-    const fields = screen.getAllByRole('textbox');
-    expect(fields.length).toBeGreaterThan(1);
-    for (const field of fields) {
-      // `false` when something took the key, so the field would not select its text.
-      expect(fireEvent.keyDown(field, { key: 'a', metaKey: true })).toBe(true);
-    }
-    expect(screen.queryByText('3 selected')).toBeNull();
-  });
-
   it('shows one undo for the last change, however many todos it touched', async () => {
     const undo = vi.fn();
     setup('open', undefined, 0, {
@@ -436,6 +410,14 @@ describe('TodoSection managing todos', () => {
     expect(screen.getByText('2 todos moved to Home')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(undo).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers to bring back a todo that was left with other content', () => {
+    setup('open', undefined, 0, {
+      lastUndo: { kind: 'edited', count: 1, title: 'a', revert: vi.fn() },
+    });
+    expect(screen.getByText('Saved “a”')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
   });
 });
 
@@ -477,18 +459,6 @@ describe('TodoSection steps', () => {
     expect(screen.getByText('2/3')).toBeInTheDocument();
     expect(screen.getByText('2 of 3 steps done')).toBeInTheDocument();
     expect(screen.queryAllByText(/\/\d/)).toHaveLength(1);
-  });
-
-  it('ticking the last step offers to complete the todo, in a toast', async () => {
-    const { workspace } = setup('open', [item('a')]);
-    await userEvent.click(screen.getByRole('button', { name: 'Edit a' }));
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'only step' }));
-    expect(
-      await screen.findByText('All steps of “a” are done. Complete it too?'),
-    ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Complete' }));
-    expect(workspace.setDone).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), true);
-    expect(screen.queryByText(/Complete it too/)).toBeNull();
   });
 });
 

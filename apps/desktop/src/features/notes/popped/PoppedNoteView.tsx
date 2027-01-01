@@ -1,13 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DropdownMenu } from '@/components/ui/DropdownMenu';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
-import { EditorToolbar } from '@/features/docs/editor/EditorToolbar';
+import { EditorToolbar, NOTE_TOOL_GROUPS } from '@/features/docs/editor/EditorToolbar';
 import { MarkdownEditor, type EditorControl } from '@/features/docs/editor/MarkdownEditor';
-import { errorMessageKey } from '@/lib/ipc/data';
+import { errorMessageKey, type Note } from '@/lib/ipc/data';
 import { DragTitle } from './DragTitle';
 import { NOTE_COLORS, noteBackground } from '../noteColors';
+import { PrivacyLines } from '../PrivacyLines';
+import { SecretLines } from '../SecretLines';
+import { useSecretEditor, type SecretOwner } from '../secrets/useSecretEditor';
 import type { PoppedNote } from './usePoppedNote';
 
 interface PoppedNoteViewProps {
@@ -90,6 +93,12 @@ export function PoppedNoteView({ popped, onOpenLink, onStartDrag }: PoppedNoteVi
           onEnter={() => control.current?.focus()}
           onStartDrag={onStartDrag}
         />
+        {note.private && (
+          <span title={t('notes.private.label')} className="text-ink-2 shrink-0">
+            <Icon name="lock" size="sm" />
+            <span className="sr-only">{t('notes.private.label')}</span>
+          </span>
+        )}
         {/* The free part of the row: it moves the window (and zooms it on a double-click). */}
         <span data-tauri-drag-region className="min-w-3 flex-1 self-stretch" />
         <p
@@ -135,6 +144,11 @@ export function PoppedNoteView({ popped, onOpenLink, onStartDrag }: PoppedNoteVi
               })),
             },
             {
+              key: 'private',
+              label: t(note.private ? 'notes.private.stop' : 'notes.private.start'),
+              onSelect: () => popped.privacy.set(note, !note.private),
+            },
+            {
               key: 'putBack',
               label: t('noteWindow.putBack'),
               separatorBefore: true,
@@ -147,7 +161,14 @@ export function PoppedNoteView({ popped, onOpenLink, onStartDrag }: PoppedNoteVi
         </DropdownMenu>
       </header>
 
-      {status === 'error' && error && (
+      <PrivacyLines privacy={popped.privacy} className="mx-3 mb-1" />
+      <SecretLines
+        secrets={popped.secrets}
+        onPrivate={(one) => popped.privacy.set(one, true)}
+        className="mx-3 mb-1"
+      />
+
+      {error && (status === 'error' || !popped.privacy.asking) && (
         <p role="alert" className="text-warning px-4 pb-1 text-[12px]">
           {t(errorMessageKey(error), { defaultValue: t('errors.unknown') })}
         </p>
@@ -182,11 +203,45 @@ export function PoppedNoteView({ popped, onOpenLink, onStartDrag }: PoppedNoteVi
         </div>
       )}
 
+      <PoppedText
+        key={popped.version}
+        popped={popped}
+        note={note}
+        control={control}
+        onOpenLink={onOpenLink}
+      />
+      <EditorToolbar
+        editor={control}
+        size="sm"
+        groups={NOTE_TOOL_GROUPS}
+        className="shrink-0 px-3 py-1"
+      />
+    </main>
+  );
+}
+
+interface PoppedTextProps {
+  popped: PoppedNote;
+  note: Note;
+  control: RefObject<EditorControl | null>;
+  onOpenLink: (url: string) => void;
+}
+
+/** The text of the note; made again when it was changed elsewhere. */
+function PoppedText({ popped, note, control, onOpenLink }: PoppedTextProps) {
+  const { t } = useTranslation();
+  const owner: SecretOwner = {
+    ...{ noteId: note.id, ids: note.secrets },
+    ...{ secrets: popped.secrets, keep: popped.flush },
+  };
+  const { extension, field } = useSecretEditor(owner, control);
+  return (
+    <>
       <div className="min-h-0 flex-1 px-4">
         <MarkdownEditor
-          key={popped.version}
           ref={control}
           variant="pane"
+          extension={extension}
           initialText={note.body}
           onChange={(body) => popped.edit({ body })}
           onSubmit={() => void popped.flush()}
@@ -197,7 +252,7 @@ export function PoppedNoteView({ popped, onOpenLink, onStartDrag }: PoppedNoteVi
           onOpenLink={onOpenLink}
         />
       </div>
-      <EditorToolbar editor={control} size="sm" className="shrink-0 px-3 py-1" />
-    </main>
+      {field && <div className="shrink-0 px-4 py-1">{field}</div>}
+    </>
   );
 }

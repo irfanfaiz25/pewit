@@ -81,7 +81,8 @@ pub struct Message {
     pub id: String,
     pub from: Sender,
     pub kind: MessageKind,
-    /// The name a developer typed: a label, not proof. Empty for a reply.
+    /// The name a developer typed: a label, not proof. For a reply the agent that wrote it, or empty when the person did
+    /// (D-212).
     pub by: String,
     pub text: String,
     /// The round the finding was in when it arrived.
@@ -157,7 +158,7 @@ pub fn clean_name(raw: &str) -> String {
 }
 
 /// A text of a few lines: cleaned like a name, but its line breaks stay, with at most one empty line between two others.
-fn tidy(raw: &str) -> String {
+pub fn tidy(raw: &str) -> String {
     let raw = raw
         .replace("\r\n", "\n")
         .replace(['\r', '\u{2028}', '\u{2029}'], "\n");

@@ -30,7 +30,9 @@ pub const MAX_BYTES: usize = 60 * 1024 * 1024;
 const MAX_PIXELS: u64 = 50_000_000;
 /// More than this on one side is not decoded at all.
 const MAX_SIDE: u32 = 30_000;
-/// The longest side of the copy that may be shared, and of the small one for the list.
+/// The longest side of the copy that may be shared: the large one when that fits, so there is something to zoom into
+/// (D-203), and the one it always had otherwise. The card's own picture and the small one for the list stay as they were.
+const LARGE_SIDE: u32 = 2560;
 const SHARED_SIDE: u32 = 1600;
 const THUMB_SIDE: u32 = 400;
 /// The copy must fit an encrypted file of the share service (1 MiB with room to spare, D-157).
@@ -57,6 +59,13 @@ impl Format {
         match self {
             Self::Png => "png",
             Self::Jpeg => "jpg",
+        }
+    }
+
+    pub fn mime_type(self) -> &'static str {
+        match self {
+            Self::Png => "image/png",
+            Self::Jpeg => "image/jpeg",
         }
     }
 
@@ -236,6 +245,11 @@ pub fn take_in(bytes: Vec<u8>) -> Result<Picture, PictureError> {
     })
 }
 
+/// An image of the system as a PNG.
+pub fn png_of(image: &CGImage) -> Result<Vec<u8>, PictureError> {
+    encode(image, Format::Png, 1.0)
+}
+
 /// A bitmap to draw on, with the picture already on it.
 fn canvas(image: &CGImage, width: u32, height: u32) -> Result<CFRetained<CGContext>, PictureError> {
     // SAFETY: a constant exported by CoreGraphics.
@@ -273,54 +287,153 @@ pub struct Copies {
     pub thumb: Picture,
 }
 
+/// What of `ways` fits a file of the share service first.
+fn fitting(image: &CGImage, ways: &[(Format, f64)]) -> Result<Option<Picture>, PictureError> {
+    let (width, height) = size(image);
+    for (format, quality) in ways {
+        let bytes = encode(image, *format, *quality)?;
+        if bytes.len() <= SHARED_BYTES {
+            return Ok(Some(Picture {
+                bytes,
+                format: *format,
+                width,
+                height,
+            }));
+        }
+    }
+    Ok(None)
+}
+
+/// A drawing made smaller, with its longest side at most `side`.
+fn smaller(drawn: &CGImage, side: u32) -> Result<CFRetained<CGImage>, PictureError> {
+    let (width, height) = size(drawn);
+    let scale = (f64::from(side) / f64::from(width.max(height))).min(1.0);
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let [width, height] =
+        [width, height].map(|side| ((f64::from(side) * scale).round() as u32).max(1));
+    let context = canvas(drawn, width, height)?;
+    CGBitmapContextCreateImage(Some(&context)).ok_or(PictureError::Failed)
+}
+
+/// Whether a drawing has no chance to fit as a PNG, told by a few strips of it: to write all of it only to throw it away is
+/// what takes the longest. When in doubt it is tried.
+fn too_big_as_png(drawn: &CGImage) -> Result<bool, PictureError> {
+    const STRIPS: u32 = 8;
+    /// One line of so many is looked at.
+    const SHARE: u32 = 10;
+    let (width, height) = size(drawn);
+    let lines = height / STRIPS / SHARE;
+    if lines == 0 {
+        return Ok(false);
+    }
+    let mut bytes = 0;
+    for strip in 0..STRIPS {
+        let top = height * strip / STRIPS + height / STRIPS / 2;
+        let part = CGRect::new(
+            CGPoint::new(0.0, f64::from(top)),
+            CGSize::new(f64::from(width), f64::from(lines)),
+        );
+        let part = CGImage::with_image_in_rect(Some(drawn), part).ok_or(PictureError::Failed)?;
+        bytes += encode(&part, Format::Png, 1.0)?.len();
+    }
+    // A quarter more than would fit: strips say a little too much.
+    Ok(bytes * SHARE as usize > SHARED_BYTES / 4 * 5)
+}
+
+/// The copy of a drawing that may be shared. Text stays sharp as PNG when that fits; otherwise it becomes a JPEG. A large one
+/// is not made worse than 0.6, where text of 12 px still reads well; below that fewer pixels say more than blurred ones.
+fn shared_of(drawn: &CGImage) -> Result<Picture, PictureError> {
+    const PNG: [(Format, f64); 1] = [(Format::Png, 1.0)];
+    const LARGE: [(Format, f64); 3] = [
+        (Format::Jpeg, 0.85),
+        (Format::Jpeg, 0.7),
+        (Format::Jpeg, 0.6),
+    ];
+    const SMALL: [(Format, f64); 5] = [
+        (Format::Png, 1.0),
+        (Format::Jpeg, 0.85),
+        (Format::Jpeg, 0.7),
+        (Format::Jpeg, 0.5),
+        (Format::Jpeg, 0.3),
+    ];
+    let (width, height) = size(drawn);
+    if width.max(height) <= SHARED_SIDE {
+        return fitting(drawn, &SMALL)?.ok_or(PictureError::TooLarge);
+    }
+    if !too_big_as_png(drawn)?
+        && let Some(sharp) = fitting(drawn, &PNG)?
+    {
+        return Ok(sharp);
+    }
+    if let Some(large) = fitting(drawn, &LARGE)? {
+        return Ok(large);
+    }
+    fitting(&*smaller(drawn, SHARED_SIDE)?, &SMALL)?.ok_or(PictureError::TooLarge)
+}
+
 /// Makes both copies of a kept picture with its marks drawn in. Both come from that one drawing, so no copy can miss a cover.
 pub fn draw(bytes: &[u8], marks: &[Mark]) -> Result<Copies, PictureError> {
     let source = source_of(bytes)?;
-    let image = decode(&source, SHARED_SIDE)?;
+    let image = decode(&source, LARGE_SIDE)?;
     let (width, height) = size(&image);
     let context = canvas(&image, width, height)?;
-    let (w, h) = (f64::from(width), f64::from(height));
-    draw_marks(&context, marks, w, h)?;
+    draw_marks(&context, marks, f64::from(width), f64::from(height))?;
     let drawn = CGBitmapContextCreateImage(Some(&context)).ok_or(PictureError::Failed)?;
-
-    // Text stays sharp as PNG; a photo would be too big, so it becomes a JPEG.
-    let png = encode(&drawn, Format::Png, 1.0)?;
-    let (bytes, format) = if png.len() <= SHARED_BYTES {
-        (png, Format::Png)
-    } else {
-        let mut jpeg = Vec::new();
-        for quality in [0.85, 0.7, 0.5, 0.3] {
-            jpeg = encode(&drawn, Format::Jpeg, quality)?;
-            if jpeg.len() <= SHARED_BYTES {
-                break;
-            }
-        }
-        if jpeg.len() > SHARED_BYTES {
-            return Err(PictureError::TooLarge);
-        }
-        (jpeg, Format::Jpeg)
-    };
-
-    let scale = (f64::from(THUMB_SIDE) / w.max(h)).min(1.0);
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-    let small = [w, h].map(|side| ((side * scale).round() as u32).max(1));
-    let small_context = canvas(&drawn, small[0], small[1])?;
-    let small_image =
-        CGBitmapContextCreateImage(Some(&small_context)).ok_or(PictureError::Failed)?;
+    let thumb = smaller(&drawn, THUMB_SIDE)?;
+    let (width, height) = size(&thumb);
     Ok(Copies {
-        shared: Picture {
+        shared: shared_of(&drawn)?,
+        thumb: Picture {
+            bytes: encode(&thumb, Format::Jpeg, 0.8)?,
+            format: Format::Jpeg,
+            width,
+            height,
+        },
+    })
+}
+
+/// A copy as it is when it has at most `most` bytes, and otherwise a smaller one: first with less detail, then with fewer
+/// pixels. Give it the copy that may be shared; it knows nothing of marks.
+pub fn no_larger_than(bytes: Vec<u8>, most: usize) -> Result<Picture, PictureError> {
+    const WAYS: [(u32, f64); 7] = [
+        (SHARED_SIDE, 0.8),
+        (SHARED_SIDE, 0.6),
+        (1200, 0.7),
+        (1200, 0.5),
+        (800, 0.6),
+        (800, 0.4),
+        (THUMB_SIDE, 0.5),
+    ];
+    let source = source_of(&bytes)?;
+    if bytes.len() <= most {
+        let (width, height) = size_of(&source)?;
+        let format = Format::of(&bytes).ok_or(PictureError::Unreadable)?;
+        return Ok(Picture {
             bytes,
             format,
             width,
             height,
-        },
-        thumb: Picture {
-            bytes: encode(&small_image, Format::Jpeg, 0.8)?,
-            format: Format::Jpeg,
-            width: small[0],
-            height: small[1],
-        },
-    })
+        });
+    }
+    let mut decoded: Option<(u32, CFRetained<CGImage>)> = None;
+    for (side, quality) in WAYS {
+        let image = match decoded.take() {
+            Some((at, image)) if at == side => image,
+            _ => decode(&source, side)?,
+        };
+        let made = encode(&image, Format::Jpeg, quality)?;
+        if made.len() <= most {
+            let (width, height) = size(&image);
+            return Ok(Picture {
+                bytes: made,
+                format: Format::Jpeg,
+                width,
+                height,
+            });
+        }
+        decoded = Some((side, image));
+    }
+    Err(PictureError::TooLarge)
 }
 
 /// The kept picture without marks, small enough for the card, where the page draws the marks itself.
@@ -363,6 +476,25 @@ pub mod testing {
             }
         }
         encode(&image_of(&mut pixels, width, height), format, 0.95).unwrap()
+    }
+
+    /// The same block in grey noise as strong as it gets: no large copy of it fits a file of a link.
+    pub fn noise(width: u32, height: u32) -> Vec<u8> {
+        let mut pixels = Vec::with_capacity(width as usize * height as usize * 4);
+        let mut seed = 7_u32;
+        for y in 0..height {
+            for x in 0..width {
+                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                let inside = (x * 5 / width) == 2 && (y * 5 / height) == 2;
+                let grey = (seed >> 24) as u8;
+                pixels.extend_from_slice(&if inside {
+                    [0, 255, 0, 255]
+                } else {
+                    [grey, grey, grey, 255]
+                });
+            }
+        }
+        encode(&image_of(&mut pixels, width, height), Format::Png, 1.0).unwrap()
     }
 
     /// A picture of one colour.
@@ -422,7 +554,7 @@ pub mod testing {
 
 #[cfg(test)]
 mod tests {
-    use super::testing::{green, pixels, sample};
+    use super::testing::{green, noise, pixels, plain, sample};
     use super::*;
     use crate::domain::findings::marks::MarkKind;
 
@@ -504,25 +636,114 @@ mod tests {
     fn copies_stay_small_enough_to_share() {
         // Noise is the worst case for a PNG, so this one has to become a JPEG.
         let copies = draw(&sample(5120, 2880, Format::Png), &[]).unwrap();
-        assert_eq!((copies.shared.width, copies.shared.height), (1600, 900));
+        assert_eq!((copies.shared.width, copies.shared.height), (2560, 1440));
+        assert_eq!(copies.shared.format, Format::Jpeg);
         assert!(copies.shared.bytes.len() <= SHARED_BYTES);
         assert_eq!((copies.thumb.width, copies.thumb.height), (400, 225));
     }
 
-    /// `cargo test --release picture_cost -- --ignored --nocapture`: the numbers of the spike (19A).
+    #[test]
+    fn a_copy_is_large_only_when_that_fits() {
+        let side = |bytes: &[u8]| {
+            let shared = draw(bytes, &[]).unwrap().shared;
+            assert!(shared.bytes.len() <= SHARED_BYTES);
+            (shared.width, shared.height, shared.format)
+        };
+        // Little on it: large and sharp. Never larger than it is.
+        let flat = |width, height| plain(width, height, [240, 240, 240]);
+        assert_eq!(side(&flat(5120, 2880)), (2560, 1440, Format::Png));
+        assert_eq!(side(&flat(1000, 2000)), (1000, 2000, Format::Png));
+        // So much on it that even 0.6 is too big: as before.
+        let (width, height, _) = side(&noise(2560, 1440));
+        assert_eq!((width, height), (1600, 900));
+    }
+
+    #[test]
+    fn nothing_under_a_cover_is_left_when_the_copy_is_made_smaller() {
+        let bytes = noise(2560, 1440);
+        let open = draw(&bytes, &[]).unwrap().shared;
+        assert_eq!(open.width, 1600);
+        assert!(green(&open.bytes) > 1000);
+        let cover = mark(MarkKind::Cover, [0.4, 0.4, 0.6, 0.6]);
+        let hidden = draw(&bytes, &[cover]).unwrap().shared;
+        assert_eq!(hidden.width, 1600);
+        // Grey noise is a little green here and there, so only the place of the block counts.
+        let (pixels, width, height) = pixels(&hidden.bytes);
+        let left = pixels
+            .chunks(4)
+            .zip(0_u32..)
+            .filter(|(p, at)| {
+                let (x, y) = (at % width, at / width);
+                let inside = (x * 5 / width) == 2 && (y * 5 / height) == 2;
+                inside && p[1] > 90
+            })
+            .count();
+        assert_eq!(left, 0);
+    }
+
+    #[test]
+    fn the_card_gets_no_larger_picture_than_before() {
+        let shown = preview(&plain(5120, 2880, [240, 240, 240])).unwrap();
+        assert_eq!((shown.width, shown.height), (1600, 900));
+    }
+
+    #[test]
+    fn a_picture_for_an_answer_gets_smaller_until_it_fits_and_a_small_one_stays() {
+        const MOST: usize = 250 * 1024;
+        let small = sample(100, 60, Format::Png);
+        let kept = no_larger_than(small.clone(), MOST).unwrap();
+        assert_eq!((kept.bytes, kept.format), (small, Format::Png));
+        assert_eq!((kept.width, kept.height), (100, 60));
+        // The worst there is: noise. It still says something.
+        let large = draw(&noise(2560, 1440), &[]).unwrap().shared.bytes;
+        assert!(large.len() > MOST);
+        let made = no_larger_than(large, MOST).unwrap();
+        assert!(made.bytes.len() <= MOST && made.width >= 800);
+        assert_eq!(pixels(&made.bytes).1, made.width);
+        assert_eq!(
+            no_larger_than(b"no picture".to_vec(), MOST).unwrap_err(),
+            PictureError::Unreadable
+        );
+        assert_eq!(
+            no_larger_than(noise(900, 600), 10).unwrap_err(),
+            PictureError::TooLarge
+        );
+    }
+
+    /// `cargo test --release picture_cost -- --ignored --nocapture`: how long copies take (19A, 22C). Noise is the worst case;
+    /// screenshots are given with `PEWIT_PICTURES`, their paths with colons between them.
     #[test]
     #[ignore = "a measurement, not a check"]
     fn picture_cost() {
-        for (width, height) in [(1200, 800), (5120, 2880)] {
-            let bytes = sample(width, height, Format::Png);
-            let started = std::time::Instant::now();
+        let mut all = vec![
+            ("noise 1200x800".to_owned(), sample(1200, 800, Format::Png)),
+            (
+                "noise 5120x2880".to_owned(),
+                sample(5120, 2880, Format::Png),
+            ),
+        ];
+        let given = std::env::var("PEWIT_PICTURES").unwrap_or_default();
+        for path in given.split(':').filter(|path| !path.is_empty()) {
+            all.push((path.to_owned(), std::fs::read(path).unwrap()));
+        }
+        for (name, bytes) in all {
             let kept = take_in(bytes).unwrap();
-            let taken = started.elapsed();
-            let started = std::time::Instant::now();
-            let copies = draw(&kept.bytes, &[mark(MarkKind::Cover, [0.1, 0.1, 0.2, 0.2])]).unwrap();
+            let cover = [mark(MarkKind::Cover, [0.1, 0.1, 0.2, 0.2])];
+            let mut times: Vec<_> = (0..5)
+                .map(|_| {
+                    let started = std::time::Instant::now();
+                    draw(&kept.bytes, &cover).unwrap();
+                    started.elapsed()
+                })
+                .collect();
+            times.sort();
+            let copies = draw(&kept.bytes, &cover).unwrap();
             println!(
-                "{width}x{height}: in {taken:?}, copies {:?}, shared {} KB, thumb {} KB",
-                started.elapsed(),
+                "{name}: copies {:?}, shared {}x{} {:?} {} KB, thumb {} KB",
+                times[2],
+                copies.shared.width,
+                copies.shared.height,
+                copies.shared.format,
                 copies.shared.bytes.len() / 1024,
                 copies.thumb.bytes.len() / 1024
             );

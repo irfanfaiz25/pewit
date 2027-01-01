@@ -70,6 +70,7 @@ class Service implements FindingsLink {
 }
 
 let clock = 0;
+const recordings = { load: vi.fn(() => Promise.resolve('blob:recording')), keep: vi.fn() };
 const storage = (name = 'Budi') => {
   const kept = new Map(name ? [['pewit.share.name', name]] : []);
   return {
@@ -83,6 +84,7 @@ async function open(service: Service, kept: Storage | null = storage(), language
   const board = buildBoard(service.shown, {
     link: service,
     pictures: { load: () => new Promise(() => undefined), keep: vi.fn() },
+    recordings,
     language,
     storage: kept,
     drafts: draftsOf(kept, 'link'),
@@ -464,6 +466,20 @@ describe('the page of a list of findings', () => {
     expect(board.markdown()).toContain('- Done · Issue · Shop');
   });
 
+  it('keeps the lines of what it should be, on the page and as one text where it is copied', async () => {
+    const writeText = vi.fn((_text: string) => Promise.resolve());
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const expected = '1. Pay\n\n# See "it"';
+    const tall = { file: 'f', width: 1179, height: 2556 };
+    const board = await open(new Service(listOf([finding(A, { expected, picture: tall })])));
+    expect(document.querySelector('.said')?.textContent).toBe(`Expected\n${expected}`);
+    expect(document.querySelector('.shot')?.classList).toContain('tall');
+    document.querySelector<HTMLButtonElement>('.agent-copy button')?.click();
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalled());
+    expect(writeText.mock.calls[0]?.[0]).toContain('\n   Expected: "1. Pay\\n\\n# See \\"it\\""\n');
+    expect(board.markdown()).toContain('- Expected: 1. Pay / \\# See "it"\n');
+  });
+
   it('keeps the picture that is looked at, and the focus on it, when the card changes', async () => {
     const shot = (file: string) => ({ file, width: 4, height: 2 });
     const several = { picture: shot('f1'), more: [shot('f2'), shot('f3')] };
@@ -479,6 +495,35 @@ describe('the page of a list of findings', () => {
     expect(document.querySelector('.turn span')?.textContent).toBe('2 of 3');
     expect(document.activeElement).toBe(small()[1]);
     expect(board.markdown()).toContain('- Pictures: 3');
+  });
+
+  it('keeps a recording that plays, and lets go of one that left the list', async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+    vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockReturnValue('maybe');
+    const video = { parts: ['p1', 'p2'], bytes: 9, ms: 1000 };
+    const picture = { file: 'f1', width: 4, height: 2, video };
+    const service = new Service(listOf([finding(A, { picture }), finding(B)]));
+    const board = await open(service);
+    card(A).querySelector<HTMLButtonElement>('.play')?.click();
+    await vi.waitFor(() => expect(card(A).querySelector('video')).not.toBeNull());
+    const screen = card(A).querySelector('video');
+    expect(screen?.src).toBe('blob:recording');
+
+    // An answer comes in, and the list is read again.
+    service.put(A, { v: 1, round: 1, state: 'fixed', by: 'Budi', at: 1 } as Answer);
+    clock += 10 * 60_000;
+    board.lookedAt();
+    await vi.waitFor(() => expect(state(A)).toBe('Fixed by Budi'));
+    expect(card(A).querySelector('video')).toBe(screen);
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(recordings.keep).toHaveBeenLastCalledWith(new Set(['p1', 'p2']));
+
+    service.shown = listOf([finding(B)]);
+    clock += 10 * 60_000;
+    board.lookedAt();
+    await vi.waitFor(() => expect(card(A)).toBeNull());
+    expect(recordings.keep).toHaveBeenLastCalledWith(new Set());
+    vi.restoreAllMocks();
   });
 
   it('speaks Indonesian', async () => {
@@ -548,13 +593,23 @@ describe('the page of a list of findings', () => {
               text: 'Mastercard',
               at: 1797400060000,
             },
+            {
+              id: null,
+              from: 'tester',
+              kind: 'reply',
+              by: 'APX',
+              text: '<b>Only</b> that',
+              at: 1797400070000,
+            },
           ],
         }),
       ]);
       clock += 20_000;
       board.lookedAt();
-      await vi.waitFor(() => expect(texts(A)).toHaveLength(2));
+      await vi.waitFor(() => expect(texts(A)).toHaveLength(3));
       expect(texts(A)[1]).toMatch(/^Replied · .+Mastercard$/);
+      // An agent wrote this one for the tester, and the page says so.
+      expect(texts(A)[2]).toMatch(/^Replied, with APX · .+<b>Only<\/b> that$/);
       expect(hint(A)).toBeUndefined();
       press(A, 'It’s meant to be like this');
       expect(field(A).value).toBe('');

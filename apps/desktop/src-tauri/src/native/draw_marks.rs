@@ -29,29 +29,40 @@ const COVER_RGB: [f64; 3] = [0.11, 0.106, 0.098];
 const FILL_RGB: [f64; 3] = [0.816, 0.212, 0.114];
 const INK_RGB: [f64; 3] = [1.0, 1.0, 1.0];
 
-/// Draws all marks on a picture of this size. The covers go on first, so an arrow or a text over one is still seen, and
-/// nothing under one is.
+/// Draws all marks on a picture of this size, in pixels. The covers go on first, so an arrow or a text over one is still
+/// seen, and nothing under one is.
+///
+/// The rest is drawn in the points of [`pins`], so a mark is as large on a large copy as on a small one. Covers are not: they
+/// have to end on whole pixels.
 pub fn draw_marks(
     context: &CGContext,
     marks: &[Mark],
     width: f64,
     height: f64,
 ) -> Result<(), PictureError> {
-    let line = (width.max(height) * 0.004).clamp(2.0, 6.0);
     let (covers, rest): (Vec<&Mark>, Vec<&Mark>) =
         marks.iter().partition(|mark| mark.kind == MarkKind::Cover);
-    for mark in covers.into_iter().chain(rest) {
-        if mark.kind.is_pin() {
-            // The thread is one of a pool and may not empty what AppKit leaves behind for a long time.
-            autoreleasepool(|_| {
-                let pin = pins::pin(mark, width, height, width_of).ok_or(PictureError::Failed)?;
-                draw_pin(context, &pin, height)
-            })?;
-        } else {
-            draw_shape(context, mark, width, height, line);
-        }
+    for mark in covers {
+        draw_shape(context, mark, width, height, 0.0);
     }
-    Ok(())
+    let scale = (width.max(height) / pins::COPY_SIDE).max(1.0);
+    let (width, height) = (width / scale, height / scale);
+    let line = (width.max(height) * 0.004).clamp(2.0, 6.0);
+    CGContext::save_g_state(Some(context));
+    CGContext::scale_ctm(Some(context), scale, scale);
+    let drawn = rest.into_iter().try_for_each(|mark| {
+        if !mark.kind.is_pin() {
+            draw_shape(context, mark, width, height, line);
+            return Ok(());
+        }
+        // The thread is one of a pool and may not empty what AppKit leaves behind for a long time.
+        autoreleasepool(|_| {
+            let pin = pins::pin(mark, width, height, width_of).ok_or(PictureError::Failed)?;
+            draw_pin(context, &pin, height)
+        })
+    });
+    CGContext::restore_g_state(Some(context));
+    drawn
 }
 
 /// Draws a box, an arrow or a cover. `y` goes up in CoreGraphics and down in a mark.
@@ -240,6 +251,27 @@ mod tests {
                 assert!(count(&drawn, &above, ground) >= whole);
             }
         }
+    }
+
+    #[test]
+    fn marks_are_as_large_on_a_large_copy_as_on_a_small_one() {
+        let marks = [
+            Mark::shape(MarkKind::Box, [0.1, 0.1, 0.4, 0.4]),
+            Mark::number(3, 0.7, 0.3),
+            Mark::text("Sama besar", 0.5, 0.7),
+        ];
+        // What part of the picture is in the marks' colours.
+        let part = |width: u32, height: u32| {
+            let shared = draw(&plain(width, height, BLACK), &marks).unwrap().shared;
+            assert_eq!(shared.width, width);
+            let (pixels, ..) = pixels(&shared.bytes);
+            let red = pixels.chunks(4).filter(|p| p[0] > 150 && p[2] < 90).count();
+            #[allow(clippy::cast_precision_loss)]
+            let part = red as f64 / f64::from(width * height);
+            part
+        };
+        let (small, large) = (part(1600, 900), part(2560, 1440));
+        assert!((small - large).abs() / small < 0.03, "{small} and {large}");
     }
 
     #[test]

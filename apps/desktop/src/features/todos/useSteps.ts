@@ -3,14 +3,15 @@ import { UNDO_MS } from '@/features/data/undo';
 import { useReloadOnChange } from '@/features/data/useReloadOnChange';
 import { toUiError, type DataApi, type TodoStep, type UiError } from '@/lib/ipc/data';
 
-/** The steps of one todo and what can be done to them, for the todo editor. */
+/** The steps of one todo and what can be done to them, for the open todo. */
 export interface StepsState {
   steps: TodoStep[];
   loading: boolean;
   error: UiError | null;
   /** The step deleted last, offered for a few seconds to put back. */
   lastDeleted: TodoStep | null;
-  add: (title: string) => Promise<boolean>;
+  /** Resolves to the new step, or to null when it could not be added. */
+  add: (title: string) => Promise<TodoStep | null>;
   rename: (step: TodoStep, title: string) => Promise<boolean>;
   /** Ticks or unticks a step; resolves to whether every step is now ticked. */
   setDone: (step: TodoStep, done: boolean) => Promise<boolean>;
@@ -19,6 +20,8 @@ export interface StepsState {
   /** Puts `id` where `targetId` is (a drop). */
   moveTo: (id: string, targetId: string) => void;
   remove: (step: TodoStep) => void;
+  /** Takes back a step that was never finished: nothing to undo. */
+  discard: (id: string) => Promise<void>;
   undoDelete: () => void;
   reload: () => void;
 }
@@ -36,7 +39,7 @@ export function movedItem<T>(items: readonly T[], from: number, to: number): T[]
 
 /**
  * Loads a todo's steps and changes them. Changes show at once and are saved right away (a step is
- * its own record, not part of the editor's Save); a refused change reloads the truth.
+ * its own record); a refused change reloads the truth.
  */
 export function useSteps(api: DataApi, todoId: string): StepsState {
   const [steps, setSteps] = useState<TodoStep[]>([]);
@@ -88,15 +91,15 @@ export function useSteps(api: DataApi, todoId: string): StepsState {
 
   const add = useCallback(
     async (title: string) => {
-      if (!title.trim()) return false;
+      if (!title.trim()) return null;
       try {
         const step = await api.stepsAdd(todoId, title);
         setSteps((current) => [...current, step]);
         setError(null);
-        return true;
+        return step;
       } catch (failure) {
         setError(toUiError(failure));
-        return false;
+        return null;
       }
     },
     [api, todoId],
@@ -173,6 +176,14 @@ export function useSteps(api: DataApi, todoId: string): StepsState {
     [saveOrder],
   );
 
+  const discard = useCallback(
+    async (id: string) => {
+      setSteps((current) => current.filter((item) => item.id !== id));
+      await api.stepsDelete(id).catch(failed);
+    },
+    [api, failed],
+  );
+
   const remove = useCallback(
     (step: TodoStep) => {
       setSteps((current) => current.filter((item) => item.id !== step.id));
@@ -202,6 +213,7 @@ export function useSteps(api: DataApi, todoId: string): StepsState {
     move,
     moveTo,
     remove,
+    discard,
     undoDelete,
     reload,
   };

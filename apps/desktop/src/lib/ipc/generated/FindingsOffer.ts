@@ -10,6 +10,10 @@ export type FindingsOffer = {
  */
 findings: number, pictures: number, 
 /**
+ * How many of them are the first frame of a recording. Nothing in a recording can be covered.
+ */
+recordings: number, 
+/**
  * Whether an app, address, page or system is noted with any of them.
  */
 places: boolean, 

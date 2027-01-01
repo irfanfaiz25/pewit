@@ -301,4 +301,4 @@ fn take_text(
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

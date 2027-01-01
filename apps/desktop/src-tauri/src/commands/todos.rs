@@ -6,13 +6,13 @@ use std::collections::BTreeMap;
 
 use crate::domain::model::{
     NewTaskLine, NewTodo, ParsedTodo, PastePreview, Todo, TodoBulk, TodoCounts, TodoFlags,
-    TodoPatch, TodoQuery, TodoSort, TrashItem, TrashKind,
+    TodoPatch, TodoQuery, TodoSnapshot, TodoSort, TrashItem, TrashKind,
 };
 use crate::domain::postpone::Postpone;
 use crate::scheduler::Scheduler;
 
 /// A todo's time may have made, moved or removed its reminder: tell the lists and the scheduler.
-fn reminders_may_have_changed(app: &AppHandle) {
+pub(super) fn reminders_may_have_changed(app: &AppHandle) {
     changed(app, Entity::Reminder, Vec::new());
     app.state::<Scheduler>().poke();
 }
@@ -96,6 +96,24 @@ pub async fn todos_update(app: AppHandle, id: String, patch: TodoPatch) -> Resul
     changed(&app, Entity::Todo, vec![todo.id.clone()]);
     reminders_may_have_changed(&app);
     Ok(todo)
+}
+
+/// A todo with its repeat, steps and reminder, for the view it is open in.
+#[tauri::command]
+pub async fn todos_snapshot(app: AppHandle, id: String) -> Result<TodoSnapshot, AppError> {
+    run(&app, move |s| s.todos_snapshot(&id)).await
+}
+
+/// Undoes what was changed since a snapshot, all of it or nothing.
+#[tauri::command]
+pub async fn todos_restore_edit(
+    app: AppHandle,
+    snapshot: TodoSnapshot,
+) -> Result<TodoSnapshot, AppError> {
+    let restored = run(&app, move |s| s.todos_restore_edit(snapshot)).await?;
+    changed(&app, Entity::Todo, vec![restored.todo.id.clone()]);
+    reminders_may_have_changed(&app);
+    Ok(restored)
 }
 
 /// Pushes one todo to tomorrow or to next Monday.

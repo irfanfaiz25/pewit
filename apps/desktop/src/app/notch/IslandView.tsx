@@ -5,6 +5,7 @@ import { revealDelayMs, revealStyle } from '@/lib/motion';
 import type { DataApi } from '@/lib/ipc/data';
 import type { IslandMessage } from '@/lib/ipc/island';
 import type { PrayerApi } from '@/lib/ipc/prayer';
+import { daysAfter } from '@/features/prayer/times';
 import { CountdownRing } from './CountdownRing';
 import { IslandArt, LOOK } from './IslandArt';
 
@@ -24,8 +25,8 @@ interface IslandViewProps {
   onDailyCheck?: () => void;
   /** Takes back a finding that was just saved (to Recently deleted). */
   onUndoFinding?: (id: string) => Promise<void>;
-  /** Answers a question about a prayer (D-177). */
-  prayer?: Pick<PrayerApi, 'mark' | 'later'>;
+  /** Answers a question about a prayer (D-177), or about when Ramadan begins (D-205). */
+  prayer?: Pick<PrayerApi, 'mark' | 'later' | 'ramadan'>;
   /** The timer, for the buttons of its "time is up" message. */
   timer?: TimerState;
 }
@@ -34,6 +35,7 @@ interface IslandViewProps {
 const WHOLE: ReadonlySet<IslandMessage['kind']> = new Set([
   'prayer_ask',
   'prayer_meeting',
+  'ramadan',
   'findings_ready',
   'findings_answered',
 ]);
@@ -152,6 +154,21 @@ function Toast({
           },
         ];
       }
+      case 'ramadan': {
+        const first = message.ramadan;
+        if (!first || !prayer) return [];
+        return [
+          {
+            label: t('prayer.ramadan.next'),
+            run: () => settle(prayer.ramadan(daysAfter(first, 1), null)),
+          },
+          {
+            label: t('prayer.ramadan.yes'),
+            run: () => settle(prayer.ramadan(first, null)),
+            primary: true,
+          },
+        ];
+      }
       case 'finding': {
         const findingId = message.findingId;
         if (!findingId || !onUndoFinding) return [];
@@ -166,7 +183,7 @@ function Toast({
     <div
       className={`motion-fade relative flex h-full items-center text-[12px] ${
         // Its title is a sentence that may not be cut, beside two buttons.
-        message.kind === 'prayer_ask' ? 'gap-2 px-4' : 'gap-3 px-5'
+        message.kind === 'prayer_ask' || message.kind === 'ramadan' ? 'gap-2 px-4' : 'gap-3 px-5'
       }`}
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}

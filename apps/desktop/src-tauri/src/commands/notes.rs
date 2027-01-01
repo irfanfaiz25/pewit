@@ -4,6 +4,9 @@ use super::{changed, run};
 use crate::domain::error::{AppError, Entity};
 use crate::domain::model::{NewNote, Note, NoteColor, NotePatch, PromotedNote};
 
+/// Nobody sees the screen any more: it was locked, or its displays went dark.
+pub const SCREEN_AWAY: &str = "screen://away";
+
 #[tauri::command]
 pub async fn notes_list(app: AppHandle, space_id: Option<String>) -> Result<Vec<Note>, AppError> {
     run(&app, move |s| s.notes_list(space_id.as_deref())).await
@@ -43,6 +46,24 @@ pub async fn notes_set_color(
     color: NoteColor,
 ) -> Result<Note, AppError> {
     let note = run(&app, move |s| s.notes_set_color(&id, color)).await?;
+    changed(&app, Entity::Note, vec![note.id.clone()]);
+    Ok(note)
+}
+
+/// Makes a note private or stops that (D-199); `end_link` also removes its shared link, first.
+#[tauri::command]
+pub async fn notes_set_private(
+    app: AppHandle,
+    id: String,
+    private: bool,
+    end_link: bool,
+) -> Result<Note, AppError> {
+    let result = run(&app, move |s| s.notes_set_private(&id, private, end_link)).await;
+    if end_link {
+        // Links may be gone even when the note could not be made private.
+        changed(&app, Entity::Share, Vec::new());
+    }
+    let note = result?;
     changed(&app, Entity::Note, vec![note.id.clone()]);
     Ok(note)
 }
@@ -88,4 +109,77 @@ pub async fn notes_unpromote(
     changed(&app, Entity::Note, vec![note.id.clone()]);
     changed(&app, Entity::Doc, vec![doc]);
     Ok(note)
+}
+
+/// Stores the value of a piece of secret text (D-200) and returns its id, for the reference in the text.
+#[tauri::command]
+pub async fn note_secret_add(
+    app: AppHandle,
+    note_id: String,
+    value: String,
+) -> Result<String, AppError> {
+    run(&app, move |s| s.note_secret_add(&note_id, &value)).await
+}
+
+/// The value, to be shown for a moment. macOS may ask who is there first (D-210).
+#[tauri::command]
+pub async fn note_secret_show(
+    app: AppHandle,
+    note_id: String,
+    id: String,
+) -> Result<String, AppError> {
+    run(&app, move |s| s.note_secret_value(&note_id, &id)).await
+}
+
+/// Puts the value on the clipboard for a minute. The page never gets it.
+#[tauri::command]
+pub async fn note_secret_copy(
+    app: AppHandle,
+    note_id: String,
+    id: String,
+) -> Result<bool, AppError> {
+    let value = run(&app, move |s| s.note_secret_value(&note_id, &id)).await?;
+    Ok(crate::native::secret_clipboard::copy(&app, &value))
+}
+
+/// The text without the value is stored: removes what is left of it elsewhere. Returns the note's live link, which still
+/// shows the text as it was.
+#[tauri::command]
+pub async fn note_secret_settle(
+    app: AppHandle,
+    note_id: String,
+    id: String,
+    value: String,
+) -> Result<Option<String>, AppError> {
+    let note = note_id.clone();
+    let link = run(&app, move |s| s.note_secret_settle(&note_id, &id, &value)).await?;
+    changed(&app, Entity::Note, vec![note]);
+    Ok(link)
+}
+
+/// Whether to say now that this note looks like it holds a password (once per note).
+#[tauri::command]
+pub async fn note_secret_ask(app: AppHandle, note_id: String) -> Result<bool, AppError> {
+    run(&app, move |s| s.note_secret_ask(&note_id)).await
+}
+
+#[tauri::command]
+pub async fn secret_notice_get(app: AppHandle) -> Result<bool, AppError> {
+    run(&app, |s| s.secret_notice()).await
+}
+
+#[tauri::command]
+pub async fn secret_notice_set(app: AppHandle, enabled: bool) -> Result<bool, AppError> {
+    run(&app, move |s| s.secret_notice_set(enabled)).await
+}
+
+/// Whether macOS asks for Touch ID or the password before a secret is shown or copied (D-210).
+#[tauri::command]
+pub async fn secret_ask_get(app: AppHandle) -> Result<bool, AppError> {
+    run(&app, |s| s.secret_ask()).await
+}
+
+#[tauri::command]
+pub async fn secret_ask_set(app: AppHandle, enabled: bool) -> Result<bool, AppError> {
+    run(&app, move |s| s.secret_ask_set(enabled)).await
 }

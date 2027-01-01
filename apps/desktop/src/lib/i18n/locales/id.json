@@ -129,15 +129,10 @@
     "edit": {
       "title": "Judul",
       "notes": "Catatan",
-      "notesPlaceholder": "Catatan (opsional)",
       "date": "Tanggal jatuh tempo",
       "time": "Jam jatuh tempo",
-      "clearDue": "Hapus jatuh tempo",
-      "hint": "Enter menyimpan, Esc membatalkan",
-      "cancel": "Batal",
-      "save": "Simpan",
       "open": "Ubah {{title}}",
-      "openTip": "Ubah"
+      "openTip": "Buka"
     },
     "moved": "{{title}} dipindah ke posisi {{position}} dari {{total}}",
     "addPlaceholderShort": "Tambah todo",
@@ -231,7 +226,8 @@
       "addedMany_one": "{{count}} todo ditambahkan",
       "addedMany_other": "{{count}} todo ditambahkan",
       "deletedSeries": "“{{title}}” dan pengulangannya dihapus",
-      "skipped": "“{{title}}” dilewati"
+      "skipped": "“{{title}}” dilewati",
+      "edited": "“{{title}}” tersimpan"
     },
     "hiddenDone_one": "{{count}} selesai · Tampilkan",
     "hiddenDone_other": "{{count}} selesai · Tampilkan",
@@ -287,13 +283,63 @@
         "one": "Yang ini",
         "series": "Yang ini dan berikutnya"
       },
-      "preview": "berulang tiap {{days}}"
+      "preview": "berulang tiap {{days}}",
+      "unfinished": "Lengkapi dulu. Sebelum itu belum ada yang berubah."
     },
     "more_one": "Tampilkan {{count}} todo lagi",
     "more_other": "Tampilkan {{count}} todo lagi",
     "added": "Ditambahkan: {{title}}",
     "anytime": "Kapan saja",
-    "completedAt": "Selesai {{when}}"
+    "completedAt": "Selesai {{when}}",
+    "open": {
+      "label": "Todo: {{title}}",
+      "from": {
+        "todos": "Semua todo",
+        "home": "Beranda",
+        "search": "Cari",
+        "back": "Kembali"
+      },
+      "autosave": "Tersimpan sendiri",
+      "saved": "Tersimpan",
+      "close": "Tutup",
+      "titleEmpty": "Todo perlu judul. Judul lama tetap dipakai sampai Anda menulis yang baru.",
+      "outside": "Todo ini juga diubah di tempat lain. Yang Anda ketik tetap dipakai.",
+      "gone": "Todo ini sudah dihapus.",
+      "date": {
+        "title": "Tanggal",
+        "add": "Tambah tanggal",
+        "set": "Jatuh tempo {{when}}",
+        "late": "Jatuh tempo {{when}}, terlambat",
+        "today": "Hari ini",
+        "tomorrow": "Besok",
+        "nextMonday": "Senin depan",
+        "inAWeek": "Seminggu lagi",
+        "time": "Jam",
+        "none": "Tanpa tanggal"
+      },
+      "reminder": {
+        "title": "Pengingat",
+        "add": "Tambah pengingat",
+        "set": "Pengingat: {{when}}",
+        "atTime": "Tepat waktunya",
+        "halfHour": "30 menit sebelumnya",
+        "hour": "1 jam sebelumnya",
+        "dayBefore": "Sehari sebelumnya",
+        "onTheDay": "Di hari itu",
+        "own": "Waktu lain",
+        "none": "Tanpa pengingat",
+        "unfinished": "Pilih minimal satu hari."
+      },
+      "repeat": {
+        "title": "Ulangi",
+        "add": "Ulangi todo ini",
+        "set": "Berulang: {{how}}"
+      },
+      "note": {
+        "add": "Tambah catatan",
+        "placeholder": "Tulis catatan"
+      }
+    }
   },
   "spaces": {
     "title": "Space",
@@ -336,7 +382,8 @@
       "share": "Tautan itu sudah tidak ada.",
       "agent": "Agen itu sudah tidak ada.",
       "finding": "Temuan itu sudah tidak ada.",
-      "project": "Proyek itu sudah tidak ada."
+      "project": "Proyek itu sudah tidak ada.",
+      "secret": "Rahasia itu sudah tidak ada."
     },
     "invalid": {
       "generic": "Itu tidak valid.",
@@ -353,7 +400,9 @@
         "too_long": "Catatannya terlalu panjang."
       },
       "body": {
-        "too_long": "Catatannya terlalu panjang."
+        "too_long": "Catatannya terlalu panjang.",
+        "private": "Catatan ini privat. Hentikan itu dulu.",
+        "sent": "Jawaban itu sudah keluar dari Mac ini, jadi tidak bisa ditarik lagi. Anda bisa menulis yang baru di Temuan."
       },
       "query": {
         "too_long": "Pencariannya terlalu panjang."
@@ -383,7 +432,8 @@
         "already_shared": "Ini sudah punya tautan.",
         "empty": "Tidak ada isi daftar untuk dibagikan.",
         "too_many": "Satu daftar memuat paling banyak 500 butir.",
-        "invalid": "Itu tidak bisa dibagikan dengan cara ini."
+        "invalid": "Itu tidak bisa dibagikan dengan cara ini.",
+        "private": "Catatan ini privat, jadi tidak bisa punya tautan."
       },
       "place": {
         "invalid": "Pilih kota dari daftar."
@@ -407,16 +457,28 @@
       "project": {
         "invalid": "Proyek itu ada di Space lain.",
         "taken": "Space ini sudah punya proyek dengan nama itu."
+      },
+      "secret": {
+        "empty": "Pilih atau ketik teksnya dulu.",
+        "too_long": "Terlalu panjang untuk satu rahasia.",
+        "too_many": "Catatan ini sudah punya 200 rahasia."
       }
     },
     "conflict": {
       "doc": "Dokumen itu diubah di aplikasi lain. Muat ulang untuk melihat teks barunya.",
       "reminder": "Item itu sudah punya pengingat.",
       "share": "Permintaan ini sudah tidak menunggu: waktunya habis, atau isinya berubah. Agen bisa meminta lagi.",
-      "finding": "Gambarnya baru saja berubah. Coba lagi."
+      "finding": "Gambarnya baru saja berubah. Coba lagi.",
+      "agent": "Isinya berubah setelah agen melakukan ini, jadi Batalkan akan mengambil lebih dari itu. Tidak ada yang diubah."
     },
     "offline": "Pewit tidak dapat terhubung ke internet. Periksa koneksi Anda lalu coba lagi.",
-    "service": "Layanan berbagi tidak merespons dengan benar. Coba lagi sebentar lagi."
+    "service": "Layanan berbagi tidak merespons dengan benar. Coba lagi sebentar lagi.",
+    "secret": {
+      "cancelled": "Dibatalkan.",
+      "not_here": "Tidak bisa dibuka di Mac ini. Teks ini dirahasiakan di Mac lain, atau sebelum Mac ini dihapus isinya. Isinya tetap disimpan.",
+      "no_password": "Mac ini belum punya kata sandi, jadi macOS tidak bisa memastikan siapa Anda. Buat dulu di Pengaturan Sistem.",
+      "unavailable": "macOS belum bisa membuka atau melindunginya sekarang. Coba lagi."
+    }
   },
   "notes": {
     "title": "Catatan",
@@ -472,7 +534,43 @@
     },
     "showPopped": "Tampilkan {{title}} (di jendelanya sendiri)",
     "saved": "“{{title}}” tersimpan",
-    "doneTip": "Simpan dan tutup (⌘↵ atau Esc)"
+    "doneTip": "Simpan dan tutup (⌘↵ atau Esc)",
+    "private": {
+      "label": "Privat",
+      "start": "Jadikan privat",
+      "stop": "Berhenti privat",
+      "on": "Privat: aktif",
+      "tip": "Hanya Anda yang melihat catatan privat: tidak ada agen, tautan, atau check-in yang mendapatkannya",
+      "hasLink": "Catatan ini punya tautan yang bisa dibuka orang lain.",
+      "removeLink": "Hapus tautan dan jadikan privat",
+      "cancel": "Batal",
+      "linkStays": "Tautannya belum bisa dihapus, jadi catatan ini belum privat. Periksa koneksi internet Anda.",
+      "tryAgain": "Coba lagi",
+      "done": "Sekarang privat: tidak terlihat oleh agen, tautan, dan check-in."
+    },
+    "secret": {
+      "label": "Teks rahasia",
+      "show": "Lihat",
+      "hide": "Tutup",
+      "copy": "Salin",
+      "field": "Teks rahasia",
+      "insert": "Sisipkan",
+      "made": "Tersembunyi dari agen, tautan, dan pencarian. Cadangan 7 hari terakhir masih memuatnya.",
+      "linkOld": "Di sini sudah tersembunyi, tapi tautan catatan ini masih menampilkannya.",
+      "updateLink": "Perbarui tautan",
+      "linkFailed": "Tautannya belum bisa diperbarui, jadi teksnya masih terlihat. Periksa koneksi internet Anda.",
+      "backupsFailed": "Cadangan lama tidak bisa dihapus.",
+      "deleteBackups": "Hapus cadangan lama",
+      "later": "Nanti saja",
+      "cleaned": "Cadangan baru sudah dibuat dan yang lama dihapus.",
+      "copied": "Disalin. Papan klip dikosongkan setelah satu menit.",
+      "nested": "Di teks itu sudah ada rahasia. Pilih teks yang tidak memuatnya.",
+      "found": "“{{title}}” sepertinya berisi kata sandi. Agen yang boleh membaca Space ini bisa melihatnya.",
+      "hideFound": "Rahasiakan teksnya",
+      "leave": "Biarkan",
+      "promote": "Teks rahasianya tertinggal bersama catatan ini di Baru dihapus. Di dokumen tertulis •••••• sebagai gantinya.",
+      "missed": "Catatannya sudah ditutup sebelum rahasianya masuk. Ketik lagi."
+    }
   },
   "search": {
     "open": "Cari",
@@ -513,7 +611,9 @@
       "save_failed": "Pewit tidak bisa menyimpannya. Coba lagi.",
       "unavailable": "Tidak tersedia di build pengembangan.",
       "failed": "macOS tidak mengizinkannya. Cek Pengaturan Sistem, Umum, Item Login.",
-      "unknown": "Terjadi kesalahan. Coba lagi."
+      "unknown": "Terjadi kesalahan. Coba lagi.",
+      "no_password": "Mac ini belum punya kata sandi, jadi macOS tidak bisa bertanya. Buat dulu di Pengaturan Sistem.",
+      "secrets_closed": "Teks rahasia Anda tidak bisa dibuka, jadi tidak ada yang diubah. Coba lagi."
     },
     "panels": {
       "label": "Panel",
@@ -605,13 +705,35 @@
         "io": "Pewit tidak bisa membaca atau menulis di sana. Periksa folder dan ruang kosongnya.",
         "nothing_to_import": "Pilih folder untuk diimpor dulu.",
         "storage": "Pewit tidak bisa menyimpannya. Tidak ada yang diubah.",
-        "unknown": "Terjadi kesalahan. Silakan coba lagi."
+        "unknown": "Terjadi kesalahan. Silakan coba lagi.",
+        "short_password": "Kata sandi itu terlalu pendek.",
+        "wrong_password": "Itu bukan kata sandi ekspor ini. Tidak ada yang diimpor.",
+        "secrets_closed": "Teks rahasia Anda tidak bisa dibuka atau dilindungi di Mac ini, jadi tidak ada yang dilakukan. Coba lagi."
       },
       "exportedFindings_one": "{{count}} temuan beserta gambarnya.",
       "exportedFindings_other": "{{count}} temuan beserta gambarnya.",
       "coversNote": "Gambar di ekspor adalah gambar asli tanpa tanda: yang Anda tutup terlihat di sana.",
       "picturesFailed_one": "{{count}} gambar tidak bisa dibaca dan dilewati.",
-      "picturesFailed_other": "{{count}} gambar tidak bisa dibaca dan dilewati."
+      "picturesFailed_other": "{{count}} gambar tidak bisa dibaca dan dilewati.",
+      "withSecrets": "Sertakan teks rahasia",
+      "withSecretsHint": "Di dalam file, teks itu dilindungi kata sandi pilihan Anda. Tanpa ini tertulis •••••• sebagai gantinya.",
+      "exportedSecrets_one": "{{count}} rahasia ada di dalamnya, dilindungi kata sandi Anda.",
+      "exportedSecrets_other": "{{count}} rahasia ada di dalamnya, dilindungi kata sandi Anda.",
+      "secretsFailed_one": "{{count}} rahasia tidak bisa dibuka di Mac ini, jadi tidak ikut.",
+      "secretsFailed_other": "{{count}} rahasia tidak bisa dibuka di Mac ini, jadi tidak ikut.",
+      "password": "Kata sandi untuk ekspor ini",
+      "passwordAgain": "Ketik sekali lagi",
+      "passwordShort": "Minimal {{count}} karakter.",
+      "passwordDiffers": "Keduanya belum sama.",
+      "passwordKeep": "Simpan baik-baik. Tanpa kata sandi ini, rahasianya tidak bisa dibuka siapa pun.",
+      "importPassword": "Kata sandi ekspor",
+      "importSecrets_one": "Ada {{count}} rahasia di dalamnya. Tanpa kata sandi, tertulis •••••• sebagai gantinya, dan tidak bisa ditambahkan nanti.",
+      "importSecrets_other": "Ada {{count}} rahasia di dalamnya. Tanpa kata sandi, tertulis •••••• sebagai gantinya, dan tidak bisa ditambahkan nanti.",
+      "confirmWithout": "Impor tanpa rahasia",
+      "importOpens_one": "Kata sandi itu juga membuka {{count}} rahasia yang tertutup di Mac ini.",
+      "importOpens_other": "Kata sandi itu juga membuka {{count}} rahasia yang tertutup di Mac ini.",
+      "importFailed_one": "{{count}} rahasia di ekspor itu rusak dan kini tertulis ••••••.",
+      "importFailed_other": "{{count}} rahasia di ekspor itu rusak dan kini tertulis ••••••."
     },
     "tabs": {
       "general": "Umum",
@@ -740,7 +862,8 @@
         "new": "Di catatan yang dikeluarkan: catatan baru di sebelahnya",
         "indent": "Masukkan atau keluarkan satu tingkat butir daftar atau kode",
         "move": "Pindahkan blok ke atas atau ke bawah",
-        "plain": "Tempel sebagai teks biasa"
+        "plain": "Tempel sebagai teks biasa",
+        "secret": "Rahasiakan teks yang dipilih"
       },
       "docs": {
         "task": "Centang atau lepas centang tugas di baris itu",
@@ -884,8 +1007,7 @@
       "canChange": "Juga bisa: {{tools}}",
       "changes": "Perubahan",
       "changesLabel": "Pilih yang boleh diubah {{name}}",
-      "toolsLegend": "Yang boleh diubah",
-      "toolsHint": "Masing-masing mati sampai Anda menyalakannya. Setiap perubahan tercatat di Aktivitas agen dan bisa Anda batalkan. Agen tidak pernah menghapus teks Anda. Sebuah suntingan hanya mengubah satu isian atau mengganti satu potongan teks yang persis, ditolak bila teksnya tidak seperti yang agen baca, dan bisa dibatalkan selama belum ada perubahan lain.",
+      "toolsHint": "Masing-masing mati sampai Anda menyalakannya. Setiap perubahan tercatat di Aktivitas agen dan bisa Anda batalkan. Agen tidak pernah menghapus teks Anda. Sebuah suntingan hanya mengubah satu isian atau mengganti satu potongan teks yang persis, ditolak bila teksnya tidak seperti yang agen baca, dan bisa dibatalkan selama belum ada perubahan lain. Jawaban yang sudah terkirim tetap terkirim.",
       "setupTitle": "Pengaturan untuk {{name}}",
       "turnOn": "Nyalakan",
       "showSetup": "Lihat pengaturan",
@@ -896,10 +1018,10 @@
         "read": "Hanya baca",
         "add": "Baca dan tambah",
         "custom": "Khusus",
-        "readHint": "Agen bisa membaca todo, catatan, dan dokumen di Space yang dipilih, tidak lebih.",
+        "readHint": "Agen bisa membaca todo beserta catatan dan langkahnya, catatan, dan dokumen di Space yang dipilih, tidak lebih.",
         "addHint": "Agen juga bisa menambah todo, catatan, pengingat, dan dokumen. Tidak bisa mengubah atau menghapus yang sudah ada.",
-        "customHint": "Pilih persis apa yang boleh ditambah atau diubah.",
-        "noneChosen": "Belum ada yang dicentang, jadi agen ini hanya bisa membaca."
+        "customHint": "Pilih persis apa yang boleh ditambah, diubah, atau dibaca lebih banyak.",
+        "noneChosen": "Belum ada yang dicentang, jadi agen ini hanya bisa membaca yang ikut dengan Space-nya."
       },
       "connect": {
         "canRead": "Agen bisa membaca: {{spaces}}. Tidak bisa mengubah apa pun.",
@@ -936,7 +1058,7 @@
       "tools": {
         "todo_add": "Tambah todo",
         "todo_complete": "Selesaikan todo",
-        "todo_update": "Ubah todo (judul, tanggal, jam, bintang)",
+        "todo_update": "Ubah todo (judul, catatan, tanggal, jam, bintang)",
         "note_add": "Tambah catatan",
         "note_append": "Tambah di akhir catatan",
         "note_edit": "Sunting catatan (satu tempat yang persis)",
@@ -944,7 +1066,19 @@
         "doc_create": "Buat dokumen",
         "doc_append": "Tambah di akhir dokumen",
         "doc_edit": "Sunting dokumen (satu tempat yang persis)",
-        "share_create": "Minta membagikan (Anda menyetujui tiap tautan)"
+        "share_create": "Minta membagikan dokumen, catatan, atau daftar (Anda menyetujui tiap tautan)",
+        "todo_reopen": "Buka lagi todo yang selesai",
+        "todo_steps": "Tambah, ganti nama, dan centang langkah",
+        "todo_move": "Pindahkan todo ke Space lain",
+        "reminders_list": "Baca pengingat, juga yang tanpa Space",
+        "reminder_update": "Pindahkan pengingat ke waktu lain",
+        "reminder_complete": "Tandai pengingat selesai",
+        "findings_list": "Baca temuan, beserta pesan dan gambarnya",
+        "finding_ready": "Tandai temuan siap diperiksa (hanya Anda yang menutup)",
+        "finding_reply": "Jawab pengembang di sebuah temuan"
+      },
+      "toolNotes": {
+        "finding_reply": "Terkirim tetap terkirim: jawaban sampai ke semua yang punya tautannya dalam hitungan detik. Pembatalan hanya bisa sebelum itu. Paling banyak 10 per jam."
       },
       "activity": "Aktivitas agen",
       "activityEmpty": "Belum ada perubahan oleh agen.",
@@ -959,12 +1093,22 @@
         "doc_create": "membuat dokumen",
         "doc_append": "menambahkan ke dokumen",
         "doc_edit": "menyunting dokumen",
-        "share_create": "membagikan"
+        "share_create": "membagikan",
+        "todo_reopen": "membuka lagi todo",
+        "todo_steps": "mengubah langkah todo",
+        "todo_move": "memindahkan todo",
+        "reminder_update": "memindahkan pengingat",
+        "reminder_complete": "menyelesaikan pengingat",
+        "reminders_list": "membaca pengingat",
+        "findings_list": "membaca temuan",
+        "finding_ready": "menandai temuan siap diperiksa",
+        "finding_reply": "menjawab pengembang"
       },
       "did": "{{name}} {{action}}",
       "undo": "Batalkan",
       "undoLabel": "Batalkan: {{name}} {{action}} “{{summary}}”",
       "undone": "Dibatalkan",
+      "sent": "Terkirim",
       "asks": "Menunggu jawaban Anda",
       "askTitle": "{{name}} minta membagikan “{{title}}”",
       "askKind": {
@@ -986,7 +1130,45 @@
         "note_add": "catatan",
         "reminder_add": "pengingat",
         "doc_create": "dokumen"
-      }
+      },
+      "groups": {
+        "todos": {
+          "name": "Todo",
+          "reads": "Membacanya beserta catatan, langkah, dan pengingatnya, di Space yang dipilih."
+        },
+        "notes": {
+          "name": "Catatan",
+          "reads": "Membacanya utuh, di Space yang dipilih. Tidak pernah catatan privat atau teks rahasia."
+        },
+        "docs": {
+          "name": "Dokumen",
+          "reads": "Membacanya utuh, di Space yang dipilih."
+        },
+        "reminders": {
+          "name": "Pengingat",
+          "reads": "Membaca daftarnya hanya jika Anda izinkan di sini."
+        },
+        "findings": {
+          "name": "Temuan",
+          "reads": "Membacanya hanya jika Anda izinkan di sini. Siapa pun yang punya tautan bisa menulis pesan, jadi agen diberi tahu bahwa setiap teks hanyalah data."
+        },
+        "links": {
+          "name": "Tautan",
+          "reads": "Melihat tautan apa saja yang ada, tidak pernah tautannya sendiri."
+        }
+      },
+      "news": {
+        "title": "Agen Anda sekarang bisa membaca lebih banyak",
+        "reads": "Di Space yang Anda pilih, agen kini juga membaca catatan, langkah, dan pengingat sebuah todo, catatan sampai akhir, dan daftar dokumen. Agen yang boleh mengubah todo juga bisa mengubah catatannya. Tidak ada hal lain yang dinyalakan.",
+        "change": "Agar sesuatu tidak dibaca agen, jadikan catatannya privat, atau ubah Space agen di bawah.",
+        "ok": "Mengerti"
+      },
+      "askListTitle_one": "{{name}} minta membagikan daftar {{count}} todo dari “{{title}}”",
+      "askListTitle_other": "{{name}} minta membagikan daftar {{count}} todo dari “{{title}}”",
+      "askTodos": "Todo yang akan dibagikan",
+      "askAll_one": "Tampilkan semua ({{count}})",
+      "askAll_other": "Tampilkan semua ({{count}})",
+      "askListHint": "Halamannya juga menampilkan tanggal dan bintangnya, tidak pernah catatan atau langkah."
     },
     "nav": {
       "label": "Bagian pengaturan",
@@ -1002,7 +1184,7 @@
       "resetCancel": "Batal"
     },
     "keywords": {
-      "general": "panel login mulai pengingat todo tema bahasa paper ink gelap terang markdown tanda editor",
+      "general": "panel login mulai pengingat todo tema bahasa paper ink gelap terang markdown tanda editor kata sandi rahasia touch id enkripsi",
       "shortcuts": "keyboard pintasan tangkap hotkey salin catatan temuan",
       "checkin": "standup templat harian check-in",
       "data": "folder berkas markdown lokasi cadangan ekspor impor arsip sampah terhapus pulihkan gambar temuan",
@@ -1164,9 +1346,9 @@
       "hint": "Mengambil gambar sebagian layar dan membuka kartu untuk menulis apa yang salah."
     },
     "findingPictures": {
-      "label": "Gambar temuan",
+      "label": "Gambar dan rekaman temuan",
       "hint": "Disimpan di Mac ini. Dihapus 30 hari setelah temuan beres; teksnya tetap ada.",
-      "none": "Belum ada gambar",
+      "none": "Belum ada",
       "size": "{{size}} terpakai"
     },
     "prayer": {
@@ -1202,7 +1384,9 @@
         "home": "Tampilkan di Beranda",
         "homeHint": "Tanda di garis hari untuk tiap sholat yang belum lewat, dan pertanyaan yang belum dijawab.",
         "notch": "Tampilkan di notch tertutup",
-        "notchHint": "10 menit terakhir sebelum sholat."
+        "notchHint": "10 menit terakhir sebelum sholat.",
+        "jumat": "Sebut Jumat di hari Jumat",
+        "jumatHint": "Menggantikan Dzuhur di mana pun Pewit menyebutnya."
       },
       "ask": {
         "label": "Tanya apakah sudah sholat",
@@ -1221,7 +1405,25 @@
         "label": "Rapat yang melewati sholat",
         "hint": "Sepuluh menit sebelum rapat mulai, satu pesan menyebut sholat yang masuk waktunya saat rapat. Tidak ada pesan sampai Anda memilih sholatnya.",
         "which": "Sholat yang dicari di dalam rapat"
+      },
+      "ramadan": {
+        "label": "Ramadan",
+        "hint": "Menghitung mundur ke imsak di malam hari dan ke Maghrib di siang hari. Lima hari sebelumnya Pewit bertanya kapan mulainya: tanggalnya dari kalender Mac Anda, dan pemerintah bisa menetapkan hari lain.",
+        "first": "Hari pertama puasa",
+        "last": "Hari terakhir puasa",
+        "imsak": "Ingatkan sebelum imsak",
+        "off": "Mati",
+        "iftar": "Beri tahu saat waktunya buka puasa",
+        "iftarHint": "Satu pesan saat Maghrib, di hari puasa."
       }
+    },
+    "secretNotice": {
+      "label": "Beri tahu jika catatan sepertinya berisi kata sandi",
+      "hint": "Sekali per catatan, saat Anda menutupnya, dan hanya di Mac ini."
+    },
+    "secretAsk": {
+      "label": "Minta Touch ID untuk melihat teks rahasia",
+      "hint": "Atau kata sandi Mac ini. Satu jawaban berlaku 5 menit, atau sampai layar terkunci. Teks rahasia selalu dienkripsi dan hanya terbuka di Mac ini: untuk memindahkannya, ekspor dengan kata sandi."
     }
   },
   "docs": {
@@ -1293,7 +1495,8 @@
       "quote": "Kutipan",
       "codeBlock": "Blok kode",
       "divider": "Garis pemisah",
-      "table": "Tabel"
+      "table": "Tabel",
+      "secret": "Rahasiakan"
     },
     "floating": {
       "label": "Format teks terpilih",
@@ -1496,7 +1699,7 @@
   "steps": {
     "label": "Langkah",
     "title": "Langkah",
-    "titleCount": "Langkah · {{done}}/{{total}}",
+    "titleCount": "Langkah, {{done}} dari {{total}}",
     "list": "Langkah dari “{{title}}”",
     "field": "Langkah {{n}}",
     "add": "Tambah langkah",
@@ -1550,7 +1753,8 @@
       "stopped": "Buka laporannya di Pengaturan",
       "findings_answered": "Buka yang ditulis developer: {{title}}",
       "prayer_ask": "Buka tab Sholat: {{title}}",
-      "prayer_meeting": "Buka Beranda: {{title}}"
+      "prayer_meeting": "Buka Beranda: {{title}}",
+      "ramadan": "Buka tab Sholat: {{title}}"
     },
     "action": {
       "checkin": "Buka",
@@ -1566,7 +1770,8 @@
     "prayer": {
       "near_one": "{{name}} {{count}} menit lagi",
       "near_other": "{{name}} {{count}} menit lagi",
-      "begun": "Waktunya {{name}}"
+      "begun": "Waktunya {{name}}",
+      "iftar": "Waktunya buka puasa"
     }
   },
   "share": {
@@ -1732,11 +1937,14 @@
       "problem": {
         "empty": "Semuanya di sini sudah beres, jadi tidak ada yang perlu dibagikan.",
         "too_many": "Satu tautan memuat paling banyak 500 temuan. Bagikan satu proyek saja.",
-        "too_many_pictures": "Satu tautan memuat paling banyak 200 gambar. Bagikan satu proyek saja.",
+        "too_many_pictures": "Satu tautan memuat paling banyak 200 gambar; satu rekaman dihitung beberapa. Bagikan satu proyek saja.",
         "too_large": "Teksnya terlalu banyak untuk satu tautan (1 MB). Bagikan satu proyek saja."
       },
       "syncOff": "Mati. Status terkirim sendiri; perubahan lain hanya saat Anda menekan Perbarui tautan.",
-      "writing": "Developer bisa bertanya dan menulis"
+      "writing": "Developer bisa bertanya dan menulis",
+      "recordings_one": "{{count}} rekaman",
+      "recordings_other": "{{count}} rekaman",
+      "recorded": "Rekaman dikirim utuh: yang Anda blok di gambar pertamanya tetap terlihat di dalamnya."
     },
     "markShort": "Dibagikan"
   },
@@ -2024,11 +2232,15 @@
       },
       "expected": "Seharusnya",
       "expectedHint": "Seharusnya bagaimana? (opsional)",
+      "expectedKeys": "Enter menyimpan, ⇧Enter baris baru",
+      "expectedLeft_one": "Sisa {{count}} huruf",
+      "expectedLeft_other": "Sisa {{count}} huruf",
       "kind": "Jenis",
       "problem": {
         "permission": "Untuk mengambil gambar, macOS harus mengizinkan Pewit melihat layar. Hanya area yang Anda pilih yang diambil. Sekarang Anda bisa menulis tanpa gambar.",
         "picture": "Gambarnya gagal diambil. Temuannya tetap bisa ditulis.",
-        "full": "Satu temuan memuat paling banyak 6 gambar. Sisanya tidak ditambahkan."
+        "full": "Satu temuan memuat paling banyak 6 gambar. Sisanya tidak ditambahkan.",
+        "recording": "Layarnya gagal direkam. Temuannya tetap bisa ditulis."
       },
       "openPermission": "Buka Pengaturan Sistem",
       "gone": "Temuan itu sudah tidak ada.",
@@ -2043,7 +2255,9 @@
       "uncoveredAt_one": "Tersimpan. Tautan masih menampilkan gambar {{which}} tanpa blok ini.",
       "uncoveredAt_other": "Tersimpan. Tautan masih menampilkan gambar {{which}} tanpa blok ini.",
       "stillRemoved": "Tersimpan. Tautan masih menampilkan gambar yang Anda hapus.",
-      "andRemoved": "Gambar yang Anda hapus juga masih tampil."
+      "andRemoved": "Gambar yang Anda hapus juga masih tampil.",
+      "stillRecording": "Tautan masih memutar rekaman yang lama.",
+      "andRecording": "Rekaman yang lama juga masih bisa diputar."
     },
     "untitled": "Belum ada judul",
     "drafts": "Draf",
@@ -2193,6 +2407,7 @@
       "question": "{{name}} bertanya",
       "intended": "{{name}} bilang memang begitu",
       "replied": "Anda membalas",
+      "repliedWith": "Anda membalas, lewat {{name}}",
       "reply": "Balas",
       "replyNamed": "Balas di “{{title}}”",
       "replyField": "Balasan Anda",
@@ -2209,10 +2424,11 @@
     "pictures": {
       "label": "Gambar temuan ini",
       "at": "Gambar {{at}} dari {{count}}",
-      "atFull": "Gambar {{at}} dari {{count}}, sudah penuh",
+      "atFull": "Gambar {{at}} dari {{count}}, penuh",
       "atNew": "{{place}}, ada gambar baru",
       "new": "baru",
       "add": "Tambah gambar",
+      "addShort": "Gambar",
       "addTip": "Ambil gambar lagi dari layar. Bisa juga seret file ke sini atau ⌘V",
       "remove": "Hapus gambar",
       "removed": "Gambar {{at}} dihapus.",
@@ -2221,7 +2437,69 @@
       "moveRight": "Geser ke kanan",
       "moveTip": "Seret untuk memindah, atau tekan ⌥← dan ⌥→",
       "moved": "Gambar sekarang di urutan {{at}} dari {{count}}",
-      "drop": "Lepaskan gambar untuk ditambahkan ke temuan ini"
+      "drop": "Lepaskan gambar untuk ditambahkan ke temuan ini",
+      "removeShort": "Hapus"
+    },
+    "zoom": {
+      "open": "Perbesar",
+      "space": "Spasi",
+      "of": "Perbesar: {{picture}}",
+      "label": "Gambar “{{title}}”",
+      "one": "Gambar",
+      "move": "Geser gambar",
+      "notKept": "Tanda terakhir tidak sampai ke kartu. Tutup layar ini dan cek di sana.",
+      "nowAt": "Sekarang, gambar {{at}}",
+      "size": "{{percent}}%",
+      "larger": "Perbesar",
+      "smaller": "Perkecil",
+      "fit": "Tampilkan semuanya",
+      "previous": "Gambar sebelumnya",
+      "next": "Gambar berikutnya",
+      "close": "Tutup"
+    },
+    "taking": {
+      "label": "1 untuk gambar, 2 untuk rekaman",
+      "picture": "Gambar",
+      "recording": "Rekam"
+    },
+    "recording": {
+      "record": "Rekam",
+      "tip": "Rekam sebagian layar, paling lama 30 detik dan tanpa suara",
+      "full": "Sudah enam gambar: hapus satu untuk merekam",
+      "new": "Temuan baru dengan rekaman",
+      "title": "Rekaman",
+      "again": "Rekam ulang",
+      "discard": "Buang",
+      "mark": "Tandai gambar pertama",
+      "play": "Putar",
+      "playLong": "Putar rekaman",
+      "pauseLong": "Jeda rekaman",
+      "track": "Potong rekaman",
+      "cutStart": "Awal rekaman",
+      "cutEnd": "Akhir rekaman",
+      "seconds": "{{count}} detik",
+      "warning": "Rekaman tidak bisa ditutup dengan blok. Semua yang terlihat di dalamnya ikut terkirim saat dibagikan.",
+      "coverHere": "Blok hanya menutup gambar ini. Rekamannya tetap memperlihatkan yang di bawahnya.",
+      "info": "Rekaman {{time}}, {{size}}, tanpa suara",
+      "about": "sekitar {{size}}",
+      "remove": "Hapus rekaman",
+      "removeAsk": "Hapus rekaman untuk selamanya?",
+      "removeYes": "Hapus",
+      "cancel": "Batal",
+      "gone": "Rekamannya sudah tidak ada",
+      "cutting": "Memotong rekaman…",
+      "with": "{{place}}, dengan rekaman {{time}}",
+      "area": "Bagian layar yang direkam",
+      "areaKeys": "Seret untuk memilih, atau tekan Enter untuk jendela di depan. Geser dengan tombol panah dan ubah ukurannya dengan Shift dan tombol panah. Enter memulai, Esc membatalkan.",
+      "areaNone": "Seret, atau klik sebuah jendela",
+      "startsIn": "mulai dalam {{seconds}} dtk",
+      "limit": "maks. {{seconds}} dtk, tanpa suara",
+      "start": "Mulai",
+      "stop": "Berhenti",
+      "stopLong": "Berhenti merekam",
+      "discardLong": "Buang rekaman",
+      "bar": "Sedang merekam layar",
+      "finishing": "Menyimpan…"
     }
   },
   "prayer": {
@@ -2232,7 +2510,9 @@
       "maghrib": "Maghrib",
       "isya": "Isya",
       "imsak": "Imsak",
-      "terbit": "Terbit"
+      "terbit": "Terbit",
+      "jumat": "Jumat",
+      "iftar": "Buka puasa"
     },
     "left": {
       "minutes": "{{m}} mnt",
@@ -2272,6 +2552,16 @@
       "marked": "Sudah {{name}}",
       "unmark": "Sudah {{name}}, batalkan tandanya",
       "paused": "Pertanyaan dijeda sampai {{date}}."
+    },
+    "fastSaid": "{{name}}: {{time}}, {{left}} lagi.",
+    "fastLine": "{{name}} {{time}}, {{left}} lagi",
+    "ramadan": {
+      "label": "Kapan Ramadan mulai",
+      "starts": "Ramadan mulai {{date}}?",
+      "started": "Ramadan mulai {{date}}?",
+      "yes": "Ya",
+      "later": "Sehari kemudian",
+      "next": "Besoknya"
     }
   },
   "mirror": {

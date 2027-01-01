@@ -41,6 +41,7 @@ const entry = (patch: Partial<AgentActivity> = {}): AgentActivity => ({
   summary: 'Call the vendor',
   createdAt: Date.UTC(2026, 11, 16, 10),
   undoneAt: null,
+  sent: false,
   ...patch,
 });
 
@@ -51,6 +52,7 @@ const asking = (patch: Partial<Approval> = {}): Approval => ({
   kind: 'doc',
   itemId: 'd1',
   title: 'Plan',
+  todos: [],
   bytes: 2048,
   days: 7,
   requestedAt: Date.now(),
@@ -64,6 +66,7 @@ function makeApi(
   log: AgentActivity[] = [],
   asked: Approval[] = [],
   startOn = true,
+  news = false,
 ) {
   let list = initial;
   let activity = log;
@@ -75,6 +78,11 @@ function makeApi(
     helperPath: vi.fn(() => Promise.resolve('/Applications/Pewit.app/Contents/MacOS/pewit-mcp')),
     setEnabled: vi.fn((next: boolean) => {
       on = next;
+      return Promise.resolve();
+    }),
+    news: vi.fn(() => Promise.resolve(news)),
+    newsSeen: vi.fn(() => {
+      news = false;
       return Promise.resolve();
     }),
     list: vi.fn(() => Promise.resolve(list)),
@@ -230,6 +238,59 @@ describe('Settings → AI access', () => {
     expect(await screen.findByText('Can also: Add todos, Add notes')).toBeInTheDocument();
   });
 
+  it('groups the switches, says what each group reads, and has the new ones off', async () => {
+    const api = makeApi([agent({ tools: ['todo_add', 'todo_update'] })]);
+    const { container } = render(<Harness api={api} />);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Choose what APX may change' }),
+    );
+    // The choice of a level is a group too, without a legend.
+    const legends = screen
+      .getAllByRole('group')
+      .flatMap((group) => [...group.querySelectorAll(':scope > legend')]);
+    expect(legends.map((legend) => legend.textContent)).toEqual([
+      'Todos',
+      'Notes',
+      'Docs',
+      'Reminders',
+      'Findings',
+      'Links',
+    ]);
+    const todos = screen.getByRole('group', { name: 'Todos' });
+    expect(within(todos).getByText(/note, steps and reminder/)).toBeInTheDocument();
+    expect(within(todos).getByRole('checkbox', { name: /Move todos/ })).not.toBeChecked();
+    const reminders = screen.getByRole('group', { name: 'Reminders' });
+    const read = within(reminders).getByRole('checkbox', { name: /Read reminders/ });
+    expect(read).not.toBeChecked();
+    // What cannot be undone is said beside its switch, before it is on.
+    const answer = screen.getByRole('checkbox', { name: 'Answer developers on a finding' });
+    expect(answer).not.toBeChecked();
+    expect(answer).toHaveAccessibleDescription(/Sent is sent/);
+    await expectAccessible(container);
+    await userEvent.click(read);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(api.setTools).toHaveBeenCalledWith('a1', ['todo_add', 'todo_update', 'reminders_list']);
+  });
+
+  it('says once after the update that agents read more', async () => {
+    const api = makeApi([agent()], [], [], true, true);
+    const { container } = render(<Harness api={api} />);
+    const news = await screen.findByRole('region', { name: 'Your agents can read more now' });
+    expect(within(news).getByText(/make the note private/)).toBeInTheDocument();
+    await expectAccessible(container);
+    await userEvent.click(within(news).getByRole('button', { name: 'Got it' }));
+    expect(api.newsSeen).toHaveBeenCalledOnce();
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Your agents can read more now' })).toBeNull(),
+    );
+  });
+
+  it('does not say so to someone whose agents are all revoked', async () => {
+    render(<Harness api={makeApi([agent({ revoked: true })], [], [], true, true)} />);
+    expect(await screen.findByText(/Revoked/)).toBeInTheDocument();
+    expect(screen.queryByText('Your agents can read more now')).toBeNull();
+  });
+
   it('says what an agent cannot do yet, with a link to the access level', async () => {
     const api = makeApi([agent({ tools: ['todo_add'] })]);
     render(<Harness api={api} />);
@@ -346,6 +407,49 @@ describe('Settings → AI access', () => {
     await waitFor(() =>
       expect(screen.queryByRole('listitem', { name: 'APX asks to share “Plan”' })).toBeNull(),
     );
+  });
+
+  it('shows the todos of a list before it is shared', async () => {
+    const todos = Array.from({ length: 10 }, (_, at) => `Todo ${String(at + 1)}`);
+    const api = makeApi([agent()], [], [asking({ kind: 'todos', title: 'Work', todos })]);
+    const { container } = render(<Harness api={api} />);
+    const card = await screen.findByRole('listitem', {
+      name: 'APX asks to share a list of 10 todos from “Work”',
+    });
+    const list = within(card).getByRole('list', { name: 'Todos that would be shared' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(8);
+    await waitFor(() => expect(within(card).getByRole('button', { name: 'Deny' })).toHaveFocus());
+    await userEvent.click(within(card).getByRole('button', { name: 'Show all 10' }));
+    expect(within(list).getAllByRole('listitem')).toHaveLength(10);
+    expect(list).toHaveFocus();
+    expect(within(card).getByText(/dates and stars too/)).toBeInTheDocument();
+    await expectAccessible(container);
+  });
+
+  it('has no Undo for an answer that was sent, and says so when it left just then', async () => {
+    const reply = {
+      tool: 'finding_reply',
+      itemKind: 'finding',
+      summary: 'Total is wrong',
+    } as const;
+    const api = makeApi(
+      [agent()],
+      [entry({ ...reply, id: 'e2' }), entry({ ...reply, sent: true })],
+    );
+    api.undo.mockRejectedValueOnce({ code: 'invalid', field: 'body', reason: 'sent' });
+    render(<Harness api={api} />);
+    expect(await screen.findByText('Sent')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^Undo:/ }));
+    expect(api.undo).toHaveBeenCalledWith('e2');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/left this Mac already/);
+  });
+
+  it('says that Undo would take back too much', async () => {
+    const api = makeApi([agent()], [entry()]);
+    api.undo.mockRejectedValueOnce({ code: 'conflict', entity: 'agent' });
+    render(<Harness api={api} />);
+    await userEvent.click(await screen.findByRole('button', { name: /^Undo:/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/changed after the agent did this/);
   });
 
   it('says no with Enter on the focused Deny', async () => {

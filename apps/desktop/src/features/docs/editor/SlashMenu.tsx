@@ -6,10 +6,18 @@ import { Icon } from '@/components/ui/Icon';
 import { useOverlay } from '@/lib/overlays';
 import { useReducedMotion } from '@/lib/motion';
 import { COMMANDS } from './commands';
+import { canMakeSecret } from './secretCommand';
 import { insertTable } from './formatting';
 import { TablePicker } from './TablePicker';
 import { countSlashUse, mostUsedFirst, slashUses } from './slashUses';
-import { filterSlash, SLASH_ITEMS, slashQuery, slashStart, type SlashItem } from './slash';
+import {
+  filterSlash,
+  SECRET_ITEM,
+  SLASH_ITEMS,
+  slashQuery,
+  slashStart,
+  type SlashItem,
+} from './slash';
 
 interface SlashMenuProps {
   view: EditorView;
@@ -59,7 +67,8 @@ export function SlashMenu({ view, subscribe }: SlashMenuProps) {
   const list = useRef<HTMLDivElement>(null);
   useOverlay(start !== null);
   const labelOf = useCallback((id: SlashItem['id']) => t(`editor.command.${id}`), [t]);
-  const items = start === null ? [] : filterSlash(query ? SLASH_ITEMS : order, query, labelOf);
+  const every = canMakeSecret(view.state) ? [...SLASH_ITEMS, SECRET_ITEM] : SLASH_ITEMS;
+  const items = start === null ? [] : filterSlash(query ? every : order, query, labelOf);
   // The latest values, for the editor's listeners, which are made once.
   const live = useRef({ start, items, active });
   useLayoutEffect(() => {
@@ -82,7 +91,8 @@ export function SlashMenu({ view, subscribe }: SlashMenuProps) {
           if (!update.docChanged || !typed || update.view.composing) return;
           const at = slashStart(update.state);
           if (at === null) return;
-          setOrder(mostUsedFirst(SLASH_ITEMS, slashUses()));
+          const all = canMakeSecret(update.state) ? [...SLASH_ITEMS, SECRET_ITEM] : SLASH_ITEMS;
+          setOrder(mostUsedFirst(all, slashUses()));
           setStart(at);
           setQuery('');
           setActive(0);

@@ -99,6 +99,40 @@ impl Services {
         })
     }
 
+    /// Makes a note private, or stops that (D-199). A note with a live link is not made private unless `end_link` says so,
+    /// and then its link is gone from the service first: when that fails, nothing changed and the error says why.
+    pub fn notes_set_private(
+        &self,
+        id: &str,
+        private: bool,
+        end_link: bool,
+    ) -> Result<Note, AppError> {
+        // No update of a link may be on its way while the note stops being one that can have a link.
+        let _one_at_a_time = private.then(|| self.share_lock());
+        if private {
+            self.read(|conn, moment| {
+                existing(conn, id)?;
+                if !end_link && has_live_link(conn, id, moment)? {
+                    return Err(AppError::invalid(Field::Link, Reason::AlreadyShared));
+                }
+                Ok(())
+            })?;
+            self.shares_end_item(ShareKind::Note, id)?;
+        }
+        self.write(|tx, moment, _| {
+            let mut note = existing(tx, id)?;
+            if private && has_live_link(tx, id, moment)? {
+                // One was made meanwhile.
+                return Err(AppError::invalid(Field::Link, Reason::AlreadyShared));
+            }
+            if note.private != private {
+                store::set_private(tx, id, private)?;
+                note.private = private;
+            }
+            Ok(note)
+        })
+    }
+
     pub fn notes_delete(&self, id: &str) -> Result<Note, AppError> {
         self.write(|tx, moment, _| self.delete_note_tx(tx, moment, id))
     }
@@ -229,6 +263,11 @@ impl Services {
     }
 }
 
+fn has_live_link(conn: &rusqlite::Connection, id: &str, moment: &Moment) -> Result<bool, AppError> {
+    Ok(shares::active_for_item(conn, ShareKind::Note, id)?
+        .is_some_and(|row| row.expires_at > moment.now_ms))
+}
+
 /// Whether a note has nothing to keep: no title, no text, not pinned, no reminder and no link.
 fn is_blank(conn: &rusqlite::Connection, note: &Note) -> Result<bool, AppError> {
     if note.pinned || !note.title.trim().is_empty() || !note.body.trim().is_empty() {
@@ -297,6 +336,8 @@ pub(super) fn create_note_tx(
             pinned: false,
             color: NoteColor::None,
             popped: false,
+            private: false,
+            secrets: Vec::new(),
             created_at: moment.now_ms,
             updated_at: moment.now_ms,
         };

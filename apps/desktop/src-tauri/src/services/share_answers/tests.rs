@@ -14,7 +14,14 @@ impl World {
     }
 
     /// A developer marks a finding on the page, for its round.
-    fn answer(&self, link: &Share, finding: &Finding, round: u32, state: &str, by: &str) -> String {
+    pub(in crate::services) fn answer(
+        &self,
+        link: &Share,
+        finding: &Finding,
+        round: u32,
+        state: &str,
+        by: &str,
+    ) -> String {
         let plain =
             serde_json::json!({"v": 1, "round": round, "state": state, "by": by}).to_string();
         self.service.answer(
@@ -26,12 +33,12 @@ impl World {
     }
 
     /// The person looks at the findings, a while after the last time.
-    fn look(&self) -> AnswersReport {
+    pub(in crate::services) fn look(&self) -> AnswersReport {
         self.minutes(1);
         self.services.share_answers_check(true, false).unwrap()
     }
 
-    fn minutes(&self, minutes: i64) {
+    pub(in crate::services) fn minutes(&self, minutes: i64) {
         self.tick(jiff::SignedDuration::from_mins(minutes));
     }
 
@@ -497,14 +504,14 @@ fn dev_service_carries_an_answer_back() {
 
 impl World {
     /// A link whose readers may write.
-    fn create_to_write(&self) -> Share {
+    pub(in crate::services) fn create_to_write(&self) -> Share {
         let link = self.create().unwrap();
         self.services.share_set_writing(&link.id, true).unwrap()
     }
 
     /// An answer with a text. `id` is the first letter of the id the page made: 16 bytes in
     /// base64url, which cannot end in any letter.
-    fn write(
+    pub(in crate::services) fn write(
         &self,
         link: &Share,
         finding: &Finding,

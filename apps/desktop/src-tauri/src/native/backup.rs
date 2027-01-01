@@ -33,6 +33,11 @@ pub fn start(services: Arc<Services>, data_dir: PathBuf) {
         .spawn(move || {
             thread::sleep(FIRST_DELAY);
             loop {
+                // Before today's snapshot, so that one has them sealed. Again each time, because the enclave does nothing
+                // while the screen is locked.
+                if let Err(error) = services.secrets_seal_plain() {
+                    eprintln!("could not seal the secrets of before: {error}");
+                }
                 if let Err(error) = services.backup_daily(&data_dir, false) {
                     eprintln!("could not take the daily backup: {error:?}");
                 }
@@ -66,6 +71,19 @@ pub async fn backups_create(
         .await
         .map_err(|_| BackupError::Io)??;
     Ok(())
+}
+
+/// "Delete old backups", after some text was made secret (D-200): a new one first, then the others go.
+#[tauri::command]
+pub async fn backups_replace(
+    services: State<'_, crate::commands::DataServices>,
+    dir: State<'_, DataDir>,
+) -> Result<(), BackupError> {
+    let services = Arc::clone(&services.0);
+    let data_dir = dir.0.clone();
+    tauri::async_runtime::spawn_blocking(move || services.backups_replace(&data_dir))
+        .await
+        .map_err(|_| BackupError::Io)?
 }
 
 /// Stages a restore and restarts Pewit to apply it.

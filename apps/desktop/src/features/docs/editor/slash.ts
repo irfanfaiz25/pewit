@@ -23,6 +23,12 @@ export const SLASH_ITEMS: readonly SlashItem[] = [
   { id: 'table', keywords: ['table', 'grid', 'tabel'] },
 ];
 
+/** For the text of a note only (D-200). */
+export const SECRET_ITEM: SlashItem = {
+  id: 'secret',
+  keywords: ['secret', 'password', 'hide', 'rahasia', 'sandi', 'sembunyi'],
+};
+
 /** The items whose label or words start with what was typed after the `/`. */
 export function filterSlash(
   items: readonly SlashItem[],

@@ -4,6 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import type { Note } from '@/lib/ipc/data';
 import { PoppedNoteView } from './PoppedNoteView';
+import { quietPrivacy, quietSecrets } from '../testing';
 import type { PoppedNote } from './usePoppedNote';
 
 // jsdom has no layout; CodeMirror measures text with these.
@@ -20,6 +21,8 @@ const note: Note = {
   pinned: false,
   color: 'sage',
   popped: true,
+  private: false,
+  secrets: [],
   createdAt: 0,
   updatedAt: 0,
 };
@@ -35,6 +38,8 @@ function popped(patch: Partial<PoppedNote> = {}): PoppedNote {
     edit: vi.fn(),
     flush: vi.fn(() => Promise.resolve(true)),
     setColor: vi.fn(),
+    privacy: quietPrivacy(),
+    secrets: quietSecrets(),
     setOnTop: vi.fn(),
     putBack: vi.fn(() => Promise.resolve()),
     startNew: vi.fn(() => Promise.resolve()),
@@ -47,6 +52,36 @@ function popped(patch: Partial<PoppedNote> = {}): PoppedNote {
 describe('PoppedNoteView', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('en');
+  });
+
+  it('is made private from its menu, shows a lock, and asks about a link', async () => {
+    const set = vi.fn();
+    const removeLink = vi.fn();
+    const hidden = { ...note, private: true };
+    const view = render(
+      <PoppedNoteView
+        popped={popped({
+          privacy: quietPrivacy({ set, removeLink, asking: { note, failed: false } }),
+        })}
+        onOpenLink={() => {}}
+        onStartDrag={() => {}}
+      />,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Remove the link and make it private' }));
+    expect(removeLink).toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'More for this note' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Make private' }));
+    expect(set).toHaveBeenCalledWith(note, true);
+
+    view.rerender(
+      <PoppedNoteView
+        popped={popped({ note: hidden })}
+        onOpenLink={() => {}}
+        onStartDrag={() => {}}
+      />,
+    );
+    expect(screen.getByText('Private')).toBeInTheDocument();
   });
 
   it('shows the note in its colour with its title, text and toolbar', () => {

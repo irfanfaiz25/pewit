@@ -52,6 +52,8 @@ const note = (patch: Partial<Note>): Note => ({
   pinned: false,
   color: 'none',
   popped: false,
+  private: false,
+  secrets: [],
   createdAt: 0,
   updatedAt: 0,
   ...patch,
@@ -79,6 +81,7 @@ function makeApi(initial: Note[]) {
     notesUpdate: vi.fn(() => Promise.resolve(note({}))),
     notesSetPinned: vi.fn(() => Promise.resolve(note({}))),
     notesSetColor: vi.fn(() => Promise.resolve(note({}))),
+    notesSetPrivate: vi.fn(() => Promise.resolve(note({ private: true }))),
     notesDelete: vi.fn(() => Promise.resolve(note({}))),
     notesRestore: vi.fn(() => Promise.resolve(note({}))),
     notesPromote: vi.fn(() => Promise.resolve({ note: note({}), doc: doc })),
@@ -545,5 +548,81 @@ describe('NotesSection move to a Space', () => {
     expect(await screen.findByText('Moved “Groceries” to Home')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(api.notesUpdate).toHaveBeenLastCalledWith('n1', { spaceId: 's1' });
+  });
+
+  describe('private notes (D-199)', () => {
+    const menu = async (user: ReturnType<typeof userEvent.setup>, title: string, item: string) => {
+      await user.click(screen.getByRole('button', { name: `More for ${title}` }));
+      await user.click(await screen.findByRole('menuitem', { name: item }));
+    };
+
+    it('shows its title and that it is private, and not a word of its text', async () => {
+      const user = userEvent.setup();
+      await renderNotes(
+        makeApi([
+          note({ private: true }),
+          note({ id: 'n2', title: '', body: 'pin 1234 https://bank.example', private: true }),
+        ]),
+      );
+      expect(screen.getAllByText('Private')).toHaveLength(2);
+      expect(screen.getByRole('button', { name: 'Edit Groceries, Private' })).toBeInTheDocument();
+      expect(document.body).not.toHaveTextContent(/milk|1234|bank/);
+      await user.click(screen.getByRole('button', { name: 'More for Untitled note' }));
+      expect(await screen.findByRole('menuitem', { name: 'Stop being private' })).toBeVisible();
+      expect(screen.queryByRole('menuitem', { name: 'Turn into a doc' })).toBeNull();
+    });
+
+    it('is made private from the menu, which can be undone', async () => {
+      const user = userEvent.setup();
+      const api = makeApi([note({})]);
+      await renderNotes(api);
+      await menu(user, 'Groceries', 'Make private');
+      expect(api.notesSetPrivate).toHaveBeenCalledWith('n1', true, false);
+      await user.click(await screen.findByRole('button', { name: 'Undo' }));
+      expect(api.notesSetPrivate).toHaveBeenLastCalledWith('n1', false, false);
+      expect(screen.queryByText(/^Private now/)).toBeNull();
+    });
+
+    it('asks before its link goes, and says so when that did not work', async () => {
+      const user = userEvent.setup();
+      const api = makeApi([note({})]);
+      const set = vi.mocked(api.notesSetPrivate);
+      set.mockRejectedValueOnce({ code: 'invalid', field: 'link', reason: 'already_shared' });
+      await renderNotes(api);
+      await menu(user, 'Groceries', 'Make private');
+      set.mockRejectedValueOnce({ code: 'offline' });
+      await user.click(
+        await screen.findByRole('button', { name: 'Remove the link and make it private' }),
+      );
+      expect(set).toHaveBeenLastCalledWith('n1', true, true);
+      expect(await screen.findByText(/could not be removed/)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Try again' }));
+      expect(set).toHaveBeenCalledTimes(3);
+      expect(await screen.findByText(/^Private now/)).toBeInTheDocument();
+    });
+
+    it('can be left as it is when it has a link', async () => {
+      const user = userEvent.setup();
+      const api = makeApi([note({})]);
+      vi.mocked(api.notesSetPrivate).mockRejectedValueOnce({
+        code: 'invalid',
+        field: 'link',
+        reason: 'already_shared',
+      });
+      await renderNotes(api);
+      await menu(user, 'Groceries', 'Make private');
+      await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+      expect(api.notesSetPrivate).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText(/has a link/)).toBeNull();
+    });
+
+    it('is switched in the open note too', async () => {
+      const user = userEvent.setup();
+      const api = makeApi([note({})]);
+      await renderNotes(api);
+      await user.click(screen.getByRole('button', { name: 'Edit Groceries' }));
+      await user.click(await screen.findByRole('button', { name: 'Private', pressed: false }));
+      expect(api.notesSetPrivate).toHaveBeenCalledWith('n1', true, false);
+    });
   });
 });

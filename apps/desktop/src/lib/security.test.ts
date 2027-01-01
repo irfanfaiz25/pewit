@@ -42,6 +42,8 @@ describe('content security policy', () => {
   it('lets the page talk only to the native side, and load only embedded images', () => {
     expect(csp.get('connect-src')).toEqual(['ipc:', 'http://ipc.localhost']);
     expect(csp.get('img-src')).toEqual(["'self'", 'data:']);
+    // A recording of a finding, from bytes the page got from the native side.
+    expect(csp.get('media-src')).toEqual(['blob:']);
     expect(csp.get('default-src')).toEqual(["'self'"]);
   });
 
@@ -84,7 +86,10 @@ describe('what each window may ask of the system', () => {
       'notch',
       'note',
       'reader',
+      'record',
       'sticky',
+      'taking',
+      'zoom',
     ]);
     const windows = capabilities.flatMap((c) => c.windows).sort();
     expect(windows).toEqual([
@@ -94,7 +99,10 @@ describe('what each window may ask of the system', () => {
       'notch',
       'note-*',
       'reader-*',
+      'record-*',
       'sticky',
+      'taking',
+      'zoom-*',
     ]);
   });
 

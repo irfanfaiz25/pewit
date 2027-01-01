@@ -5,6 +5,8 @@ interface CheckboxProps {
   onChange: (next: boolean) => void;
   /** Accessible name; the visible label lives next to the checkbox. */
   label: string;
+  /** The id of a sentence that says more. */
+  describedBy?: string;
   disabled?: boolean;
   tabIndex?: number;
 }
@@ -14,7 +16,14 @@ interface CheckboxProps {
  * and a single ring pings outward. Everything is transform, opacity or a stroke offset, and it
  * collapses to instant with Reduce Motion (see index.css).
  */
-export function Checkbox({ checked, onChange, label, disabled = false, tabIndex }: CheckboxProps) {
+export function Checkbox({
+  checked,
+  onChange,
+  label,
+  describedBy,
+  disabled = false,
+  tabIndex,
+}: CheckboxProps) {
   const [ping, setPing] = useState(false);
 
   return (
@@ -23,6 +32,7 @@ export function Checkbox({ checked, onChange, label, disabled = false, tabIndex 
       role="checkbox"
       aria-checked={checked}
       aria-label={label}
+      aria-describedby={describedBy}
       disabled={disabled}
       tabIndex={tabIndex}
       onClick={() => {

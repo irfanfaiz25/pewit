@@ -11,4 +11,8 @@ uncovered: Array<number>,
 /**
  * A link shows a picture that was removed here.
  */
-removed: boolean, };
+removed: boolean, 
+/**
+ * A link shows a recording that was cut, taken anew or removed here.
+ */
+recording: boolean, };

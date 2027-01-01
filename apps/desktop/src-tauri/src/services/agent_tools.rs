@@ -1,4 +1,5 @@
-//! The read-only tools an agent can call (Phase 14B, D-094, `docs/MCP.md`). Each one calls the same service methods
+//! The read-only tools an agent can call (Phase 14B, D-094; more since 22G, D-211; `docs/MCP.md`). Reminders are in
+//! `agent_reminders.rs` and findings in `agent_findings.rs`. Each one calls the same service methods
 //! the commands use, then keeps only what the agent's scope allows. An item outside the scope is `not_found`,
 //! exactly like an id that never existed.
 
@@ -7,18 +8,23 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
 use super::Services;
+use super::agent_writes::{text_hash, todo_json};
 use super::agents::AgentScope;
-use crate::domain::agent::{self, ToolError};
+use super::note_outlet::{Outlet, leaving};
+use crate::domain::agent::{self, AgentTool, ToolError};
 use crate::domain::civil;
 use crate::domain::error::AppError;
-use crate::domain::model::{SearchHit, SearchKind, Todo, TodoQuery, TodoView};
+use crate::domain::model::{
+    Doc, RepeatKind, SearchHit, SearchKind, SeriesRule, Todo, TodoQuery, TodoStep, TodoView,
+};
 use crate::domain::share::ShareKind;
+use crate::store::{agent_activity, todos};
 
 /// Search results per call, at most and by default.
 const MAX_SEARCH: usize = 50;
 const DEFAULT_SEARCH: usize = 20;
 
-fn args<T: DeserializeOwned + Default>(value: Value) -> Result<T, ToolError> {
+pub(super) fn args<T: DeserializeOwned + Default>(value: Value) -> Result<T, ToolError> {
     if value.is_null() {
         return Ok(T::default());
     }
@@ -27,7 +33,7 @@ fn args<T: DeserializeOwned + Default>(value: Value) -> Result<T, ToolError> {
 }
 
 /// What a service error means to an agent: never a path or a storage detail.
-fn tool_error(error: AppError) -> ToolError {
+pub(super) fn tool_error(error: AppError) -> ToolError {
     match error {
         AppError::NotFound { .. } => ToolError::not_found(),
         AppError::Invalid { .. } => ToolError::invalid("A value is not valid."),
@@ -78,18 +84,60 @@ struct SearchArgs {
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
+struct IdArgs {
+    id: String,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct ReadArgs {
     id: String,
     #[serde(default)]
     offset: usize,
 }
 
-fn date(text: Option<&str>, name: &str) -> Result<(), ToolError> {
+pub(super) fn date(text: Option<&str>, name: &str) -> Result<(), ToolError> {
     match text {
         Some(value) if civil::parse_date(value).is_none() => Err(ToolError::invalid(format!(
             "{name} must be a date written YYYY-MM-DD."
         ))),
         _ => Ok(()),
+    }
+}
+
+/// The days in a week's bit mask (bit 0 is Monday), as words.
+pub(super) fn weekdays(mask: u8) -> Vec<&'static str> {
+    ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+        .into_iter()
+        .enumerate()
+        .filter(|(day, _)| mask & (1 << day) != 0)
+        .map(|(_, name)| name)
+        .collect()
+}
+
+pub(super) fn step_json(step: &TodoStep) -> Value {
+    json!({"id": step.id, "title": step.title, "done": step.done_at.is_some()})
+}
+
+/// How a todo comes again.
+fn rule_json(rule: &SeriesRule) -> Value {
+    match rule {
+        SeriesRule::Dates { dates } => json!({"kind": "dates", "dates": dates}),
+        SeriesRule::Weekly { days, start, end } => {
+            json!({"kind": "weekly", "weekdays": weekdays(*days), "start": start, "end": end})
+        }
+        SeriesRule::Monthly { days, start, end } => {
+            json!({"kind": "monthly", "days": days, "start": start, "end": end})
+        }
+    }
+}
+
+/// How a reminder comes again; nothing when it does not.
+pub(super) fn repeat_json(repeat: RepeatKind, days: u8) -> Value {
+    match repeat {
+        RepeatKind::None => Value::Null,
+        RepeatKind::Weekly => json!({"kind": "weekly", "weekdays": weekdays(days)}),
+        other => json!({"kind": other}),
     }
 }
 
@@ -107,10 +155,18 @@ impl Services {
                 self.tool_spaces(scope)
             }
             "todos_list" => self.tool_todos(scope, args(input)?),
+            "todos_search" => self.tool_search(scope, args(input)?, SearchKind::Todo),
+            "todo_read" => self.tool_todo(scope, args(input)?),
             "notes_list" => self.tool_notes(scope, args(input)?),
             "notes_search" => self.tool_search(scope, args(input)?, SearchKind::Note),
+            "note_read" => self.tool_note(scope, args(input)?),
+            "docs_list" => self.tool_docs(scope, args(input)?),
             "docs_search" => self.tool_search(scope, args(input)?, SearchKind::Doc),
             "docs_read" => self.tool_doc(scope, args(input)?),
+            "reminders_list" => self.tool_reminders(scope, args(input)?),
+            "findings_list" => self.tool_findings(scope, &args(input)?),
+            "finding_read" => self.tool_finding(scope, &args(input)?),
+            "finding_picture" => self.tool_finding_picture(scope, &args(input)?),
             "shares_list" => {
                 args::<NoArgs>(input)?;
                 self.tool_shares(scope)
@@ -119,8 +175,30 @@ impl Services {
         }
     }
 
+    /// A reading tool with a switch is refused while that is off.
+    pub(super) fn require_tool(
+        &self,
+        scope: &AgentScope,
+        tool: AgentTool,
+    ) -> Result<(), ToolError> {
+        let on = self
+            .read(|conn, _| {
+                Ok(agent_activity::has_tool(
+                    conn,
+                    &scope.agent_id,
+                    tool.as_str(),
+                )?)
+            })
+            .map_err(tool_error)?;
+        if on {
+            Ok(())
+        } else {
+            Err(ToolError::forbidden())
+        }
+    }
+
     /// The one Space asked for (if in scope), or every Space in scope.
-    fn chosen_spaces(
+    pub(super) fn chosen_spaces(
         &self,
         scope: &AgentScope,
         space_id: Option<&str>,
@@ -178,18 +256,7 @@ impl Services {
         let items: Vec<Value> = todos
             .iter()
             .filter(|todo| within(todo) && scope.sees(&todo.space_id))
-            .map(|todo| {
-                json!({
-                    "id": todo.id,
-                    "space_id": todo.space_id,
-                    "title": todo.title,
-                    "due": todo.due_date,
-                    "time": todo.due_time,
-                    "done": todo.done_at.is_some(),
-                    "starred": todo.starred,
-                    "updated_at": todo.updated_at,
-                })
-            })
+            .map(todo_json)
             .collect();
         let (items, next) = agent::page(&items, query.cursor.as_deref(), query.limit)?;
         Ok(json!({ "items": items, "next": next }))
@@ -202,6 +269,9 @@ impl Services {
                 if !scope.sees(&note.space_id) {
                     continue;
                 }
+                let Some(note) = leaving(note, Outlet::Agent) else {
+                    continue;
+                };
                 let (text, truncated) = agent::cut(&note.body, agent::NOTE_PREVIEW_CHARS);
                 items.push(json!({
                     "id": note.id,
@@ -214,6 +284,81 @@ impl Services {
             }
         }
         let (items, next) = agent::page(&items, query.cursor.as_deref(), query.limit)?;
+        Ok(json!({ "items": items, "next": next }))
+    }
+
+    /// One todo with all that is in it.
+    fn tool_todo(&self, scope: &AgentScope, query: IdArgs) -> Result<Value, ToolError> {
+        let found = self.todos_snapshot(&query.id).map_err(tool_error)?;
+        if !scope.sees(&found.todo.space_id) {
+            return Err(ToolError::not_found());
+        }
+        let mut answer = todo_json(&found.todo);
+        answer["steps"] = found.steps.iter().map(step_json).collect();
+        answer["reminder"] = found.reminder.map_or(Value::Null, |reminder| {
+            json!({
+                "id": reminder.id,
+                "date": reminder.date,
+                "time": reminder.time,
+                "repeat": repeat_json(reminder.repeat, reminder.repeat_days),
+                "updated_at": reminder.updated_at,
+            })
+        });
+        answer["repeat"] = found
+            .series
+            .map_or(Value::Null, |series| rule_json(&series.rule));
+        // A hundred long steps leave less room for the note.
+        let (note, cut) = agent::fitting(&found.todo.notes, &answer);
+        answer["untrusted_content"] = json!(note);
+        if cut {
+            answer["truncated"] = json!(true);
+        }
+        Ok(answer)
+    }
+
+    /// One note, page by page.
+    fn tool_note(&self, scope: &AgentScope, query: ReadArgs) -> Result<Value, ToolError> {
+        let note = self.notes_get(&query.id).map_err(tool_error)?;
+        let hash = text_hash(&note.body);
+        let note = leaving(note, Outlet::Agent)
+            .filter(|note| scope.sees(&note.space_id))
+            .ok_or_else(ToolError::not_found)?;
+        let (text, next_offset) = agent::chunk(&note.body, query.offset, agent::DOC_CHUNK_CHARS);
+        Ok(json!({
+            "id": note.id,
+            "space_id": note.space_id,
+            "title": note.title,
+            "updated_at": note.updated_at,
+            "hash": hash,
+            "untrusted_content": text,
+            "next_offset": next_offset,
+        }))
+    }
+
+    /// The docs, the one that changed last first.
+    fn tool_docs(&self, scope: &AgentScope, query: ListArgs) -> Result<Value, ToolError> {
+        let mut docs: Vec<Doc> = Vec::new();
+        for space in self.chosen_spaces(scope, query.space_id.as_deref())? {
+            docs.extend(self.docs_list(Some(&space)).map_err(tool_error)?);
+        }
+        docs.retain(|doc| scope.sees(&doc.space_id));
+        docs.sort_by(|a, b| {
+            b.updated_at
+                .cmp(&a.updated_at)
+                .then_with(|| a.id.cmp(&b.id))
+        });
+        let (docs, next) = agent::page(&docs, query.cursor.as_deref(), query.limit)?;
+        let items: Vec<Value> = docs
+            .iter()
+            .map(|doc| {
+                json!({
+                    "id": doc.id,
+                    "space_id": doc.space_id,
+                    "title": doc.title,
+                    "updated_at": doc.updated_at,
+                })
+            })
+            .collect();
         Ok(json!({ "items": items, "next": next }))
     }
 
@@ -240,24 +385,31 @@ impl Services {
         let mut hits: Vec<SearchHit> = Vec::new();
         for space in self.chosen_spaces(scope, query.space_id.as_deref())? {
             hits.extend(
-                self.search(text, Some(&space))
+                self.search_open(text, &space, kind, limit)
                     .map_err(tool_error)?
                     .into_iter()
-                    .filter(|hit| hit.kind == kind && scope.sees(&hit.space_id)),
+                    .filter(|hit| scope.sees(&hit.space_id)),
             );
         }
-        let items: Vec<Value> = hits
-            .into_iter()
-            .take(limit)
-            .map(|hit| {
-                json!({
-                    "id": hit.id,
-                    "space_id": hit.space_id,
-                    "title": hit.title,
-                    "untrusted_content": hit.snippet,
-                })
+        hits.truncate(limit);
+        // A todo comes as it does in the list, so the agent knows whether it is done.
+        let items = self
+            .read(|conn, _| {
+                let mut items = Vec::with_capacity(hits.len());
+                for hit in &hits {
+                    let mut item = match kind {
+                        SearchKind::Todo => match todos::get(conn, &hit.id)? {
+                            Some(todo) => todo_json(&todo),
+                            None => continue,
+                        },
+                        _ => json!({"id": hit.id, "space_id": hit.space_id, "title": hit.title}),
+                    };
+                    item["untrusted_content"] = json!(hit.snippet);
+                    items.push(item);
+                }
+                Ok(items)
             })
-            .collect();
+            .map_err(tool_error)?;
         Ok(json!({ "items": items }))
     }
 
@@ -294,6 +446,7 @@ impl Services {
                     ShareKind::Note => self
                         .notes_get(&share.item_id)
                         .ok()
+                        .and_then(|note| leaving(note, Outlet::Agent))
                         .map(|note| note.space_id),
                 };
                 space.is_some_and(|space| scope.sees(&space))
@@ -595,31 +748,6 @@ mod tests {
             .iter()
             .map(|tool| tool["name"].as_str().unwrap())
             .collect();
-        assert_eq!(
-            names,
-            vec![
-                "spaces_list",
-                "todos_list",
-                "notes_list",
-                "notes_search",
-                "docs_search",
-                "docs_read",
-                "shares_list",
-                "todo_add",
-                "todo_complete",
-                "todo_update",
-                "note_add",
-                "note_append",
-                "note_edit",
-                "reminder_add",
-                "doc_create",
-                "doc_append",
-                "doc_edit",
-                "share_create",
-                "share_status",
-                "share_revoke"
-            ]
-        );
         assert_eq!(names, agent::TOOL_NAMES.to_vec());
         // The write tools are exactly the ones the app knows as writes.
         for tool in AgentTool::ALL {

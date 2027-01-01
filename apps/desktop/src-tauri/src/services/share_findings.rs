@@ -24,19 +24,20 @@ use super::share::{
 };
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::findings::marks;
+use crate::domain::findings::recording;
 use crate::domain::findings::state::FindingState;
 use crate::domain::share::{
     Expiry, Share, ShareKind, ShareState, Stored, SyncIssue, is_valid_id, is_valid_token, state_of,
 };
 use crate::domain::share_crypto::{self, KEY_LENGTH, NONCE_LENGTH};
 use crate::domain::share_findings::{
-    FindingsError, MAX_DAYS, MAX_PICTURES, PictureAge, Readers, SharedFinding, SharedMessage,
-    SharedPicture, SharedState, end_must_move, file_aad, finding_key, findings_payload, mark_hash,
-    mark_token, picture_age, preparing_payload,
+    FindingsError, MAX_DAYS, MAX_FILES, PictureAge, Readers, SharedFinding, SharedMessage,
+    SharedPicture, SharedState, SharedVideo, end_must_move, file_aad, finding_key,
+    findings_payload, mark_hash, mark_token, picture_age, preparing_payload,
 };
-use crate::store::finding_pictures::PictureRow;
+use crate::store::finding_pictures::{PictureRow, VideoRow};
 use crate::store::findings::{self as findings_store, FindingRow};
-use crate::store::share_findings::{self as store, FileRow, Published, PublishedPicture};
+use crate::store::share_findings::{self as store, FileRow, Published, PublishedPicture, Showing};
 use crate::store::shares::{self, ShareRow};
 use crate::store::{projects, spaces};
 
@@ -67,6 +68,8 @@ pub struct FindingsOffer {
     /// How many findings are not done: those go in.
     pub findings: u32,
     pub pictures: u32,
+    /// How many of them are the first frame of a recording. Nothing in a recording can be covered.
+    pub recordings: u32,
     /// Whether an app, address, page or system is noted with any of them.
     pub places: bool,
     /// Why it cannot be shared, when it cannot.
@@ -102,6 +105,8 @@ pub struct StillShown {
     pub uncovered: Vec<u32>,
     /// A link shows a picture that was removed here.
     pub removed: bool,
+    /// A link shows a recording that was cut, taken anew or removed here.
+    pub recording: bool,
 }
 
 /// What a pass did.
@@ -130,6 +135,7 @@ struct Drawn {
     width: u32,
     height: u32,
     covers: String,
+    video: Option<VideoRow>,
 }
 
 impl Drawn {
@@ -140,15 +146,34 @@ impl Drawn {
             source: row.shared,
             width: row.width,
             height: row.height,
+            video: row.video,
         }
     }
 
-    fn named(&self, file: String) -> SharedPicture {
+    /// As the list shows it: `parts` are the names of the pieces of its recording, when that is there.
+    fn named(&self, file: String, parts: Vec<String>) -> SharedPicture {
         SharedPicture {
             file,
             width: self.width,
             height: self.height,
+            video: self
+                .video
+                .as_ref()
+                .filter(|_| !parts.is_empty())
+                .map(|video| SharedVideo {
+                    parts,
+                    bytes: video.bytes,
+                    ms: video.ms,
+                }),
         }
+    }
+
+    /// What the pieces of its recording are made from.
+    fn parts(&self) -> impl Iterator<Item = String> {
+        self.video.iter().flat_map(|video| {
+            (0..recording::parts(video.bytes as usize))
+                .map(|index| recording::part_source(&video.file, index))
+        })
     }
 
     fn published(&self, file: Option<String>) -> PublishedPicture {
@@ -283,7 +308,8 @@ fn let_go(one: &Candidate, before: &Published) -> bool {
     one.pictures.is_empty() && one.item.state == SharedState::Done && !before.pictures.is_empty()
 }
 
-/// Whether a link has the pictures a finding has now, in the same order.
+/// Whether a link has the pictures a finding has now, in the same order. The copy of a picture gets a new name when its
+/// recording changes, so this says it of recordings too.
 fn same_pictures(one: &Candidate, before: &Published) -> bool {
     let now = one.pictures.iter().map(|picture| &picture.source);
     now.eq(before.pictures.iter().map(|picture| &picture.source))
@@ -293,11 +319,11 @@ fn new_file_id() -> String {
     share_crypto::to_base64url(&random::<16>())
 }
 
-/// The ids of the pictures a list names.
+/// The ids of the files a list names.
 fn named(list: &[Published]) -> HashSet<&str> {
     list.iter()
         .flat_map(|one| one.item.pictures())
-        .map(|picture| picture.file.as_str())
+        .flat_map(SharedPicture::files)
         .collect()
 }
 
@@ -345,9 +371,11 @@ impl Services {
                 .iter()
                 .any(|text| !text.is_empty())
         };
+        let pictures = || list.iter().flat_map(SharedFinding::pictures);
         Ok(FindingsOffer {
             findings: list.len() as u32,
-            pictures: list.iter().flat_map(SharedFinding::pictures).count() as u32,
+            pictures: pictures().count() as u32,
+            recordings: pictures().filter(|one| one.video.is_some()).count() as u32,
             places: list.iter().any(has_place),
             problem,
         })
@@ -391,7 +419,16 @@ impl Services {
                     .pictures
                     .iter()
                     .filter(|picture| self.is_drawn(&one.id, picture))
-                    .map(|picture| picture.named(picture.id.clone()))
+                    .map(|picture| {
+                        let parts = if self.is_playable(&one.id, picture) {
+                            (0..picture.parts().count())
+                                .map(|index| format!("{}-{index}", picture.id))
+                                .collect()
+                        } else {
+                            Vec::new()
+                        };
+                        picture.named(picture.id.clone(), parts)
+                    })
                     .collect();
                 one.item.with_pictures(pictures)
             })
@@ -416,6 +453,29 @@ impl Services {
     /// Whether the copy to send is there.
     fn is_drawn(&self, finding: &str, picture: &Drawn) -> bool {
         self.pictures.readable(finding, &picture.source).is_some()
+    }
+
+    /// Whether its recording is there. Without it the picture goes alone.
+    fn is_playable(&self, finding: &str, picture: &Drawn) -> bool {
+        picture
+            .video
+            .as_ref()
+            .is_some_and(|video| self.pictures.readable(finding, &video.file).is_some())
+    }
+
+    /// Whether what a file at the service was made from (`FileRow::source`) is still here.
+    fn is_here(&self, file: &FileRow) -> bool {
+        let source = recording::source_part(&file.source).map_or(&*file.source, |(whole, _)| whole);
+        self.pictures.readable(&file.finding_id, source).is_some()
+    }
+
+    /// The bytes of a file as they are sent: a drawn copy, or a piece of a recording.
+    fn bytes_to_send(&self, file: &FileRow) -> Option<Vec<u8>> {
+        let read = |name: &str| self.pictures.read(&file.finding_id, name).ok();
+        match recording::source_part(&file.source) {
+            Some((whole, index)) => recording::part(&read(whole)?, index).map(<[u8]>::to_vec),
+            None => read(&file.source),
+        }
     }
 
     /// Makes a link that shows the findings of a project or a Space (D-157). Every step before the last leaves either
@@ -557,25 +617,21 @@ impl Services {
             .map(|one| (one.finding_id.as_str(), one))
             .collect();
         let old_file = |finding: &str, picture: &Drawn| {
-            before.get(finding).and_then(|old| old.file_of(&picture.id))
+            let old = before.get(finding).and_then(|old| old.file_of(&picture.id));
+            old.map(str::to_owned)
         };
         // Pictures that replace none cannot do without a new id, so their room is kept free.
-        let fresh = fresh_pictures(&found, &before);
-        let crowded = files.len() + fresh > MAX_PICTURES;
-        let mut room = MAX_PICTURES.saturating_sub(files.len() + fresh);
+        let fresh = fresh_files(&found, &before, files);
+        let crowded = files.len() + fresh > MAX_FILES;
+        let mut room = MAX_FILES.saturating_sub(files.len() + fresh);
         let mut taken: HashSet<String> = HashSet::new();
         let mut uploads: Vec<FileRow> = Vec::new();
-        let mut file_for = |finding: &str, picture: &Drawn| {
-            let arrived = files.iter().find(|file| {
-                file.finding_id == finding
-                    && file.source == picture.source
-                    && file.sent_at.is_some()
-            });
-            if let Some(file) = arrived {
+        let mut file_for = |finding: &str, source: &str, old: Option<String>| {
+            if let Some(file) = files.iter().find(|file| has_arrived(file, finding, source)) {
                 return file.file_id.clone();
             }
-            let file_id = match old_file(finding, picture) {
-                Some(file) if room == 0 => file.to_owned(),
+            let file_id = match old {
+                Some(file) if room == 0 => file,
                 Some(_) => {
                     room -= 1;
                     new_file_id()
@@ -595,7 +651,7 @@ impl Services {
             uploads.push(FileRow {
                 file_id: file_id.clone(),
                 finding_id: finding.to_owned(),
-                source: picture.source.clone(),
+                source: source.to_owned(),
                 sent_at: None,
             });
             file_id
@@ -617,8 +673,19 @@ impl Services {
                 for picture in &one.pictures {
                     let file = self
                         .is_drawn(&one.id, picture)
-                        .then(|| file_for(&one.id, picture));
-                    shown.extend(file.clone().map(|file| picture.named(file)));
+                        .then(|| file_for(&one.id, &picture.source, old_file(&one.id, picture)));
+                    if let Some(file) = &file {
+                        // A piece never takes the place of another: whoever plays the recording just then would get both.
+                        let parts = if self.is_playable(&one.id, picture) {
+                            picture
+                                .parts()
+                                .map(|part| file_for(&one.id, &part, None))
+                                .collect()
+                        } else {
+                            Vec::new()
+                        };
+                        shown.push(picture.named(file.clone(), parts));
+                    }
                     pictures.push(picture.published(file));
                 }
                 Published {
@@ -681,12 +748,9 @@ impl Services {
 
     fn send_picture(&self, row: &ShareRow, key: &[u8], file: &FileRow) -> Result<(), UpdateFailed> {
         // Drawn again in this very moment, so the file of the plan is gone: the next try takes the new one.
-        let bytes = self
-            .pictures
-            .read(&file.finding_id, &file.source)
-            .map_err(|_| AppError::Conflict {
-                entity: Entity::Finding,
-            })?;
+        let bytes = self.bytes_to_send(file).ok_or(AppError::Conflict {
+            entity: Entity::Finding,
+        })?;
         let blob = seal(key, &bytes, &file_aad(&file.file_id))?;
         self.share
             .put_file(&row.id, &row.delete_token, &file.file_id, &blob)
@@ -801,7 +865,7 @@ impl Services {
             Ok((found, before, store::files(conn, &row.id)?))
         })?;
         // Pictures the person removed leave first when the new ones have no room beside them.
-        if let Some(less) = without_removed(&found, &before, files.len()) {
+        if let Some(less) = without_removed(&found, &before, &files) {
             self.publish(row, less)?;
             self.push_list(&row.id, None)?;
             self.delete_unnamed(row)?;
@@ -883,7 +947,12 @@ impl Services {
                     .any(|link| shows_covered(&link.shown, &picture.id, &covers, link.held))
             };
             let is_here = |id: &str| row.pictures.iter().any(|picture| picture.id == id);
+            let mut recording = false;
+            for link in &links {
+                recording |= shows_old_recording(conn, link, &row)?;
+            }
             Ok(StillShown {
+                recording,
                 uncovered: (1..)
                     .zip(&row.pictures)
                     .filter(|(_, picture)| covered(picture))
@@ -1062,11 +1131,7 @@ impl Services {
             if age == PictureAge::Fine {
                 continue;
             }
-            let here = self
-                .pictures
-                .readable(&file.finding_id, &file.source)
-                .is_some();
-            if here {
+            if self.is_here(file) {
                 again.push(file.clone());
             } else if age == PictureAge::LastDay {
                 lost.insert(file_id.to_owned());
@@ -1094,6 +1159,10 @@ impl Services {
     fn settle(&self, id: &str, asked: bool) -> Result<bool, UpdateFailed> {
         let (row, moved) = self.write(|tx, _, _| {
             let row = existing(tx, id)?;
+            // Nothing of it is sent below, so nothing is put in the list as if it were (D-212).
+            if row.sync_issue == Some(SyncIssue::Refused) && !asked {
+                return Ok((row, false));
+            }
             let before = store::published(tx, id)?;
             let now = with_states(&before, &candidates(tx, row.kind, &row.item_id)?);
             let moved = now != before;
@@ -1103,7 +1172,7 @@ impl Services {
             Ok((existing(tx, id)?, moved))
         })?;
         if row.sync_issue == Some(SyncIssue::Refused) && !asked {
-            return Ok(moved);
+            return Ok(false);
         }
         if row.pending {
             self.push_list(id, None)?;
@@ -1128,18 +1197,20 @@ impl Services {
             return Ok(());
         }
         let named = named(&list);
-        let wanted: HashSet<(&str, &str)> = found
+        let wanted: HashSet<(&str, String)> = found
             .iter()
             .filter(|one| one.item.state != SharedState::Done)
             .flat_map(|one| {
-                let sources = one.pictures.iter();
-                sources.map(|picture| (one.id.as_str(), picture.source.as_str()))
+                let pictures = one.pictures.iter();
+                pictures
+                    .flat_map(|picture| picture.parts().chain([picture.source.clone()]))
+                    .map(|source| (one.id.as_str(), source))
             })
             .collect();
         let keep = |file: &FileRow| {
             named.contains(file.file_id.as_str())
                 || (file.sent_at.is_some()
-                    && wanted.contains(&(file.finding_id.as_str(), file.source.as_str())))
+                    && wanted.contains(&(file.finding_id.as_str(), file.source.clone())))
         };
         for file in files.iter().filter(|file| !keep(file)) {
             self.share
@@ -1151,51 +1222,110 @@ impl Services {
     }
 }
 
-/// How many pictures have none in the link that they replace.
-fn fresh_pictures(found: &[Candidate], before: &HashMap<&str, &Published>) -> usize {
-    found
-        .iter()
-        .flat_map(|one| {
-            let old = before.get(one.id.as_str());
-            one.pictures
-                .iter()
-                .filter(move |picture| old.and_then(|old| old.file_of(&picture.id)).is_none())
-        })
-        .count()
+fn has_arrived(file: &FileRow, finding: &str, source: &str) -> bool {
+    file.finding_id == finding && file.source == source && file.sent_at.is_some()
 }
 
-/// The list a link has, without the pictures that were removed here, when the service has no room for the new ones beside
-/// them. `None` when there is room, or nothing was removed.
+/// How many files need room of their own: pictures that replace none in the link, and pieces of recordings it does not have.
+fn fresh_files(
+    found: &[Candidate],
+    before: &HashMap<&str, &Published>,
+    files: &[FileRow],
+) -> usize {
+    let is_new =
+        |finding: &str, source: &str| !files.iter().any(|file| has_arrived(file, finding, source));
+    found
+        .iter()
+        .flat_map(|one| one.pictures.iter().map(move |picture| (one, picture)))
+        .map(|(one, picture)| {
+            let old = before.get(one.id.as_str());
+            let alone = old.and_then(|old| old.file_of(&picture.id)).is_none();
+            let parts = picture.parts().filter(|part| is_new(&one.id, part)).count();
+            usize::from(alone) + parts
+        })
+        .sum()
+}
+
+/// The list a link has, without the pictures and recordings that are not here any more, when the service has no room for the
+/// new ones beside them. `None` when there is room, or nothing was removed.
 fn without_removed(
     found: &[Candidate],
     before: &[Published],
-    files: usize,
+    files: &[FileRow],
 ) -> Option<Vec<Published>> {
     let shown: HashMap<&str, &Published> = before
         .iter()
         .map(|one| (one.finding_id.as_str(), one))
         .collect();
-    if files + fresh_pictures(found, &shown) <= MAX_PICTURES {
+    if files.len() + fresh_files(found, &shown, files) <= MAX_FILES {
         return None;
     }
     let now: HashMap<&str, &Candidate> = found.iter().map(|one| (one.id.as_str(), one)).collect();
-    let removed: HashSet<&str> = before
-        .iter()
-        .filter_map(|old| Some((old, now.get(old.finding_id.as_str())?)))
-        .filter(|(old, one)| !let_go(one, old))
-        .flat_map(|(old, one)| {
-            old.pictures
+    let mut removed: HashSet<&str> = HashSet::new();
+    for old in before {
+        let Some(one) = now.get(old.finding_id.as_str()) else {
+            continue;
+        };
+        if let_go(one, old) {
+            continue;
+        }
+        let gone = old
+            .pictures
+            .iter()
+            .filter(|picture| !one.pictures.iter().any(|now| now.id == picture.id));
+        removed.extend(gone.filter_map(|picture| picture.file.as_deref()));
+        let parts: HashSet<String> = one.pictures.iter().flat_map(Drawn::parts).collect();
+        let named = old
+            .item
+            .pictures()
+            .filter_map(|picture| picture.video.as_ref());
+        for part in named.flat_map(|video| &video.parts) {
+            let is_here = files
                 .iter()
-                .filter(|picture| !one.pictures.iter().any(|now| now.id == picture.id))
-        })
-        .filter_map(|picture| picture.file.as_deref())
-        .collect();
+                .any(|file| file.file_id == *part && parts.contains(&file.source));
+            if !is_here {
+                removed.insert(part);
+            }
+        }
+    }
     (!removed.is_empty()).then(|| {
         before
             .iter()
             .map(|one| one.clone().without(|file| removed.contains(file)))
             .collect()
     })
+}
+
+/// Whether a link plays a recording for a picture of this finding that is not the one it has now.
+fn shows_old_recording(
+    conn: &Connection,
+    link: &Showing,
+    row: &FindingRow,
+) -> Result<bool, AppError> {
+    let files = store::files(conn, &link.share_id)?;
+    // What a file is made from is known by its name at the service; the list has only those.
+    let source = |part: &str| {
+        let file = files.iter().find(|file| file.file_id == part)?;
+        recording::source_part(&file.source).map(|(whole, _)| whole.to_owned())
+    };
+    Ok(link.shown.item.pictures().any(|shown| {
+        let Some(first) = shown.video.as_ref().and_then(|video| video.parts.first()) else {
+            return false;
+        };
+        let id = link
+            .shown
+            .pictures
+            .iter()
+            .find(|picture| picture.file.as_deref() == Some(&shown.file))
+            .map(|picture| picture.id.as_str());
+        // One whose picture was removed is told as that.
+        row.pictures
+            .iter()
+            .find(|picture| Some(picture.id.as_str()) == id)
+            .is_some_and(|picture| {
+                picture.video.as_ref().map(|video| &video.file) != source(first).as_ref()
+            })
+    }))
 }
 
 /// Whether what a link shows of a finding has this picture without a cover it has now. After a restored backup it is

@@ -5,7 +5,18 @@ import { TickArc } from '@/components/ui/ticks/TickArc';
 import { MARKER_SIZE } from '@/components/ui/ticks/arc';
 import { Lapwing } from '@/features/mascot/Lapwing';
 import type { PrayerDay, PrayerPlace, PrayerPrefs, PrayerState } from '@/lib/ipc/prayer';
-import { arcRange, hm, isElsewhere, leftText, minutesUntil, minuteThere, PRAYERS } from './times';
+import { fastGoal } from './near';
+import { RamadanAsk } from './RamadanAsk';
+import {
+  arcRange,
+  hm,
+  isElsewhere,
+  leftText,
+  minutesUntil,
+  minuteThere,
+  nameToday,
+  PRAYERS,
+} from './times';
 import type { PrayerView } from './usePrayer';
 
 interface PrayerTabProps {
@@ -27,6 +38,7 @@ export function PrayerTab({ prayer, focusable, bird = false, onRemind }: PrayerT
   if (!state?.place) return null;
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center gap-3 pb-1">
+      <RamadanAsk state={state} focusable={focusable} onAnswer={prayer.setRamadan} />
       {state.today ? (
         <>
           <Day state={state} place={state.place} day={state.today} now={now} bird={bird} />
@@ -64,25 +76,39 @@ function Day({
   // After Isya the next one is not on this arc any more.
   const tomorrow = next !== null && minute >= times.isya;
   const left = next ? leftText(minutesUntil(next.at, now)) : null;
-  const nextName = next ? t(`prayer.names.${next.prayer}`) : '';
+  const nextName = next ? t(`prayer.names.${next.name}`) : '';
   const when = tomorrow ? t('prayer.tomorrow', { time: nextAt + zone }) : nextAt + zone;
+  // In Ramadan the middle counts down to imsak or Maghrib, and the next prayer has a line of its own.
+  const goal = fastGoal(state, now);
+  const goalName = goal ? t(`prayer.names.${goal.name}`) : '';
+  const goalLeft = goal && leftText(goal.minutes);
+  const goalWhen = goal?.tomorrow ? t('prayer.tomorrow', { time: goal.time }) : (goal?.time ?? '');
+  const nextSaid =
+    next && left
+      ? t('prayer.nextSaid', { name: nextName, time: when, left: t(left.key, left.values) })
+      : t('prayer.noNext');
   const others = [
     { key: 'imsak', at: times.imsak },
     { key: 'terbit', at: times.terbit },
   ];
-  const estimate = day.estimate || next?.estimate === true;
+  const estimate = day.estimate || next?.estimate === true || state.fast?.estimate === true;
 
   return (
     <>
       <div className="sr-only">
-        <p>
-          {next && left
-            ? t('prayer.nextSaid', { name: nextName, time: when, left: t(left.key, left.values) })
-            : t('prayer.noNext')}
-        </p>
+        {goalLeft && (
+          <p>
+            {t('prayer.fastSaid', {
+              name: goalName,
+              time: goalWhen,
+              left: t(goalLeft.key, goalLeft.values),
+            })}
+          </p>
+        )}
+        <p>{nextSaid}</p>
         <ul aria-label={t('prayer.listLabel', { place: place.name })}>
           {PRAYERS.map((key) => (
-            <li key={key}>{`${t(`prayer.names.${key}`)} ${hm(times[key])}`}</li>
+            <li key={key}>{`${t(`prayer.names.${nameToday(key, state)}`)} ${hm(times[key])}`}</li>
           ))}
         </ul>
       </div>
@@ -93,9 +119,9 @@ function Day({
           ...PRAYERS.map((key) => ({
             key,
             at: times[key],
-            name: t(`prayer.names.${key}`),
+            name: t(`prayer.names.${nameToday(key, state)}`),
             time: hm(times[key]),
-            next: !tomorrow && next?.prayer === key,
+            next: !tomorrow && next?.name === nameToday(key, state),
           })),
           { key: 'terbit', at: times.terbit },
         ]}
@@ -107,7 +133,15 @@ function Day({
           )
         }
       >
-        {next && left ? (
+        {goalLeft ? (
+          <>
+            <span className="text-[14px] font-medium">{goalName}</span>
+            <span className="figures text-[24px] leading-8 font-semibold whitespace-nowrap">
+              {t(goalLeft.key, goalLeft.values)}
+            </span>
+            <span className="text-ink-2 text-[13px] tabular-nums">{goalWhen}</span>
+          </>
+        ) : next && left ? (
           <>
             <span className="text-[14px] font-medium">{nextName}</span>
             <span className="figures text-[24px] leading-8 font-semibold whitespace-nowrap">
@@ -119,6 +153,11 @@ function Day({
           <span className="text-ink-2 text-[13px]">{t('prayer.noNext')}</span>
         )}
       </TickArc>
+      {goal && next && next.at !== goal.at && (
+        <p aria-hidden="true" className="text-[13px] tabular-nums">
+          {nextSaid}
+        </p>
+      )}
       <p className="flex flex-wrap justify-center gap-x-4 text-[13px]">
         <span className="font-medium">
           {place.name}
@@ -158,7 +197,7 @@ function Prayed({
 }) {
   const { t } = useTranslation();
   if (!ask) return null;
-  const name = t(`prayer.names.${ask.prayer}`);
+  const name = t(`prayer.names.${ask.name}`);
   return (
     <PillButton
       size="sm"

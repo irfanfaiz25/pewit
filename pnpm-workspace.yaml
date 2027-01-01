@@ -7,3 +7,8 @@ packages:
 allowBuilds:
   esbuild: false
   workerd: false
+
+# miniflare (the local Worker of the tests, nothing that ships) asks for exactly ws 8.23.1, which has two advisories. Remove
+# this when it asks for a mended one.
+overrides:
+  ws@8: 8.23.4

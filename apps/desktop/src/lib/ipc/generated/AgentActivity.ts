@@ -6,6 +6,10 @@ import type { AgentTool } from "./AgentTool";
  */
 export type AgentActivity = { id: string, agentId: string, agentName: string, tool: AgentTool, 
 /**
- * `todo`, `note` or `reminder`.
+ * `todo`, `note`, `reminder`, `doc`, `share` or `finding`.
  */
-itemKind: string, itemId: string, summary: string, createdAt: number, undoneAt: number | null, };
+itemKind: string, itemId: string, summary: string, createdAt: number, undoneAt: number | null, 
+/**
+ * A reply to a developer that left the Mac: Undo cannot take it back any more (D-212).
+ */
+sent: boolean, };

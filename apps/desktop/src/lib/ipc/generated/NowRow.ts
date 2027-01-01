@@ -4,7 +4,11 @@ import type { NowKind } from "./NowKind";
 /**
  * One line of the list.
  */
-export type NowRow = { kind: NowKind, id: string, title: string, spaceId: string | null, 
+export type NowRow = { kind: NowKind, id: string, 
+/**
+ * As the person wrote it; for a prayer the name to translate.
+ */
+title: string, spaceId: string | null, 
 /**
  * `YYYY-MM-DD` of a todo's due day or a reminder's day.
  */

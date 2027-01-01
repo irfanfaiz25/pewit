@@ -19,6 +19,7 @@ use std::thread;
 use std::time::Duration;
 
 use crate::domain::checkin::Checkin;
+use crate::domain::civil::Date;
 use crate::domain::clock::Clock;
 use crate::domain::error::AppError;
 use crate::domain::model::FiredReminder;
@@ -51,6 +52,9 @@ pub trait Notifier: Send + Sync {
 
     /// A meeting that starts soon falls over a prayer (D-178). Nothing to do by default.
     fn prayer_in_meeting(&self, _meeting: &PrayerMeeting) {}
+
+    /// Ramadan is near and nobody said yet whether it begins on this day (D-205). Nothing to do by default.
+    fn ramadan_asked(&self, _first: Date) {}
 
     /// Whether the card of a finding is open: a testing session does not end meanwhile (D-190).
     fn finding_open(&self) -> bool {
@@ -125,6 +129,14 @@ pub fn run_once(services: &Services, clock: &dyn Clock, notifier: &dyn Notifier)
             return ACTIVE_TICK;
         }
     }
+    match services.ramadan_ask_due() {
+        Ok(Some(first)) => notifier.ramadan_asked(first),
+        Ok(None) => {}
+        Err(error) => {
+            eprintln!("could not look at the question about Ramadan: {error}");
+            return ACTIVE_TICK;
+        }
+    }
     match services.testing_fire_due(notifier.finding_open()) {
         Ok(true) => notifier.testing_ended(),
         Ok(false) => {}
@@ -151,6 +163,7 @@ fn next_due(services: &Services) -> Result<Option<i64>, AppError> {
         services.prayer_next_due()?,
         services.prayer_ask_next()?,
         services.prayer_meetings_next(),
+        services.ramadan_ask_next()?,
         services.testing_next_due()?,
     ];
     Ok(waiting.into_iter().flatten().min())

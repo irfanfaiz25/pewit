@@ -1,11 +1,16 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Icon } from '@/components/ui/Icon';
+import type { Recording } from '@/lib/ipc/findings';
+import { lengthOf } from './recording/time';
 import { usePicture } from './usePicture';
 
 export interface StripPicture {
   id: string;
   /** Changes with what is drawn on it. */
   version: string;
+  /** The recording it is the first picture of. */
+  recording?: Recording | null;
 }
 
 interface PictureStripProps {
@@ -79,8 +84,10 @@ export function PictureStrip({
       className="flex shrink-0 flex-wrap gap-2 p-0.5"
     >
       {pictures.map((picture, at) => {
-        const { id } = picture;
-        const place = t('findings.pictures.at', { at: at + 1, count: pictures.length });
+        const { id, recording } = picture;
+        const time = recording && lengthOf(recording.ms);
+        const number = t('findings.pictures.at', { at: at + 1, count: pictures.length });
+        const place = time ? t('findings.recording.with', { place: number, time }) : number;
         return (
           <li
             key={id}
@@ -124,7 +131,14 @@ export function PictureStrip({
               className="strip-picture"
             >
               <Thumb picture={picture} load={load} />
-              <span className="strip-number">{at + 1}</span>
+              {time ? (
+                <span className="strip-length tabular-nums">
+                  <Icon name="play" fill="currentColor" className="h-2 w-2" />
+                  {time}
+                </span>
+              ) : (
+                <span className="strip-number">{at + 1}</span>
+              )}
               {isNew?.(id) && <span className="strip-new">{t('findings.pictures.new')}</span>}
             </button>
           </li>

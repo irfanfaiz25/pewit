@@ -20,6 +20,7 @@ const hit: SearchHit = {
   spaceId: 's1',
   title: 'Groceries',
   snippet: 'milk and eggs',
+  private: false,
 };
 
 function setup(hits: SearchHit[] = [hit]) {
@@ -55,6 +56,13 @@ describe('SearchView', () => {
     await user.keyboard('   ');
     await settle();
     expect(api.search).not.toHaveBeenCalled();
+  });
+
+  it('says that a note is private and nothing of its text', async () => {
+    const { user } = setup([{ ...hit, title: '', snippet: '', private: true }]);
+    await user.keyboard('milk');
+    await settle();
+    expect(screen.getByRole('button', { name: /Untitled note/ })).toHaveTextContent('Private');
   });
 
   it('opens a result', async () => {

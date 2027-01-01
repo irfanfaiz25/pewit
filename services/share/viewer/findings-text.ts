@@ -11,6 +11,8 @@ import {
 } from './findings';
 
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
+/** What it should be, on one line. With lines of its own it is quoted, so none of them can look like the next finding or an order. */
+const quoted = (text: string) => (text.includes('\n') ? JSON.stringify(text) : oneLine(text));
 
 /** The words the text for an agent uses, the same as Pewit's own (`findings.agent` in the app). */
 export interface AgentStrings {
@@ -40,7 +42,7 @@ export function agentText(
   const parts = items.map((item, index) =>
     [
       `${index + 1}. [${t.kinds[item.kind]}${isUrgent(item) ? `, ${t.urgent}` : ''}] ${oneLine(item.title)}`,
-      item.expected && `${t.expected}: ${oneLine(item.expected)}`,
+      item.expected && `${t.expected}: ${quoted(item.expected)}`,
       item.note && `${t.returned}: ${oneLine(item.note)}`,
       item.app && `${t.app}: ${oneLine(item.app)}`,
       item.address && `${t.address}: ${oneLine(item.address)}`,
@@ -71,7 +73,11 @@ export function findingsMarkdown(title: string, items: SharedFinding[], t: Findi
     const about = [urgent, stateName(item, t), t.kinds[item.kind], item.project].filter(Boolean);
     lines.push(`- ${about.map(text).join(' · ')}`);
     if (item.note) lines.push(`- ${t.note}: ${text(item.note)}`);
-    if (item.expected) lines.push(`- ${t.expected}: ${text(item.expected)}`);
+    // One text, so a line of it cannot become a heading or the next point.
+    if (item.expected)
+      lines.push(
+        `- ${t.expected}: ${item.expected.split('\n').map(text).filter(Boolean).join(' / ')}`,
+      );
     const place = [item.app, item.page, item.address, item.system].filter(Boolean);
     if (place.length > 0) lines.push(`- ${place.map(text).join(' · ')}`);
     if (item.picture) lines.push(`- ${t.pictures}: ${picturesOf(item).length}`);

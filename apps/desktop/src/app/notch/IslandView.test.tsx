@@ -8,7 +8,8 @@ import i18n from '@/lib/i18n';
 import type { IslandKind, IslandMessage } from '@/lib/ipc/island';
 import type { Timer } from '@/lib/ipc/timer';
 import { expectAccessible } from '@/test/a11y';
-import { ASHAR } from '@/test/prayer';
+import type { PrayerApi } from '@/lib/ipc/prayer';
+import { ASHAR, aPrayerState } from '@/test/prayer';
 import { IslandView } from './IslandView';
 
 const css = readFileSync(resolve(process.cwd(), 'src/styles/index.css'), 'utf8');
@@ -22,6 +23,7 @@ const message = (patch: Partial<IslandMessage>): IslandMessage => ({
   prayer: null,
   ask: null,
   meeting: null,
+  ramadan: null,
   later: false,
   reminderId: null,
   agent: null,
@@ -36,7 +38,7 @@ function setup(
     still?: boolean;
     timer?: TimerState;
     undoFinding?: (id: string) => Promise<void>;
-    prayer?: { mark: () => Promise<never>; later: () => Promise<void> };
+    prayer?: Partial<Pick<PrayerApi, 'mark' | 'later' | 'ramadan'>>;
   } = {},
 ) {
   const onOpen = vi.fn();
@@ -55,7 +57,7 @@ function setup(
       onDone={onDone}
       api={api as never}
       timer={over.timer}
-      prayer={over.prayer}
+      prayer={over.prayer as PrayerApi | undefined}
     />,
   );
   return { ...view, onOpen, onDone, api };
@@ -85,6 +87,21 @@ describe('IslandView', () => {
     claude.unmount();
     const codex = setup({ agent: 'codex', title: 'Codex started' });
     expect(codex.container.querySelector('svg[data-agent="codex"]')).not.toBeNull();
+  });
+
+  it('asks when Ramadan starts, with the day and the one after it as answers', async () => {
+    const ramadan = vi.fn(() => Promise.resolve(aPrayerState()));
+    const question = {
+      kind: 'ramadan',
+      title: 'Fasting Monday?',
+      ramadan: '2027-02-08',
+    } as const;
+    const first = setup(question, { prayer: { ramadan } });
+    await userEvent.click(screen.getByRole('button', { name: 'Yes' }));
+    expect(ramadan).toHaveBeenLastCalledWith('2027-02-08', null);
+    await waitFor(() => expect(first.onDone).toHaveBeenCalledTimes(1));
+    await userEvent.click(screen.getByRole('button', { name: 'Next day' }));
+    expect(ramadan).toHaveBeenLastCalledWith('2027-02-09', null);
   });
 
   it('asks about a prayer with Later while it would ask again, else with Close', async () => {

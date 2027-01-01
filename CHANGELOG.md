@@ -6,6 +6,39 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Notes: hide a password in a note. Select it and press ⇧⌘H, or use the toolbar or `/`: it shows as dots with Show and Copy. Agents read `[secret]`; links, docs, search and exports have dots. Show ends after 10 seconds, and what you copied leaves the clipboard after a minute.
+- Notes: secret text is encrypted with a key that only this Mac's chip can use. macOS asks for Touch ID or your password before you see or copy it; one answer counts for 5 minutes, or until the screen locks. Settings → General turns the question off. On another Mac it cannot be opened: export it with a password to move it.
+- Export: secret text comes along when you choose a password for it, and import asks for that password.
+- Notes: when you close a note that looks like it holds a password, Pewit offers once to hide it. Settings → General turns that off.
+- Notes: make one private from its menu. AI agents, links and check-ins do not get it, and the list shows only its title. A link it had is removed first.
+- AI access: agents can read a note to its end, a todo with its note, steps and reminder, and the list of docs, and can search todos, all only in the Spaces you chose. If you have agents already, Settings tells you once.
+- AI access: turn on more for an agent: steps, opening a done todo again, moving a todo to another Space, a todo's note, and reminders (read, move, mark as done). Each is off until you turn it on, nothing deletes, and each has Undo. The switches are in groups now.
+- AI access: let an agent help with findings. It can read them with their pictures and messages, mark one as ready to check, and answer a developer. Each has a switch, off until you turn it on; only you close a finding, and what you covered stays covered. The page and Pewit say when an answer came through your agent. An answer is sent at once, so Undo works only until it has left.
+- AI access: an agent can ask for a link to a list of todos. You see their titles before you say yes.
+- Prayer times: in Ramadan the tab and Home count down to imsak and to breaking the fast. A few days before, Pewit asks once when it begins; Settings can change the first and last day or turn it off. Reminders before imsak and at Maghrib are off until you pick them.
+- Prayer times: on Fridays Dhuhr is called Jumuah (Indonesian: Jumat) everywhere. Settings → Prayer times turns that off.
+- Todos: an open todo has the whole panel, with its note, steps, day, reminder and repeat. It saves by itself, and one Undo brings it back as it was.
+
+- Findings: "What it should be" takes several lines. It grows while you write, ⇧Enter starts a line and Enter still saves. The check, the developer's page, print and PDF show them as you wrote them.
+
+- Findings: record the screen, up to 30 seconds without sound, when a fault only shows in motion. Drag over an area or click a window, as for a screenshot, and it starts after three seconds. Stop in the notch or beside the area, play it on the card and cut its start and end before you save. Its first frame is a picture you can draw on. In a link the developer plays it on the page. Nothing in a recording can be covered, and the card says so.
+- Findings: after ⌃⌥B, press 2 to record instead of taking a picture, and 1 to go back. A small hint at the bottom of the screen says so until you begin to select.
+- Findings: look closely at a picture. Click it in the check, or press Space on the card, and it opens as large as your screen, up to 400%: pinch, ⌘+ and ⌘−, a double click, and ← and → for the next one. What you covered stays covered. Opened from the card you can draw there too, with the same tools and the same undo. Developers can do the same on their page, also on a phone.
+
+### Changed
+
+- Findings: on the developer's page a picture that is still loading has a calm place of its own size with a small ring, instead of a broken picture.
+- Findings: new pictures in a link are up to 2,560 pixels wide instead of 1,600, so small text can be read. Links you made before keep the pictures they have.
+- Findings: a tall picture, such as a phone's screen, stands beside the form and is about half as wide again. It also gets more height in the check and on the developer's page.
+
+### Fixed
+
+- AI access: a reminder that an agent added or moved could ring up to five minutes late. It rings on time.
+- Todos: opening a done todo that repeats no longer removes the next one when you had given it steps or a reminder, or when a later one was done. Moving a done one to another Space no longer moves the repeat.
+- Notes and docs: bold, italic and strikethrough over several lines give each line its own marks, so a whole list can be struck, and unstruck again with the same key. Cells of a table too. A list broken by the old marks is mended when you press the button on it.
+
 ## [1.0.0-beta.21] - 2026-12-30
 
 ### Added

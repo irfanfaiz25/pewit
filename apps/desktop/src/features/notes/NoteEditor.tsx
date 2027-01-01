@@ -19,7 +19,9 @@ import { useEscapeLayer } from '@/lib/escapeLayers';
 import type { Note, NoteColor, Reminder } from '@/lib/ipc/data';
 import { checklistOf } from './checklist';
 import { NOTE_COLORS } from './noteColors';
+import { withoutSecrets } from './secrets/references';
 import { useNoteDraft, type NoteFields } from './useNoteDraft';
+import type { NoteSecrets } from './useNoteSecrets';
 
 // The Markdown editor is a chunk of its own, loaded the first time a note is opened (D-070).
 const NoteBodyEditor = lazy(() => import('./NoteBodyEditor'));
@@ -39,6 +41,10 @@ export interface NoteEditorProps {
   /** It was left without a word. The words from before are stored again by then, so this can be undone. */
   onEmptied: () => void;
   onColor?: (color: NoteColor) => void;
+  /** Makes the note private, or stops that (D-199). */
+  onPrivate?: (on: boolean) => void;
+  /** Text in it that only the person sees (D-200). */
+  secrets?: NoteSecrets;
   /** Turns the selected text (or the whole note) into tasks; the note is saved and closed first. */
   onMakeTasks?: (text: string) => void;
   onPopOut?: () => void;
@@ -63,6 +69,8 @@ export function NoteEditor({
   onChanged,
   onEmptied,
   onColor,
+  onPrivate,
+  secrets,
   onMakeTasks,
   onPopOut,
 }: NoteEditorProps) {
@@ -98,6 +106,7 @@ export function NoteEditor({
     if (!(await flush())) return false;
     if (touched !== undefined && !(await onSaveReminder(touched))) return false;
     if (state().changed) onChanged(before);
+    secrets?.closed({ ...note, body: words.body });
     return true;
   };
 
@@ -136,7 +145,7 @@ export function NoteEditor({
     // Without a selection, a note's checklist ("- [ ]" lines) is taken, or else all of it.
     const source = selected.trim() ? selected : (checklistOf(words.body) ?? words.body);
     if (!source.trim()) return;
-    if (await finish()) onMakeTasks(source);
+    if (await finish()) onMakeTasks(withoutSecrets(source, note.secrets));
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -185,7 +194,9 @@ export function NoteEditor({
       <Suspense
         fallback={
           // While the editor loads (a moment, once): the text as it is, not yet editable.
-          <p className="text-ink-2 min-h-[5.5em] text-[13px] whitespace-pre-wrap">{words.body}</p>
+          <p className="text-ink-2 min-h-[5.5em] text-[13px] whitespace-pre-wrap">
+            {withoutSecrets(words.body, note.secrets)}
+          </p>
         }
       >
         <NoteBodyEditor
@@ -195,6 +206,7 @@ export function NoteEditor({
           control={body}
           roomy={roomy}
           onToggleRoomy={() => setRoomy((value) => !value)}
+          secrets={secrets && { noteId: note.id, ids: note.secrets, secrets, keep: words.forget }}
         />
       </Suspense>
       {remind && (
@@ -246,6 +258,19 @@ export function NoteEditor({
           >
             <Icon name="listChecks" size="sm" />
             <Label>{t('notes.makeTasks')}</Label>
+          </button>
+        )}
+        {onPrivate && (
+          <button
+            type="button"
+            aria-pressed={note.private}
+            title={t('notes.private.tip')}
+            aria-label={t('notes.private.label')}
+            onClick={() => onPrivate(!note.private)}
+            className={`${ACTION} aria-pressed:text-ink`}
+          >
+            <Icon name="lock" size="sm" />
+            <Label>{t(note.private ? 'notes.private.on' : 'notes.private.start')}</Label>
           </button>
         )}
         <span className="flex-1" />

@@ -28,13 +28,14 @@ import { useMusic } from '@/features/music/useMusic';
 import { tauriMusicApi } from '@/lib/ipc/music';
 import { PrayerTab } from '@/features/prayer/PrayerTab';
 import { PillPrayer } from '@/features/prayer/PillPrayer';
-import { nearPrayer } from '@/features/prayer/near';
+import { RamadanAsk } from '@/features/prayer/RamadanAsk';
+import { fastGoal, nearPrayer } from '@/features/prayer/near';
 import { MirrorView } from '@/features/mirror/MirrorView';
 import { useMirror } from '@/features/mirror/useMirror';
 import { pageWebcams } from '@/features/mirror/webcam';
 import { tauriCameraApi } from '@/lib/ipc/camera';
-import { renewAsk, renewMeeting, renewPrayer } from '@/features/prayer/renew';
-import { minutesUntil } from '@/features/prayer/times';
+import { renewAsk, renewMeeting, renewPrayer, renewRamadan } from '@/features/prayer/renew';
+import { leftText, minutesUntil } from '@/features/prayer/times';
 import { usePrayer } from '@/features/prayer/usePrayer';
 import { isFindings, NEEDS_YOU } from '@/features/island/homeLead';
 import { tauriPrayerApi } from '@/lib/ipc/prayer';
@@ -63,7 +64,10 @@ import { nextDueToday } from '@/features/todos/due';
 import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriFindingsApi } from '@/lib/ipc/findings';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
+import { RecordStrip } from '@/features/findings/recording/RecordStrip';
+import { useRecordingNow } from '@/features/findings/recording/useRecordingNow';
 import { tauriIslandApi } from '@/lib/ipc/island';
+import { tauriRecordingNowApi } from '@/lib/ipc/record';
 import { tauriIslandStatusApi } from '@/lib/ipc/islandStatus';
 import { tauriNotchHoverApi } from '@/lib/ipc/notchHover';
 import { tauriNotchSwipeApi } from '@/lib/ipc/notchSwipe';
@@ -202,10 +206,26 @@ export function NotchPanel() {
   const near = nearPrayer(prayer.state, nowMs);
   const asked = prayer.state?.ask ?? null;
   const prayerAsk = asked && { ask: asked, minutes: minutesUntil(asked.endsAt, nowMs) };
+  const onHome = prayer.state?.prefs.onHome === true;
+  const goal = onHome ? fastGoal(prayer.state, nowMs) : null;
+  const goalLeft = goal && leftText(goal.minutes);
+  /** "Iftar 18:14, in 2 h 5 min", for Home on a day of fasting (D-205). */
+  const fastLine =
+    goalLeft &&
+    t('prayer.fastLine', {
+      name: t(`prayer.names.${goal.name}`),
+      time: goal.tomorrow ? t('prayer.tomorrow', { time: goal.time }) : goal.time,
+      left: t(goalLeft.key, goalLeft.values),
+    });
   // The mirror (D-170) lies over the body of the open panel until it is closed.
   const mirror = useMirror(tauriCameraApi);
+  // The screen is being recorded for a finding (D-214): the closed notch says how long, and has Stop.
+  const recording = useRecordingNow(tauriRecordingNowApi);
   const notch = useNotch(tauriNotchApi, {
-    holdOpen: mirror.asking,
+    recording: recording !== null,
+    // The viewer of a finding's pictures has the keyboard while it is open, and gives it back (D-203). So has macOS while
+    // it asks for Touch ID (D-210).
+    holdOpen: mirror.asking || session.findings.check.zooming || session.notes.secrets.asking,
     pill:
       near !== null ||
       (statusOn && urgent > 0) ||
@@ -288,10 +308,18 @@ export function NotchPanel() {
   // Music or prayer times were turned off while their tab was open.
   if ((own === 'music' && musicOff) || (own === 'prayer' && prayerOff)) setOwn('home');
 
+  // Another tab, whoever chose it, takes the place of an open todo.
+  const [lastOwn, setLastOwn] = useState(own);
+  if (own !== lastOwn) {
+    setLastOwn(own);
+    session.closeTodo();
+  }
+
   // The update card takes Home's place; choosing another tab (or search) leaves it.
   const [updateCard, setUpdateCard] = useState(false);
   if (updateCard && !home) setUpdateCard(false);
   const openUpdateCard = () => {
+    session.closeTodo();
     setHome(true);
     setUpdateCard(true);
   };
@@ -339,7 +367,7 @@ export function NotchPanel() {
   // with every item. The window never changes size: only the shape and the pointer zone follow.
   const headerHeight = layout ? layout.collapsed.height + 2 : 0;
   const fullBody = layout ? layout.expanded.height - layout.gap : 0;
-  const showsList = own === null || session.searching;
+  const showsList = own === null || session.searching || session.openTodo !== null;
   const [measureBody, contentBody] = usePanelHeight(headerHeight, fullBody);
   // A dialog can be higher than the content, so the panel has its full height while one is open (D-166).
   const { host: modalHost, ref: setModalNode, open: modalOpen } = useModalHost();
@@ -397,6 +425,7 @@ export function NotchPanel() {
         return nowList.list.rows.some(isFindings) ? message : null;
       }
       if (message.kind === 'prayer_ask') return renewAsk(message, prayer.state, Date.now(), t);
+      if (message.kind === 'ramadan') return renewRamadan(message, prayer.state);
       if (message.kind === 'prayer_meeting') {
         return renewMeeting(message, calendar.events, Date.now());
       }
@@ -493,14 +522,30 @@ export function NotchPanel() {
     openTab('findings');
     session.showAnswered(where);
   };
+  /** The todo a reminder is about, if it is about one. */
+  const todoOfReminder = (id: string) => {
+    const target = session.reminders.reminders.find((one) => one.id === id)?.target;
+    return target?.kind === 'todo' ? target.id : null;
+  };
+  /** Opens a todo over what the panel shows. */
+  const showTodo = (id: string) => {
+    mirror.setOpen(false);
+    session.showTodo(id);
+  };
   // A click on the island opens what it is about: the panel for a reminder or a check-in (they
   // wait there), Settings for an update or an agent's change.
   const openIsland = () => {
     const shown = island.message;
     if (!shown) return;
     if (shown.kind === 'timer') setOwn('timer');
+    if (shown.kind === 'reminder' && shown.reminderId) {
+      const todo = todoOfReminder(shown.reminderId);
+      if (todo) showTodo(todo);
+    }
     if (shown.kind === 'track') setOwn('music');
-    if (shown.kind === 'prayer' || shown.kind === 'prayer_ask') setOwn('prayer');
+    if (shown.kind === 'prayer' || shown.kind === 'prayer_ask' || shown.kind === 'ramadan') {
+      setOwn('prayer');
+    }
     // The meeting leads there, with Join.
     if (shown.kind === 'prayer_meeting') openTab('home');
     if (shown.kind === 'finding') openTab('findings');
@@ -565,6 +610,7 @@ export function NotchPanel() {
 
   /** Choosing a tab, Home included, leaves the update card, the search and a scan's result. */
   const openTab = (next: NotchTab) => {
+    session.closeTodo();
     setUpdateCard(false);
     setSearching(false);
     capture.dismiss();
@@ -649,7 +695,7 @@ export function NotchPanel() {
   const pillLine: PillWords =
     floatingPill && !mascot.away
       ? prayerInPill
-        ? { kind: 'prayer', prayer: prayerInPill.prayer, time: prayerInPill.time }
+        ? { kind: 'prayer', name: prayerInPill.name, time: prayerInPill.time }
         : pillLineOf(
             mascot.mood,
             nowList.list.rows,
@@ -694,13 +740,14 @@ export function NotchPanel() {
             transition={reducedMotion ? 'none' : `transform ${motion}`}
           />
         )}
-        {!expanded && !islandShown && (
+        {/* While it records nothing here opens the panel: a click beside Stop would. */}
+        {!expanded && !islandShown && !recording && (
           <button
             type="button"
             aria-label={
               visual === 'pill' && prayerInPill
                 ? t('prayer.pill', {
-                    name: t(`prayer.names.${prayerInPill.prayer}`),
+                    name: t(`prayer.names.${prayerInPill.name}`),
                     left: t('prayer.left.minutes', { m: prayerInPill.minutes }),
                   })
                 : visual === 'pill' && statusOn && urgent > 0
@@ -820,7 +867,7 @@ export function NotchPanel() {
 
         <div
           aria-hidden={!peek}
-          className="pointer-events-none absolute top-0 left-1/2 text-[12px]"
+          className={`absolute top-0 left-1/2 text-[12px] ${recording ? '' : 'pointer-events-none'}`}
           style={{
             width: bodyWidth(layout, 'peek'),
             height: layout.peek.height,
@@ -829,23 +876,27 @@ export function NotchPanel() {
           }}
           data-paused={peek ? undefined : 'true'}
         >
-          <PeekStrip
-            shown={peek}
-            reducedMotion={reducedMotion}
-            gap={layout.collapsed.width}
-            middleSeen={middleSeen}
-            mood={mascot.mood}
-            bird={mascot.on}
-            urgent={urgent}
-            ticks={ticks}
-            fiveHour={mascot.fiveHour}
-            worker={worker ?? null}
-            dueToday={dueToday}
-            nextTime={nextDue?.dueTime ?? null}
-            prayer={prayerInPill}
-            track={musicInPill ? music.track : null}
-            art={music.art}
-          />
+          {recording ? (
+            <RecordStrip now={recording} gap={layout.collapsed.width} api={tauriRecordingNowApi} />
+          ) : (
+            <PeekStrip
+              shown={peek}
+              reducedMotion={reducedMotion}
+              gap={layout.collapsed.width}
+              middleSeen={middleSeen}
+              mood={mascot.mood}
+              bird={mascot.on}
+              urgent={urgent}
+              ticks={ticks}
+              fiveHour={mascot.fiveHour}
+              worker={worker ?? null}
+              dueToday={dueToday}
+              nextTime={nextDue?.dueTime ?? null}
+              prayer={prayerInPill}
+              track={musicInPill ? music.track : null}
+              art={music.art}
+            />
+          )}
         </div>
 
         {/* The island: a message growing out of the notch (D-073) */}
@@ -1040,24 +1091,38 @@ export function NotchPanel() {
                         api={tauriDataApi}
                         focusable={expanded}
                         onOpenTab={openTab}
+                        onOpenTodo={showTodo}
+                        todoOfReminder={todoOfReminder}
                         onFindings={(spaceId, filter) => showAnswered({ spaceId, filter })}
                         onOpenAgents={() => void tauriSettingsWindowApi.open()}
                         onJoin={(id) => void calendar.join(id)}
                         onCheckCamera={openMirror}
                         prayerAsk={prayerAsk}
+                        fast={fastLine}
                         onPrayed={(asked) => prayer.mark(asked, true)}
                         bird={mascot.on}
                         elapsedMs={elapsedMs}
                         usage={homeUsage}
                         banner={
                           // One notice at a time: a reminder that fired comes first (Settings has a dot meanwhile).
-                          fired.size === 0 && (
+                          // A newer Pewit comes before the question about Ramadan,
+                          // which can stay open for weeks and waits in its tab and in Settings too.
+                          fired.size === 0 &&
+                          (onHome && !updateWaiting && prayer.state?.ramadan?.open ? (
+                            <div className="mb-3 shrink-0">
+                              <RamadanAsk
+                                state={prayer.state}
+                                focusable={expanded}
+                                onAnswer={prayer.setRamadan}
+                              />
+                            </div>
+                          ) : (
                             <UpdateBanner
                               updater={updater}
                               focusable={expanded}
                               onOpen={openUpdateCard}
                             />
-                          )
+                          ))
                         }
                         running={
                           (timer || (musicOnHome && music.track)) && (

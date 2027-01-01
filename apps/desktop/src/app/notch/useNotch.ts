@@ -33,11 +33,13 @@ function size(state: NotchState): number {
 export interface NotchOptions {
   /** Something needs the person: the closed notch rests as the pill (D-107) instead of the plain notch. */
   pill?: boolean;
+  /** The screen is being recorded (D-214): the closed notch rests as the peek, with the time and Stop. */
+  recording?: boolean;
   /** Wait from the pointer entering the closed notch to the peek opening (D-109). Default: none. */
   openDelayMs?: number;
   /** Wait from the pointer leaving the peek to the peek closing (D-109). Default: `PEEK_LEAVE_MS`. */
   closeDelayMs?: number;
-  /** A question of macOS has the keyboard: losing the focus does not close the panel. Default: false. */
+  /** A question of macOS, or a window over the panel, has the keyboard: losing the focus does not close the panel. Default: false. */
   holdOpen?: boolean;
 }
 
@@ -74,8 +76,11 @@ export interface NotchController {
  * Growing: widen the window's pointer zone first, then animate the content into it.
  * Shrinking: animate the content out first, then shrink the pointer zone (D-108).
  */
+type Rest = 'collapsed' | 'pill' | 'peek';
+
 export function useNotch(api: NotchApi, options: NotchOptions = {}): NotchController {
-  const pillWanted = options.pill === true;
+  const rest: Rest =
+    options.recording === true ? 'peek' : options.pill === true ? 'pill' : 'collapsed';
   // Read through refs, so a changed setting applies to the next hover without new callbacks.
   const openDelay = useRef(options.openDelayMs ?? 0);
   const closeDelay = useRef(options.closeDelayMs ?? PEEK_LEAVE_MS);
@@ -91,8 +96,8 @@ export function useNotch(api: NotchApi, options: NotchOptions = {}): NotchContro
   /** Set when the global shortcut asked for the panel, until its first frame has been reported. */
   const openedByShortcut = useRef(false);
   const visualRef = useRef<NotchState>('collapsed');
-  /** Where the notch rests when nothing is open: the plain notch, or the pill. */
-  const restRef = useRef<'collapsed' | 'pill'>(pillWanted ? 'pill' : 'collapsed');
+  /** Where the notch rests when nothing is open: the plain notch, the pill, or the peek while it records. */
+  const restRef = useRef<Rest>(rest);
   const token = useRef(0);
   const onPointerEnterRef = useRef<() => void>(() => {});
   const onPointerLeaveRef = useRef<() => void>(() => {});
@@ -210,7 +215,7 @@ export function useNotch(api: NotchApi, options: NotchOptions = {}): NotchContro
 
   const onPointerLeave = useCallback(() => {
     clearLeaveTimer();
-    if (visualRef.current === 'peek') {
+    if (visualRef.current === 'peek' && restRef.current !== 'peek') {
       leaveTimer.current = setTimeout(() => void transitionTo(restRef.current), closeDelay.current);
     }
   }, [transitionTo]);
@@ -247,10 +252,13 @@ export function useNotch(api: NotchApi, options: NotchOptions = {}): NotchContro
   // The pill comes and goes with what needs the person, while the notch is at rest; anything open keeps its
   // place and returns to the new rest when it closes.
   useEffect(() => {
-    restRef.current = pillWanted ? 'pill' : 'collapsed';
+    const before = restRef.current;
+    restRef.current = rest;
     const now = visualRef.current;
-    if (size(now) < 2 && now !== restRef.current) void transitionTo(restRef.current);
-  }, [pillWanted, transitionTo]);
+    // A peek the pointer opened stays; one the notch only rested as does not.
+    const rested = size(now) < 2 || (now === 'peek' && before === 'peek');
+    if (rested && now !== rest) void transitionTo(rest);
+  }, [rest, transitionTo]);
 
   // The global shortcut toggles the panel.
   useEffect(() => {

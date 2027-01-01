@@ -8,6 +8,8 @@ use std::fmt;
 use serde::Serialize;
 use ts_rs::TS;
 
+use super::secret_seal::SealError;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
@@ -27,6 +29,8 @@ pub enum Entity {
     Finding,
     /// A piece of work in a Space, for its findings.
     Project,
+    /// A piece of secret text in a note (D-200).
+    Secret,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -54,6 +58,8 @@ pub enum Field {
     Timer,
     /// The picture of a finding (D-156).
     Picture,
+    /// The recording of a finding (D-204).
+    Recording,
     /// What is drawn on that picture.
     Marks,
     /// What a finding is asked to do next (D-155).
@@ -64,6 +70,10 @@ pub enum Field {
     Place,
     /// How long the questions about prayers rest (D-177).
     Pause,
+    /// The first and the last day of Ramadan (D-213).
+    Ramadan,
+    /// A piece of secret text in a note (D-200).
+    Secret,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -86,6 +96,10 @@ pub enum Reason {
     Taken,
     /// The link's time is over; make a new one.
     Expired,
+    /// The note is private: it does not leave Pewit (D-199).
+    Private,
+    /// It left the Mac, so it cannot be taken back (D-212).
+    Sent,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -107,6 +121,10 @@ pub enum AppError {
     Storage,
     /// The share service could not be reached (no internet, or it did not answer in time).
     Offline,
+    /// A piece of secret text could not be sealed or opened (D-210). It is kept as it is.
+    Secret {
+        why: SealError,
+    },
     /// The share service answered, but refused or failed (too many requests, down, an unexpected answer).
     Service,
 }
@@ -135,6 +153,7 @@ impl fmt::Display for AppError {
             Self::Conflict { entity } => write!(f, "{entity:?} changed elsewhere"),
             Self::Storage => write!(f, "storage error"),
             Self::Offline => write!(f, "share service unreachable"),
+            Self::Secret { why } => write!(f, "secret text: {why:?}"),
             Self::Service => write!(f, "share service failed"),
         }
     }
@@ -145,5 +164,11 @@ impl std::error::Error for AppError {}
 impl From<rusqlite::Error> for AppError {
     fn from(error: rusqlite::Error) -> Self {
         Self::storage(error)
+    }
+}
+
+impl From<SealError> for AppError {
+    fn from(why: SealError) -> Self {
+        Self::Secret { why }
     }
 }

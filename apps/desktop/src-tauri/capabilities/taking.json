@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "taking",
+  "description": "The hint that says which key takes a picture and which a recording (D-215): it hears which one it is now, and can change nothing.",
+  "windows": ["taking"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-taking-now",
+    "pewit-look"
+  ]
+}

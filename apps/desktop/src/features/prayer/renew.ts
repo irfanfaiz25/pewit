@@ -21,9 +21,11 @@ export function renewPrayer(
   t: TFunction,
 ): IslandMessage | null {
   if (!message.prayer) return message;
-  const { prayer, at } = message.prayer;
-  if (now - at > LATE) return null;
-  const name = t(`prayer.names.${prayer}`);
+  const { name: key, at } = message.prayer;
+  // Once it is imsak there is nothing left to say about it.
+  if (now - at > (key === 'imsak' ? 0 : LATE)) return null;
+  if (key === 'iftar') return { ...message, title: t('island.prayer.iftar') };
+  const name = t(`prayer.names.${key}`);
   const count = minutesUntil(at, now);
   const title =
     count > 0 ? t('island.prayer.near', { name, count }) : t('island.prayer.begun', { name });
@@ -46,6 +48,14 @@ export function renewAsk(
     ...askWords(ask, minutesUntil(ask.endsAt, now), t),
     later: later && ask.endsAt - (now - (now % MINUTE)) >= AGAIN,
   };
+}
+
+/** The question about when Ramadan begins. Null when it was answered meanwhile, or turned off. */
+export function renewRamadan(
+  message: IslandMessage,
+  state: PrayerState | null,
+): IslandMessage | null {
+  return state === null || state.ramadan?.open ? message : null;
 }
 
 /** Rust sends no more events than this, as in `domain/calendar.rs`: one that is not among them may still be there. */

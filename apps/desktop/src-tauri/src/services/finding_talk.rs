@@ -3,7 +3,7 @@
 
 use rusqlite::Connection;
 
-use super::Services;
+use super::{IdGen, Moment, Services};
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::findings::Finding;
 use crate::domain::findings::talk::{Message, MessageKind, Sender, can_reply, reply_text};
@@ -27,29 +27,41 @@ pub(super) fn keep(
     Ok(true)
 }
 
+/// The tester's reply at the end of the others: `by` is the agent that wrote it, or empty when the person did. It goes to the
+/// link at once, like a state.
+pub(super) fn reply_in(
+    conn: &Connection,
+    moment: &Moment,
+    ids: &dyn IdGen,
+    mut row: FindingRow,
+    text: &str,
+    by: String,
+) -> Result<(FindingRow, Message), AppError> {
+    let reply = Message {
+        id: ids.new_id(),
+        from: Sender::Tester,
+        kind: MessageKind::Reply,
+        by,
+        text: text.to_owned(),
+        round: row.round,
+        at: moment.now_ms,
+    };
+    keep(conn, &mut row, reply.clone())?;
+    row.updated_at = moment.now_ms;
+    store::update(conn, &row)?;
+    Ok((row, reply))
+}
+
 impl Services {
-    /// Replies to what developers wrote. It goes to the link at once, like a state.
+    /// The person replies to what developers wrote.
     pub fn findings_reply(&self, id: &str, text: &str) -> Result<Finding, AppError> {
         let text = reply_text(text)?;
         let row = self.write(|tx, moment, ids| {
-            let mut row =
-                store::get(tx, id)?.ok_or_else(|| AppError::not_found(Entity::Finding))?;
+            let row = store::get(tx, id)?.ok_or_else(|| AppError::not_found(Entity::Finding))?;
             if !can_reply(row.state, &row.talk) {
                 return Err(AppError::invalid(Field::State, Reason::Invalid));
             }
-            let reply = Message {
-                id: ids.new_id(),
-                from: Sender::Tester,
-                kind: MessageKind::Reply,
-                by: String::new(),
-                text: text.clone(),
-                round: row.round,
-                at: moment.now_ms,
-            };
-            keep(tx, &mut row, reply)?;
-            row.updated_at = moment.now_ms;
-            store::update(tx, &row)?;
-            Ok(row)
+            Ok(reply_in(tx, moment, ids, row, &text, String::new())?.0)
         })?;
         Ok(self.finding_of(row))
     }

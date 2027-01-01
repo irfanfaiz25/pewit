@@ -49,6 +49,7 @@ pub enum NowKind {
 pub struct NowRow {
     pub kind: NowKind,
     pub id: String,
+    /// As the person wrote it; for a prayer the name to translate.
     pub title: String,
     pub space_id: Option<String>,
     /// `YYYY-MM-DD` of a todo's due day or a reminder's day.
@@ -139,11 +140,13 @@ pub struct NowFindings {
     pub since: i64,
 }
 
-/// What the ranking needs of a prayer that is near. Its name is translated by the page, from the id.
+/// What the ranking needs of a prayer that is near or asked about.
 #[derive(Debug, Clone)]
 pub struct NowPrayer {
     /// `ashar`, as the page knows it.
     pub id: String,
+    /// What it is called today (`TimeName`), which the page translates.
+    pub name: String,
     /// `HH:MM` on the clock of the place.
     pub time: String,
 }
@@ -219,7 +222,7 @@ pub fn rank(input: &NowInput<'_>, limit: usize) -> NowList {
             NowRow {
                 kind,
                 id: prayer.id.clone(),
-                title: String::new(),
+                title: prayer.name.clone(),
                 space_id: None,
                 date: None,
                 time: Some(prayer.time.clone()),
@@ -678,10 +681,12 @@ mod tests {
     fn a_prayer_comes_after_what_needs_the_person_and_is_not_counted() {
         let prayer = NowPrayer {
             id: "ashar".into(),
+            name: "ashar".into(),
             time: "15:20".into(),
         };
         let asked = NowPrayer {
             id: "dzuhur".into(),
+            name: "jumat".into(),
             time: "15:20".into(),
         };
         let list = rank(
@@ -712,5 +717,6 @@ mod tests {
         );
         assert_eq!(list.urgent, 3);
         assert_eq!(list.rows[2].kind, NowKind::PrayerAsk);
+        assert_eq!(list.rows[2].title, "jumat", "what it is called today");
     }
 }

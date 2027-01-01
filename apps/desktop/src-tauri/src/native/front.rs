@@ -3,15 +3,19 @@
 #![allow(unsafe_code)] // The list of windows is a C API with untyped dictionaries.
 
 use objc2_app_kit::NSWorkspace;
-use objc2_core_foundation::{CFArray, CFDictionary, CFNumber, CFRetained, CFString, CFType};
+use objc2_core_foundation::{
+    CFArray, CFDictionary, CFNumber, CFRetained, CFString, CFType, CGRect,
+};
 use objc2_core_graphics::{
-    CGPreflightScreenCaptureAccess, CGWindowListCopyWindowInfo, CGWindowListOption,
-    kCGNullWindowID, kCGWindowLayer, kCGWindowName, kCGWindowOwnerPID,
+    CGPreflightScreenCaptureAccess, CGRectMakeWithDictionaryRepresentation,
+    CGWindowListCopyWindowInfo, CGWindowListOption, kCGNullWindowID, kCGWindowAlpha,
+    kCGWindowBounds, kCGWindowLayer, kCGWindowName, kCGWindowOwnerPID,
 };
 use objc2_foundation::NSProcessInfo;
 use tauri::AppHandle;
 
 use crate::domain::findings::page::{Browser, Display, system_line};
+use crate::domain::placement::Placement;
 
 /// The app that has the keyboard, unless that is Pewit.
 #[derive(Debug, Clone)]
@@ -40,42 +44,91 @@ pub fn front() -> Option<Front> {
     })
 }
 
+type Window = CFDictionary<CFString, CFType>;
+
+/// The windows on the screen, from the front to the back. `None` without Screen Recording.
+fn on_screen() -> Option<CFRetained<CFArray<Window>>> {
+    if !CGPreflightScreenCaptureAccess() {
+        return None;
+    }
+    let options =
+        CGWindowListOption::OptionOnScreenOnly | CGWindowListOption::ExcludeDesktopElements;
+    let list = CGWindowListCopyWindowInfo(options, kCGNullWindowID)?;
+    // SAFETY: the function is documented to return an array of dictionaries with strings as keys.
+    Some(unsafe { CFRetained::cast_unchecked(list) })
+}
+
+fn number(window: &Window, key: &CFString) -> Option<CFRetained<CFNumber>> {
+    window.get(key)?.downcast::<CFNumber>().ok()
+}
+
+/// Layer 0 holds the ordinary windows.
+fn is_ordinary(window: &Window) -> bool {
+    // SAFETY: a constant of CoreGraphics.
+    let key = unsafe { kCGWindowLayer };
+    number(window, key).and_then(|value| value.as_i32()) == Some(0)
+}
+
+/// Where it is, in points from the top left of the primary display. Small ones are no window to a person.
+fn place(window: &Window) -> Option<Placement> {
+    // SAFETY: a constant of CoreGraphics.
+    let key = unsafe { kCGWindowBounds };
+    let bounds = window.get(key)?.downcast::<CFDictionary>().ok()?;
+    let mut rect = CGRect::default();
+    // SAFETY: the dictionary is the one CoreGraphics wrote for a rectangle, and `rect` is there to be written.
+    let read = unsafe { CGRectMakeWithDictionaryRepresentation(Some(&bounds), &raw mut rect) };
+    (read && rect.size.width >= 100.0 && rect.size.height >= 100.0).then_some(Placement {
+        x: rect.origin.x,
+        y: rect.origin.y,
+        width: rect.size.width,
+        height: rect.size.height,
+    })
+}
+
+/// Where the ordinary windows of every app are, from the front to the back, without those nobody can see.
+pub fn window_places() -> Vec<Placement> {
+    // SAFETY: a constant of CoreGraphics.
+    let key = unsafe { kCGWindowAlpha };
+    let seen = |window: &Window| number(window, key).and_then(|value| value.as_f64()) != Some(0.0);
+    on_screen().map_or_else(Vec::new, |list| {
+        list.iter()
+            .filter(|window| is_ordinary(window) && seen(window))
+            .filter_map(|window| place(&window))
+            .collect()
+    })
+}
+
 impl Front {
+    /// What `read` finds first in its ordinary windows, from the front to the back.
+    fn first<T>(&self, read: impl Fn(&Window) -> Option<T>) -> Option<T> {
+        // SAFETY: a constant of CoreGraphics.
+        let key = unsafe { kCGWindowOwnerPID };
+        on_screen()?
+            .iter()
+            .filter(|window| {
+                number(window, key).and_then(|value| value.as_i32()) == Some(self.pid)
+                    && is_ordinary(window)
+            })
+            .find_map(|window| read(&window))
+    }
+
     /// The title of its front window. Empty without Screen Recording, which macOS wants for it.
     pub fn window_title(&self) -> String {
-        if !CGPreflightScreenCaptureAccess() {
-            return String::new();
-        }
-        let options =
-            CGWindowListOption::OptionOnScreenOnly | CGWindowListOption::ExcludeDesktopElements;
-        let Some(list) = CGWindowListCopyWindowInfo(options, kCGNullWindowID) else {
-            return String::new();
-        };
-        // SAFETY: the function is documented to return an array of dictionaries with strings as keys.
-        let list: CFRetained<CFArray<CFDictionary<CFString, CFType>>> =
-            unsafe { CFRetained::cast_unchecked(list) };
-        // SAFETY: constants of CoreGraphics.
-        let (pid_key, layer_key, name_key) =
-            unsafe { (kCGWindowOwnerPID, kCGWindowLayer, kCGWindowName) };
-        let number = |window: &CFDictionary<CFString, CFType>, key: &CFString| {
+        // SAFETY: a constant of CoreGraphics.
+        let key = unsafe { kCGWindowName };
+        self.first(|window| {
             window
                 .get(key)
-                .and_then(|value| value.downcast::<CFNumber>().ok())
-                .and_then(|value| value.as_i32())
-        };
-        // Front to back; layer 0 holds the ordinary windows.
-        list.iter()
-            .filter(|window| {
-                number(window, pid_key) == Some(self.pid) && number(window, layer_key) == Some(0)
-            })
-            .find_map(|window| {
-                window
-                    .get(name_key)
-                    .and_then(|value| value.downcast::<CFString>().ok())
-                    .map(|name| name.to_string())
-                    .filter(|name| !name.trim().is_empty())
-            })
-            .unwrap_or_default()
+                .and_then(|value| value.downcast::<CFString>().ok())
+                .map(|name| name.to_string())
+                .filter(|name| !name.trim().is_empty())
+        })
+        .unwrap_or_default()
+    }
+
+    /// Where its front window is.
+    pub fn window_place(&self) -> Option<Placement> {
+        self.first(place)
     }
 }
 

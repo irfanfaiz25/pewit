@@ -3,8 +3,10 @@
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::domain::model::{Note, NoteColor};
+use crate::domain::secrets::ids_from;
 
-const COLUMNS: &str = "id, space_id, title, body, pinned, created_at, updated_at, color, popped";
+const COLUMNS: &str = "id, space_id, title, body, pinned, created_at, updated_at, color, popped, private, \
+     (SELECT group_concat(id) FROM note_secrets WHERE note_id = notes.id)";
 
 fn from_row(row: &Row<'_>) -> rusqlite::Result<Note> {
     Ok(Note {
@@ -17,13 +19,16 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Note> {
         updated_at: row.get(6)?,
         color: NoteColor::parse(&row.get::<_, String>(7)?).unwrap_or_default(),
         popped: row.get::<_, i64>(8)? != 0,
+        private: row.get::<_, i64>(9)? != 0,
+        secrets: ids_from(row.get(10)?),
     })
 }
 
 pub fn insert(conn: &Connection, note: &Note) -> rusqlite::Result<()> {
     conn.execute(
-        "INSERT INTO notes (id, space_id, title, body, pinned, created_at, updated_at, color, popped)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+        "INSERT INTO notes (id, space_id, title, body, pinned, created_at, updated_at, color, popped,
+             private)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
         params![
             note.id,
             note.space_id,
@@ -33,7 +38,8 @@ pub fn insert(conn: &Connection, note: &Note) -> rusqlite::Result<()> {
             note.created_at,
             note.updated_at,
             note.color.as_str(),
-            note.popped
+            note.popped,
+            note.private
         ],
     )?;
     Ok(())
@@ -97,6 +103,15 @@ pub fn set_color(conn: &Connection, id: &str, color: NoteColor) -> rusqlite::Res
     Ok(())
 }
 
+/// Whether only the person may see the note (D-199). Its words did not change, so neither does `updated_at`.
+pub fn set_private(conn: &Connection, id: &str, private: bool) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE notes SET private = ?2 WHERE id = ?1",
+        params![id, private],
+    )?;
+    Ok(())
+}
+
 /// Whether the note is out in a window of its own. Does not touch `updated_at` either.
 pub fn set_popped(conn: &Connection, id: &str, popped: bool) -> rusqlite::Result<()> {
     conn.execute(
@@ -123,7 +138,7 @@ pub fn popped(conn: &Connection) -> rusqlite::Result<Vec<(Note, Option<String>)>
          ORDER BY created_at, id"
     ))?;
     statement
-        .query_map([], |row| Ok((from_row(row)?, row.get(9)?)))?
+        .query_map([], |row| Ok((from_row(row)?, row.get("pop_frame")?)))?
         .collect()
 }
 

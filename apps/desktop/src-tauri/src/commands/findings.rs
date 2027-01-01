@@ -6,6 +6,7 @@ use tauri::ipc::Response;
 
 use super::{changed, run};
 use crate::domain::error::{AppError, Entity};
+use crate::domain::findings::recording::Cut;
 use crate::domain::findings::state::FindingAction;
 use crate::domain::findings::{Finding, FindingInput, Project};
 use crate::services::finding_pictures::PictureSize;
@@ -127,6 +128,43 @@ pub async fn findings_picture(
     run(&app, move |s| s.findings_picture(&id, size))
         .await
         .map(Response::new)
+}
+
+/// The file of a recording (MP4), to play it. `version` is the one the finding has (`Recording::version`).
+#[tauri::command]
+pub async fn findings_recording(
+    app: AppHandle,
+    id: String,
+    version: String,
+) -> Result<Response, AppError> {
+    run(&app, move |s| s.findings_recording(&id, &version))
+        .await
+        .map(Response::new)
+}
+
+/// Cuts it. What is cut away is gone for good.
+#[tauri::command]
+pub async fn findings_cut_recording(
+    app: AppHandle,
+    id: String,
+    version: String,
+    cut: Cut,
+) -> Result<Finding, AppError> {
+    let finding = run(&app, move |s| s.findings_cut_recording(&id, &version, cut)).await?;
+    changed(&app, Entity::Finding, vec![finding.id.clone()]);
+    Ok(finding)
+}
+
+/// Takes it away for good; its first picture stays.
+#[tauri::command]
+pub async fn findings_remove_recording(
+    app: AppHandle,
+    id: String,
+    version: String,
+) -> Result<Finding, AppError> {
+    let finding = run(&app, move |s| s.findings_remove_recording(&id, &version)).await?;
+    changed(&app, Entity::Finding, vec![finding.id.clone()]);
+    Ok(finding)
 }
 
 /// How much room the pictures take (Settings), in bytes.

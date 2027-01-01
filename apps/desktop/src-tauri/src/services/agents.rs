@@ -14,6 +14,8 @@ use crate::store::agents::{self as store, AgentRow};
 
 /// The settings key of the master switch (Settings → AI access). Off when absent.
 const ENABLED_KEY: &str = "agents.enabled";
+/// "new" from the update that let agents read more (migration 0029), when there were agents, until the person has read it.
+const NEWS_KEY: &str = "agents.reads_more";
 /// `last_used_at` is written at most this often, so a busy agent does not write on every call.
 const TOUCH_EVERY_MS: i64 = 60_000;
 
@@ -86,6 +88,15 @@ impl Services {
 
     pub fn agents_set_enabled(&self, enabled: bool) -> Result<(), AppError> {
         self.settings_set(ENABLED_KEY, if enabled { "true" } else { "false" })
+    }
+
+    /// Whether the person still has to be told that their agents read more since an update (D-211).
+    pub fn agents_news(&self) -> Result<bool, AppError> {
+        Ok(self.settings_get(NEWS_KEY)?.as_deref() == Some("new"))
+    }
+
+    pub fn agents_news_seen(&self) -> Result<(), AppError> {
+        self.settings_set(NEWS_KEY, "seen")
     }
 
     /// Every agent, revoked ones too (so Settings can show them until they are removed).

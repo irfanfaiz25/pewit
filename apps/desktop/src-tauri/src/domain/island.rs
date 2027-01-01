@@ -52,6 +52,8 @@ pub enum IslandKind {
     PrayerAsk,
     /// A meeting that starts soon falls over a prayer (D-178); a click opens Home, where the meeting is.
     PrayerMeeting,
+    /// Whether Ramadan begins on the day the calendar says (D-205). It offers Yes and one day later.
+    Ramadan,
     /// Another track started (D-143); a click opens the Music tab. The page draws the track itself.
     Track,
     /// Developers fixed findings (19H, D-164); a click opens the Findings tab on what is ready to check.
@@ -74,7 +76,7 @@ impl IslandKind {
             Self::Track => 4_000,
             Self::Reminder | Self::Timer | Self::Prayer | Self::PrayerMeeting => 8_000,
             // A question: long enough to read and answer.
-            Self::UpdateAsk | Self::PrayerAsk => 15_000,
+            Self::UpdateAsk | Self::PrayerAsk | Self::Ramadan => 15_000,
             Self::Stopped => 8_000,
             // Who, what, which finding and where: four things to take in (D-194).
             Self::FindingsReady | Self::FindingsAnswered => 12_000,
@@ -112,6 +114,8 @@ pub struct IslandMessage {
     pub ask: Option<PrayerAsk>,
     /// The meeting a message about one is about: held back by an open panel, it is dropped when it is no longer true.
     pub meeting: Option<IslandMeeting>,
+    /// The first day of Ramadan a question is about, `YYYY-MM-DD`, for its buttons.
+    pub ramadan: Option<String>,
     /// Whether "Later" would ask again.
     pub later: bool,
     pub stay_ms: u32,
@@ -128,6 +132,21 @@ pub fn agent_notice(language: &str, agent: &str) -> (String, String) {
         (
             format!("{agent} added to Pewit"),
             "Undo it in Settings, AI access.".into(),
+        )
+    }
+}
+
+/// The island's words for an agent's first reply to a developer of the day (D-212). No word of Undo: it left already.
+pub fn agent_reply_notice(language: &str, agent: &str) -> (String, String) {
+    if language.starts_with("id") {
+        (
+            format!("{agent} membalas pengembang"),
+            "Baca di Temuan.".into(),
+        )
+    } else {
+        (
+            format!("{agent} replied to a developer"),
+            "Read it in Findings.".into(),
         )
     }
 }
@@ -275,6 +294,7 @@ mod tests {
             prayer: None,
             ask: None,
             meeting: None,
+            ramadan: None,
             later: false,
             stay_ms: kind.stay_ms(),
         }
@@ -452,6 +472,14 @@ mod tests {
         let (title, detail) = agent_notice("id", "APX");
         assert_eq!(title, "APX menambahkan ke Pewit");
         assert!(detail.contains("Pengaturan"));
+        assert_eq!(
+            agent_reply_notice("en", "APX").0,
+            "APX replied to a developer"
+        );
+        assert_eq!(
+            agent_reply_notice("id-ID", "APX").0,
+            "APX membalas pengembang"
+        );
         assert!(IslandKind::Agent.is_alert());
         assert!(IslandKind::FindingsReady.is_alert() && IslandKind::FindingsAnswered.is_alert());
     }

@@ -3,8 +3,8 @@
 
 const MAX_NAME = 80;
 
-/** A file name made of the doc's title: no path characters, no control characters, never empty, ends in `.md`. */
-export function fileName(title: string): string {
+/** A file name made of a title: no path characters, no control characters, never empty, ends in `.md` unless told. */
+export function fileName(title: string, extension = 'md'): string {
   const base = title
     .normalize('NFC')
     // Characters a file name cannot hold on some system, and anything that is not meant to be seen.
@@ -15,7 +15,7 @@ export function fileName(title: string): string {
     .slice(0, MAX_NAME)
     .trim()
     .replace(/\s/gu, '-');
-  return `${base === '' ? 'document' : base}.md`;
+  return `${base === '' ? 'document' : base}.${extension}`;
 }
 
 /** The file's content: the markdown as UTF-8, no byte-order mark, no change. */

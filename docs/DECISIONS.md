@@ -2622,6 +2622,222 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - Alternatives: skip what depends on the font outside a Mac (then CI never looks at it), or shorten texts for a font the app never has.
 - The cost is one more job that can wait for a macOS machine (KI-020). It is apart from the other checks, drafts skip it, and `retry-no-runner.yml` starts it again when no machine came.
 
+## D-197: A mark goes on each line (2026-12-31, accepted)
+
+- **Bold, italic and strikethrough over several lines put a pair of marks on every line,** behind its list mark. One pair around all of them is not Markdown, so the author's list showed `~~- item` instead of a struck line.
+- Alternatives: refuse a selection over several lines, or draw the broken form as struck in Pewit only (then the file, a link and every other editor show something else).
+
+## D-198: A todo opens on the whole panel and saves by itself (2026-12-31, accepted; changes D-068, D-072)
+
+- **The author chose it from a preview of three.** The form in the list took most of its height for fields that are mostly empty. Now what is empty is a small button, and steps and note have room.
+- **It saves by itself with Undo,** as notes do since D-182. One way to leave for both. The question about a repeating todo comes when it is left, and no answer means this one only, which is the smaller change.
+- **"Close", not "Done",** because in a todo Done could mean the todo.
+- Alternatives: the same buttons in the list (quick for a date, tight with six steps); a list and its details side by side (640 pt cut the titles).
+
+## D-199: Private notes (2026-12-31, accepted)
+
+- **A note can be private: no agent, no link, no check-in.** Today an agent reads every note in a Space it may see, one with a password too (KI-071).
+- **For agents it does not exist,** the same answer as for a Space out of reach, so they cannot even tell that there is one.
+- **Notes only.** A doc is a plain file that any program can read, so a lock on it would promise what Pewit cannot keep.
+- Alternatives: a Space for private things (exists already, but asks the person to remember it before writing); asking at every read (nobody reads such questions for long).
+
+## D-200: The value of a secret is not in the text (2026-12-31, accepted)
+
+- **The note holds a reference and the value lies in its own table.** Whatever reads notes, today or later, has nothing to leak.
+- Alternatives: mark it in the text (`||value||`) and hide it in each place: search, agents, links, export, history and backups each have to remember it, and one that forgets is enough.
+- The cost: secrets do not travel with copied text, and a note in another program shows only the reference.
+- **Pewit offers it when a note looks like it holds a password,** on the Mac, once per note, never blocking.
+
+## D-201: Secrets sealed with a key of the Secure Enclave (2026-12-31, accepted after the spike in 22A)
+
+- **AES-256-GCM for the values, with one random key that is itself sealed for a key in the Mac's Secure Enclave.** The enclave asks for Touch ID or the Mac's password before it opens it. The author had agreed to encryption if the spike succeeds.
+- **Not the Keychain, which was the plan.** Pewit has no Developer ID, and an ad-hoc signature is another one with every build. The spike built the same app three times: the login Keychain gave the key to the first build and refused the next two, so macOS would ask after every update. The data protection Keychain refused at once (it needs an entitlement).
+- **The enclave's key is a file only this Mac's chip can use.** All three builds opened it, in 5 ms. With user presence asked for and no prompt allowed it refused, so the question is asked by the hardware and not only by Pewit.
+- **It works on this Mac only.** After a new or erased Mac, or with a backup opened elsewhere, a secret cannot be read there. Its value is kept and the words say so; an export with a password (PBKDF2 of the system, 600,000 rounds, 78 ms) is the way to move.
+- Pewit's download is for Apple silicon, so every Mac it runs on has an enclave.
+- Not tried yet: a real Touch ID prompt, cancelling it, a closed lid, a Mac without a sensor. They are in 22F, on a build. Until 22F the words say "hidden", not "encrypted".
+- Alternatives: wait for a Developer ID (R-008; no longer needed for this); a password for Pewit (one more to forget, and lost means lost); a key in a plain file beside the database (protects from nothing); SQLCipher for the whole database (a large dependency, and the same question about the key).
+
+## D-202: Agents get the daily work, and answer developers (2026-12-31, accepted; extends D-094, D-136, D-179)
+
+- **Reading first:** a whole note, docs as a list, a todo with its steps, reminders. Then small writes. Nothing deletes, and only the person closes a finding.
+- **An agent may answer a developer at once** (the author's choice; the advice was a draft to be sent by the person). What makes it bearable: off until turned on, 10 an hour, in the log, and the page says that it came through an agent. A reply that has left the Mac cannot be taken back.
+- **Findings and reminders have their own switch to read,** off for agents that exist. Pictures of a screen can hold anything.
+- **After private notes, not before,** so agents never read more without a way to keep something from them.
+
+## D-203: Pictures that can be read (2026-12-31, accepted; changes D-157, D-160)
+
+- **A tall picture stands beside the form** (from 1.2 times as high as wide). Under a limit of 340 pt a phone's screen was 157 pt wide; now it is 240.
+- **One place decides the shape:** `domain/findings/card.rs`. The page only looks at how wide its window is. It is decided by the first picture and never changes after that, also when the order does.
+- **"Expected" makes the window higher and the picture stays as large as it was.** A card never gets lower. Pewit used to keep "Expected" as one line; it keeps the lines now, and an older Pewit or page shows them as one.
+- **For an agent several lines are one quoted text,** in Markdown they stand on one line with `/` between them, so none of them can look like the next finding or a heading.
+- **Copies get up to 2,560 px** when that fits the 900 KB of a file. Zoom without it would only make blurred text larger. The limit of the service stays.
+- **As JPEG down to 0.6, not 0.7 (22C).** A 5K screen full of 12 px text is 1,043 KB at 0.7 and would have fallen back to 1,600 px, where it cannot be read; at 0.6 it is 874 KB and sharp. A PNG that has no chance to fit is told by a few strips of it and not written, or a copy would take 2.6 times as long as before instead of 1.3.
+- **The viewer shows the marked copy,** so a cover hides at every zoom. Its window names a place in the list it was opened with; it cannot ask for a picture by its id, nor for one without marks. Marks that are not saved yet are drawn for that look and not stored.
+- **One zoom for Pewit and the page (22C):** `services/share/viewer/zoom.ts`, without a framework, as the preview shares the page's code (D-093). 100% is one pixel of the copy for one of the page.
+- **The viewer closes when it loses the keyboard,** like the notch, because it covers the whole screen. The notch stays open under it and takes the keyboard back only when the viewer was closed on purpose.
+- **Back closes it on the page.** It adds an entry to the browser's history with the same address, since the key is in it.
+- **Enter saves, ⇧Enter is a new line** in "Expected": the quick finding stays quick.
+- Alternatives: send the original (it can hold what a cover hides); a library for zoom (a few lines of pointer events do it).
+
+## D-204: A recording in a finding (2026-12-31, accepted after the spike in 22A)
+
+- **Wanted by the author in this release:** 30 s, no sound, one per finding, its first frame as an ordinary picture.
+- **1,600 px wide, not 1,280.** 30 s of a scrolling page with text, made smaller by AVFoundation at 2 Mbit a second, is about 7.3 MB at 1,280, 1,600 and 1,920 px alike. At 1,280 small text is blurred, at 1,600 it is sharp.
+- **In parts of 900 KB** (9 for those 30 s) under the routes that exist, so the service does not change and an old page shows the first frame. Joined again to a `blob:` it plays and seeks in WebKit, Chrome, Edge and Firefox, with only `media-src blob:` added to the page's rules.
+- The file made by AVFoundation holds the time it was made. That is removed.
+- **No covers on it,** and the card says so before it is saved. Drawing them into every frame is a later step.
+- **Recording works, tried by the author on macOS 26.2** with 800×500 pt (1600×1000 px, no sound), in two ways that can be stopped early:
+  - `screencapture -v` without a limit, stopped by SIGINT: a whole file after 0.1 s. With a limit (`-V`) a signal leaves no file, and a key or closed input does not stop it at all. So it can only be used without a limit, and then it would go on recording if Pewit is killed.
+  - ScreenCaptureKit with AVAssetWriter: a whole file at once, H.264 in the size we want, a fifth of the other's size for the same 2.5 s (466 KB against 2.2 MB), so nothing has to be made smaller afterwards.
+- **ScreenCaptureKit is used,** because it ends with Pewit, whatever happens to Pewit. The author approved its bindings crate, `objc2-screen-capture-kit`, which is added in 22J. The other way would need a guard that stops `screencapture`.
+- Alternatives: a GIF (large, few colours, blurred text); larger files at the service (a new limit for everybody, also for links that hold none).
+
+## D-205: Ramadan by the calendar, confirmed by the person (2026-12-31, accepted)
+
+- **macOS knows a day, the government decides one.** They can be a day apart, so Pewit asks once and lets it be changed. Nothing is asked of a server.
+- **"Jumat" has a switch,** because not everyone prays it.
+- **It has a date:** about 8 February 2027. The release goes out by 1 February, with or without the parts that are still open.
+
+## D-206: Drawing in the viewer (2026-12-31, accepted; extends D-203)
+
+- **Asked for by the author after 22C:** small text is easier to mark when it is large. The same tools as on the card, with one more, a hand, which is what it opens with, so looking never makes a mark by accident.
+- **Only from a card.** From the check and on the developer's page a picture is only looked at.
+- **The card keeps the marks.** The viewer sends each step (new marks, undo, redo) as it is made, and both do the same with it (`stepped`), so there is one way back for both and nothing to save when the viewer closes. It closes after the last step has arrived.
+- **A picture from a card comes without its marks,** because a cover has to be moved and taken away there. The card has that picture already, so nothing new is shown to anybody. The window still names only a place in its list, and Rust refuses marks for a picture that was opened to be looked at.
+- **Space held down moves the picture while a tool is chosen;** with the hand it closes the viewer as before.
+- Alternatives: marks sent once when it closes (lost when that goes wrong); the whole history with every change (grows with each); a second drawing for the viewer (two that drift apart).
+
+## D-207: How an open todo saves, and what Undo brings back (2026-12-31, accepted; details of D-198)
+
+- **Undo is one snapshot and one transaction.** The todo as it was opened, with its series, steps and reminder. It leaves alone what is not an edit: done, the Space, the star. Steps that somebody else added meanwhile stay, and a step made a task does not come back twice.
+- **Offered twice:** in the head while the todo is open, and under the list after it was left.
+- **A change from outside** (an agent, another window) shows in every part that is not being written. In the part that is, the person's words win and a line says that something changed. Only the parts that changed are sent, so nobody overwrites the rest.
+- **What is not whole is not stored:** an empty title, a weekly repeat without a day. The old one stays and the view says so. What could not be saved keeps the todo open.
+- **"30 min before" is stored as a time,** so it does not move when the due time does. Only a reminder at the time itself follows, as before. A reminder that would ring at once cannot be chosen by its name.
+- **The question about a repeat comes for title, note and time,** not for the day, a reminder or a step. A repeat made while the todo is open takes later words without a question.
+- **Enter in the title and ⌘Enter close it,** as they saved the form. Esc saves too; what Cancel did is Undo now.
+- **What was there stays mounted** behind the todo, only out of sight, so a search and the scroll position are not built again.
+- **A popover of our own,** since a menu holds no fields. No library: placing and layers are those of the menus.
+- Alternatives: a row of calls for Undo (a stop in between leaves half); reminders relative to the due time (a new column and a new rule for the scheduler; worth it when somebody asks).
+
+## D-208: Where a private note is kept back (2026-12-31, accepted; details of D-199)
+
+- **One function, `leaving(note, outlet)`,** asked by agents, links and docs. The two queries that give text without a note (search, Trash) leave the words out themselves. A test lists every file that reads notes, so a new one fails until somebody has looked at it.
+- **A link goes first, and really.** The service has to say that it is gone; one that still waits to be removed counts too. Offline the note stays as it was, because "private" with a page that still opens would be a lie.
+- **It becomes no doc** until it stops being private: a doc is a file that agents and links can read. "Make tasks" stays, since the person picks the words and sees the tasks first.
+- **An export holds it, marked as private.** The version is 4, so an older Pewit refuses the file instead of showing such notes to agents. What an agent read before is with the agent; no lock takes that back.
+- **An untitled one is called "Untitled note"** everywhere, never by its first line.
+- Alternatives: leave the link and only warn (nobody reads it twice); hide its title from the person too (then it cannot be found).
+
+## D-209: How secret text behaves (2026-12-31, accepted; details of D-200)
+
+- **In its line, as the author chose from the preview** (shape A), with Show and Copy beside it. It works in a list and, while the cursor is elsewhere, as dots in a table.
+- **Making something secret forgets the undo of the editor,** and the "Undo" offered for the note. An undo that brings a password back is a leak that looks like a feature. The way back is Copy and paste.
+- **Without a selection it asks in a field,** so a new password never stands in the note at all.
+- **It travels only inside its note.** Cut and pasted there it is the same secret; anywhere else it is dots. A value no text refers to goes after a day, so cut text can still be pasted, and an edit undone.
+- **Copying is done in Rust.** The page asks for it and never gets the value.
+- **What Pewit cannot clean, it says:** a link that shows the old text first, then the backups. Neither is changed without asking: a page others read and a safety net are the person's.
+- **It rather misses a password than asks about a shopping list.** A label (`password:`, `kata sandi:`, `token:`) needs a value that looks like one, or a well-known form (`sk-`, `ghp_`, a private key). In a popped-out note it looks when the window loses the keyboard, because that one is hardly ever "closed".
+- **Screen sharing is not noticed.** macOS has no public way to ask for it, so only the 10 seconds, a lock and dark displays hide a value (KI-072). The plan had promised more.
+- Alternatives: keep the undo and warn (nobody expects it); delete old backups by itself (the one time they are needed is not the time to learn that); encrypt now (it is 22F, with a review of its own).
+
+## D-210: How secret text is sealed (2026-12-31, accepted; details of D-201)
+
+- **Every value has a random key of its own,** sealed for the enclave, instead of one key for all. A new secret can then be saved without asking, because sealing needs only the public half; and Pewit never keeps a key, only the answer the person gave to macOS. Opening one takes 5 ms.
+- **The answer counts for 5 minutes, from the moment it is given,** and ends at once when the screen locks, sleeps or is covered, or Pewit is hidden.
+- **The switch makes a new enclave key,** since the chip fixes at birth whether it asks. All values are opened, sealed again and read back before the old one goes, and macOS asks once for it in both directions.
+- **Before it seals, Pewit asks the chip whether it can use the key.** With asking forbidden, a good key says "I would have to ask" and one of another Mac says something else (tried in a spike). So a secret is never sealed for a key that is not here, and nobody is asked for one that cannot be opened.
+- **No dependency.** Security.framework and CommonCrypto are part of macOS; about ten functions are declared by hand. One name, `toid` (the blob of a key), is not in Apple's public headers. If a macOS drops it, sealing fails and says so, and an export made before is the way back.
+- **An export has secrets only with a password,** never as plain text any more. Without the password an import has dots.
+- **Importing that file opens closed secrets again.** The one exception to "what is here stays": the same secret of the same note, only when this Mac cannot open it, and only with the password.
+- The enclave does nothing while the screen is locked. Values of before are therefore tried again every hour.
+- Alternatives: one key for all, in memory for 5 minutes (as planned; saving while locked needs a second way then); asking at every Show (tiresome with ten passwords in a note); CryptoKit through Swift (a second language in the build for four calls).
+
+## D-211: How agents do the daily work (2026-12-31, accepted; details of D-202)
+
+- **Reminders have a switch to read, and it covers those without a Space.** They belong to no todo, note or doc, so no choice of Spaces can keep them in. The switch says so. The reminder about a private note stays with the note.
+- **What an agent read is the guard.** `todo_move`, `reminder_update` and `reminder_complete` take `if_updated_at`, as `todo_update` does; a step is renamed by quoting its old title.
+- **The note of a todo has a third form, `append`,** beside the two of `note_edit`: an empty note has no text to quote.
+- **Undo of steps looks only at the steps it touched,** so ticking another one does not take Undo away. The other Undos need the todo or reminder unchanged. All refuse with one sentence that says why.
+- **A list to share is shown by its titles.** "Work" says nothing of what is in it. Eight first, then all.
+- **The person is told once that agents read more,** and only one who has an agent. Asking for each agent again would have been safer and would have stopped agents that work today; private notes came first for this reason (D-202).
+- **Only an open todo takes its repeat to another Space, and only from the Space the repeat is in.** Opening a done one again removes the next only when it is the latest that was done, the next is in the same Space and nothing was put on it. Both hold for the person too: two open occurrences are easier to put right than lost steps.
+- **Migration `0029` holds the names of 22H too,** so the tables are rebuilt once. The app knows no such tool until 22H is in.
+- Alternatives: reminders without a Space left out (then "what is today?" misses half of them); one switch per group (moving a todo and ticking a step are not the same trust); deleting steps (nothing deletes, D-136).
+
+## D-212: How agents work with findings (2026-12-31, accepted; details of D-202)
+
+- **One switch to read, one to mark, one to answer.** Reading a finding without its picture is half of it, so the three reading tools share a switch.
+- **"Sent" begins when Pewit makes the list ready, not when the service has it.** Between the two nobody can say whether it arrived. So Undo may say "Sent" while the Mac has no internet, and never says "Undone" for something a developer may read. With a link that leaves about two seconds for Undo; the sentence beside the switch says "within seconds".
+- **A reply no link shows can be taken back** until there is a link, and the agent is told that nobody sees it yet (`on_a_link`).
+- **After a restored backup every reply counts as sent,** because the backup may be from before it left.
+- **A picture the person added but did not save is not there for an agent.** It is stored at once, and its cover comes only with Save. An import counts as saved.
+- **A link that waits for "Update link" is left alone altogether.** Its list was brought up to date without sending it, which made a reply look sent.
+- **The limit of 10 an hour is counted in the activity log,** so a restart does not reset it and Undo makes no room.
+- **The name of the agent is in the message,** in the field that developers' names use. Pages and apps of before know the field and say "Replied" without it. The page says "with APX"; the author's own name is not sent, so it cannot say "Budi, with APX" as planned.
+- **`finding_ready` takes the `round` that was read,** not `updated_at`: a new message does not make "fixed" wrong, a return does.
+- **A picture is made smaller for one answer only** and goes as an MCP image, never as text in the answer. The copy it is made from is the one a link shows.
+- Alternatives: ask the person before each reply (safer; the author chose "at once" in D-202); hold a reply back for a minute so that Undo is worth more (then "at once" is not true); a switch for pictures alone (one more thing to judge, and the text without it is often useless).
+
+## D-213: How Ramadan and Jumat work (2026-12-31, accepted; details of D-205)
+
+- **Without an answer nothing about Ramadan is shown or said.** A countdown on a day that is not one of fasting is worse than none. The question is one message a year and then waits where prayer times are.
+- **"One day later" keeps the last day of the calendar,** unless the month would have fewer than 29 days. The start and the end are decided apart; both can be changed in Settings. A last day the person chose stays when the first one moves.
+- **On Home the news of an update comes first.** The question can stay open for weeks and also waits in the tab and in Settings.
+- **Pewit follows the calendar of macOS, which for 2027 is that of Muhammadiyah too:** 8 February to 8 March, 29 days, Eid on 9 March (the author's choice). The calendar of Kemenag expects 30 days and Eid on
+  10 March; the government decides shortly before. Who follows that sets the last day to 9 March in Settings. A question on the 29th day ("Fasting tomorrow?") was offered and not taken.
+- **A name is not a prayer.** `TimeName` (Jumat, Imsak, Buka puasa) is what a time is called; what is picked, marked and remembered stays Dzuhur or Maghrib. So the switch loses nothing, and a message is never said twice under two names.
+- **Imsak is only announced before it,** never "has begun": it is a caution, not a prayer. At Maghrib one message, "Time to break the fast", takes the place of the one of Maghrib.
+- **Jumat and Ramadan are on at first, their reminders off.** The first is a name, and the second asks before it does anything.
+- **The answer is not exported.** It is about one month of one year; the choices are.
+- **`NSCalendar` of the Foundation bindings that are in the tree already.** No dependency, permission or request.
+- Alternatives: starting by the calendar and asking afterwards (wrong for a day in the years when it matters); a table of dates in the app (old in a few years); the pins of the day line renamed too (they are the prayers).
+
+## D-214: How a recording behaves (2027-01-01, accepted; details of D-204)
+
+- **Stop is in the notch and beside the area** (the author's choice from the preview). The notch can be on another display or hidden by a full-screen app, and the bar can be under the hand.
+- **It belongs to the picture of its first frame,** so order, removal, covers, export, agents and old pages need no rule of their own.
+- **Seen before it is kept.** The card opens on the recording and says every time that nothing in it can be covered. A saved finding opens on its picture.
+- **A cut is real, and late.** The file is written anew, so what is cut away is in no link, export or backup made after it. It happens on Save or before drawing on the first picture, never on Esc, because it cannot be undone. A new finding is stored first and cut last.
+- **Closing with Esc keeps the draft,** also without a word: a recording costs more to make again than a picture.
+- **Esc does not stop a recording.** It belongs to the app under test.
+- **Pewit is left out as an app,** not window by window, so a reminder that comes meanwhile is not in the recording. Its ordinary windows that are open are in it.
+- **It stops when nobody can see the screen,** and a stop before it runs means that nothing is recorded.
+- **Recorded again, only covers stay:** the other marks were about another picture.
+- **A link that still plays an old recording is told about when the card closes,** also with Esc, because recording, cutting and removing are stored at once.
+- **Share says that recordings are sent whole.** The preview in the app shows the first frame and does not play.
+- `objc2-screen-capture-kit` is the only new dependency, approved with D-204. No new permission; no new request.
+- Alternatives: Stop only in the notch (a Mac without one, or a full-screen app); covers drawn into every frame (later, if it is missed); a cut that keeps the original (then something the person cut away is still in an export).
+
+## D-215: 1 for a picture, 2 for a recording (2027-01-01, accepted)
+
+- **Asked for by the author:** ⌃⌥B begins with a picture as before, and a hint low on the screen says how to record instead. It goes when the person begins to select.
+- **A hint, not buttons.** The crosshair of macOS takes every click. So it stays, with its choice of a whole window by Space, and nobody learns a second way to select.
+- **Two keys for a moment instead of one more shortcut to remember.** While the hint is there, 1 and 2 do not reach the app in front; from the first press of the mouse on they do again.
+- **A recording still begins with Enter,** although a picture is taken when the mouse is let go: an area is worth moving before 30 seconds of it.
+- **Tried on macOS 26.2:** a panel of Pewit stands over the crosshair, digits can be taken without a modifier, and the crosshair can be ended without a trace. That the keys arrive while the crosshair is up has to be tried by hand. If they do not, ⌃⌥B works as before.
+- No new dependency, permission or request.
+- Alternatives: buttons in a bar, as ⌘⇧5 has (needs our own crosshair, and choosing a window built again); a shortcut of its own for recording (one more to remember, and to be taken by another app).
+
+## D-216: Choosing what to record works like a screenshot (2027-01-01, accepted; changes D-214 and D-215)
+
+- **Nothing is chosen at first.** An area around the window in front was there before, so a drag inside that window moved it instead of drawing. The author found that odd, and it was. That area is now only what the keyboard begins with.
+- **Drag anywhere, or click a window.** The windows come from the list macOS already gives (D-160), read once when choosing begins, so one that moves meanwhile is highlighted where it was.
+- **It starts by itself after three seconds.** This replaces "a recording still begins with Enter" of D-215: a screenshot is taken when the mouse is let go too. The seconds give time to put the pointer in place. Changing the area stops the count, because then the person is not ready.
+- **The outside stays dim while it records.** It shows what is in it better than a line does. Pewit is left out of the recording, so the dim is too, and clicks go through it.
+- The author tried it and approved it, the three seconds included. No new dependency, permission or request.
+- Alternatives: record as soon as the mouse is let go (the first second would show the pointer leaving the corner); keep Enter as the only way (one more step than a screenshot).
+
+## D-217: A picture on its way has a quiet place, not a broken sign (2027-01-01, accepted)
+
+- **Reported by the author on the dev page:** while a picture was fetched and decrypted, the browser drew its sign for a broken picture, because the image had no address yet.
+- **A still block of the right size with a small ring,** then the picture fades in. A shimmer was the first idea, but `DESIGN.md` rules it out, and a list can have many pictures at once.
+- **The size comes from the list,** so nothing under a picture jumps when it arrives.
+- **The first frame stays until a recording can show its own,** instead of an empty screen.
+- The style sheet goes from 8.4 to 8.8 KB compressed; its ceiling goes from 8.5 to 9 KB.
+- Alternatives: a skeleton with a shimmer; a small blurred copy in the list (a larger list, and a format to change).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

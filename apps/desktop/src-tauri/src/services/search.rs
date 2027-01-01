@@ -2,7 +2,7 @@
 
 use super::Services;
 use crate::domain::error::AppError;
-use crate::domain::model::SearchHit;
+use crate::domain::model::{SearchHit, SearchKind};
 use crate::domain::{search, validation};
 use crate::store::search as store;
 
@@ -12,11 +12,43 @@ impl Services {
     /// Best matches first. Words are matched as prefixes of the last word, so it works while typing.
     /// Anything that is not a word is ignored; a query with no words finds nothing.
     pub fn search(&self, query: &str, space_id: Option<&str>) -> Result<Vec<SearchHit>, AppError> {
+        self.search_with(query, space_id, LIMIT, true, None)
+    }
+
+    /// `search` for an agent: one kind in one Space, and private notes are not looked at (D-199).
+    pub(super) fn search_open(
+        &self,
+        query: &str,
+        space_id: &str,
+        kind: SearchKind,
+        limit: usize,
+    ) -> Result<Vec<SearchHit>, AppError> {
+        let limit = i64::try_from(limit).unwrap_or(LIMIT);
+        self.search_with(query, Some(space_id), limit, false, Some(kind))
+    }
+
+    fn search_with(
+        &self,
+        query: &str,
+        space_id: Option<&str>,
+        limit: i64,
+        private_too: bool,
+        kind: Option<SearchKind>,
+    ) -> Result<Vec<SearchHit>, AppError> {
         let query = validation::search_query(query)?;
         let Some(fts) = search::to_fts_query(&query) else {
             return Ok(Vec::new());
         };
-        self.read(|conn, _| Ok(store::search(conn, &fts, space_id, LIMIT)?))
+        self.read(|conn, _| {
+            Ok(store::search(
+                conn,
+                &fts,
+                space_id,
+                limit,
+                private_too,
+                kind,
+            )?)
+        })
     }
 }
 

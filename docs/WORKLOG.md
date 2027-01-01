@@ -15,6 +15,133 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2027-01-01: Reviews, privacy page and budgets before beta.22 (22K, part 1)
+
+- Two reviews of the code found no way for a private note, a secret or another Space to get out. Three findings, all mended with tests: when the screen was locked while an area was chosen, the count went on and the recording began with nobody looking; a recording in a hand-made import file could be damaged when it was read in; and a window was lit under the buttons of the chooser, where a click does not choose it.
+- `PRIVACY.md` said nothing about secret text and private notes, and still said that nothing taken from the screen is kept. Both are right now. `SECURITY.md` has what an import may hold.
+- Measured against beta.21: CPU and memory at rest are the same, the page opens about 20 ms later. Memory is over the budget with much data, in both (KI-075).
+- An update from beta.21 with made-up data lost nothing, and the agent in it can write no more than before.
+- The same with a copy of the author's own data, in a sandbox without a network and with agents, sharing, usage and the calendar off: every row, doc and picture was the same, but for one link that had ended 7 days before and was tidied up, as beta.21 does, and the prayer marks of the day before. The copy was deleted.
+- Open, and for a person: the lists by hand, a live link opened before and after the update, the round with a tester and a developer. Then the page to production and the release, after the author's word.
+
+## 2027-01-01: A quiet place for pictures on their way (D-217)
+
+- The developer's page shows a still block of the right size with a ring until a picture is there, instead of the browser's broken sign. The large view and a recording have the ring too. A new test holds the pictures back and compares the size before and after, for five shapes in Chromium and WebKit.
+- On dev since 2027-01-01, with the smoke test passed. Production follows before the next release of the app.
+
+## 2027-01-01: Choosing what to record works like a screenshot (D-216)
+
+- Drag anywhere or click a window; the outside goes dark; it records after three seconds, unless the area is changed. The dim stays while it records.
+- The author tried it in the running app and approved it. The rest of "Recording (22J)" in `TESTING.md` is still open.
+
+## 2027-01-01: 1 for a picture, 2 for a recording (D-215)
+
+- After ⌃⌥B a hint low on the screen says that 2 records and 1 takes a picture. It goes with the first press of the mouse. The crosshair of macOS stays.
+- A try outside the app came first: a panel over the crosshair, digits without a modifier, and ending the crosshair all work.
+- Not tried yet: the keys while the crosshair is up. A script may not press keys without Accessibility. It is the first item of the list in `TESTING.md`.
+
+## 2027-01-01: A screen recording in a finding (22J, D-214)
+
+- Record an area for up to 30 s without sound, stop in the notch or beside the area, play and cut it on the card, and send it in a link in encrypted parts. Its first frame is an ordinary picture. Migration `0032`; one new dependency, approved before (`objc2-screen-capture-kit`); no new permission or request.
+- An independent review found eleven things, none critical. Ten are mended: a Pewit window that opened meanwhile was in the recording; a stop while macOS was still starting was lost; a link that plays the old recording was not told about on Esc; a cover drawn during the cut was lost; the keyboard had no place after some buttons; and five smaller ones. The eleventh is mended for new findings and stays as KI-074 for saved ones.
+- **Not tried yet: a real recording.** It needs the permission and a person. No automated test records a screen or ends Pewit while it does. The list "Recording" in `TESTING.md` has both.
+- All checks pass, also the tests in WebKit and Chromium of the app and the page.
+- The page changed: it is on dev since 2027-01-01, with the smoke test passed, and goes to production before the next release of the app. An old page shows the first frame. Next: 22K, hardening and release.
+
+## 2026-12-31: Ramadan and Jumat (22I, D-213)
+
+- The tab and Home count down to imsak and to Maghrib in Ramadan, after one question about its first day. Two reminders, off at first. On Fridays Dzuhur is Jumat everywhere, with a switch. No migration, dependency, permission or request.
+- The exit criterion passes: a false clock goes from two days before Ramadan to two days after in both languages, and every message is right and comes once.
+- The calendar of macOS gives 29 days for 2027, as Muhammadiyah does: the last day of fasting is 8 March. The 9 March of the plan is what Kemenag expects. The author chose to follow macOS; the last day can be moved in Settings.
+- An independent review found four small things, all mended: an unanswered question kept the news of an update off Home for weeks; another first day took away a last day the person had chosen; Settings that stayed open over midnight did not show the question; and the calendar of macOS was asked on a thread that never frees what it makes.
+- Left as it is: KI-073.
+- Not tried yet: the list "Ramadan and Jumat" in `TESTING.md`, and the author has yet to read the words. Next: 22J, a screen recording in a finding.
+
+## 2026-12-31: Findings for agents (22H, D-212)
+
+- Five more tools (35): an agent reads findings with their messages and pictures, marks one as ready to check and answers a developer. Three switches, all off. Only the person closes a finding. Migrations `0030` and `0031`; no new dependency, permission or request.
+- An answer has the agent's name on the page and in the app, is limited to 10 an hour, and can be taken back only until it is on its way. The log says "Sent" after that.
+- An independent review found four things, all mended with tests: after a restored backup, Undo took back a reply that had been sent; an agent could see a picture before its cover was saved, in two ways; and a reply to a link that waits for "Update link" was called sent. Left as it is: when a finding is gone for good, a reply that never left is "Sent" in the log.
+- The page changed ("Replied, with APX"): it goes to dev and production before the next release of the app. An old page says "Replied".
+- Not tried yet: the list "Findings for agents" in `TESTING.md` with a real agent. Next: 22I, Ramadan and Jumat.
+
+## 2026-12-31: AI access, round two (22G, D-211)
+
+- Thirty tools instead of twenty: agents read whole notes, a todo with its note and steps, the docs as a list, and reminders with a switch; they change steps, reopen, move, and move or finish reminders, all off at first and with Undo. A link to a list of todos shows their titles before it is approved. Migration `0029`; no new dependency, permission or request.
+- Settings has the switches in groups and says once that agents of before read more. Notes past 2,000 characters are fixed (KI-070).
+- Found on the way: a reminder an agent made or moved could ring up to five minutes late, because nothing woke the scheduler. Fixed; there is no automated test for it, it is on the list by hand.
+- The author tried the real question of macOS for a secret (22F): it works.
+- An independent review found five things, all mended with tests. Two were serious, both through a todo that repeats: an agent could pull a repeat out of a Space it does not see, and opening an old occurrence deleted the present one with its steps. Also: Undo of a reminder did nothing while its todo was done, a very full todo did not fit in an answer, and the request for a list did not say that dates and stars are shown.
+- Not tried yet: the list "AI access, round two" in `TESTING.md` with a real agent. Next: 22H, findings for agents.
+
+## 2026-12-31: Secrets sealed, and Touch ID (22F, D-210)
+
+- Secret text is encrypted with a key of the Secure Enclave, and macOS asks before one is shown or copied. A switch in Settings, on at first. Exports have secrets only with a password. Migration `0028`; no new dependency, permission or entitlement.
+- Differs from the plan: a key per value, and the answer to macOS is kept instead of a key.
+- Found on the way: the enclave refuses everything while the screen is locked (-25308), so the sealing of old values is tried again each hour.
+- Two reviews of this part alone. No path that loses or leaks a value; 13 smaller findings, all mended. The main ones: an export could not open secrets that had come closed to a new Mac, because their notes were there already (it does now); a password typed in the field was lost when it could not be stored; the news that the screen locked could arrive late while another app was in front; a value answered for just as the screen locked was still given out; turning the question off with no secret there did not ask.
+- Ten builds of a small test program, each with another signature, opened the same sealed secret, and saw that the key that asks is still usable. All 142 WebKit tests pass.
+- Not tried yet: a built app (`TESTING.md`).
+
+## 2026-12-31: Secret text in notes (second half of 22E, D-200, D-209)
+
+- Select a password and press ⇧⌘H: it stands in its line as dots with Show and Copy. Migration `0027`; the value is in a table of its own and leaves the text, the search, the undo and the log of agents. Pewit offers it once when a closed note looks like it holds one.
+- The marker test of the exit criterion passes: every agent tool, a link, a doc, search, Trash, exports and the files on disk.
+- Found on the way: the first design kept the "Undo" of a note, which would have written the password back. It is let go of now, with a test.
+- Not tried in a built app yet: the clipboard, a clipboard manager, the lock of the screen (`TESTING.md`). Next: 22F, encryption and Touch ID.
+
+## 2026-12-31: Private notes (first half of 22E, D-199, D-208)
+
+- "Make private" in the menu of a note, in the open note and in its own window. Agents, links and docs do not get it; a link is removed first, or the note stays as it was and says why.
+- `services/note_outlet.rs` holds the rule. Its tests ask every agent tool for a marker word, and fail when a new file starts to read notes. Migration `0026`, export version 4.
+- Not tried in a built app yet (`TESTING.md`).
+
+## 2026-12-31: A todo with room (22D, D-198, D-207)
+
+- A todo opens on the whole panel, from the list, Home, a search and a reminder, and saves by itself. `TodoEditor.tsx` is gone; every row of it is a case in `TodoView.test.tsx`, done with the keyboard alone.
+- Undo is `todos_snapshot` and `todos_restore_edit`, one transaction. `todos_update_series` is one too now.
+- Found by the tests: a deleted step came back empty after Undo, and a step that could not be saved was lost on closing. Both are mended.
+- Rust, vitest, clippy, types and lint pass, and all 132 WebKit tests. On a locked Mac WebKit puts clicks in the wrong place and every test that clicks fails, so run them with the Mac unlocked.
+- Not tried in a built app yet (`TESTING.md`).
+
+## 2026-12-31: Drawing in the viewer (22C, D-206)
+
+- The tools of the card work in the large view when it is opened from a card. They are one piece now: `useMarking`, `MarkTools`, `MarkCanvas`.
+- The card keeps the marks and hears of each step at once, so closing, switching apps or a text half written loses nothing.
+- The viewer gets the picture without marks then, as the card does. From the check it still never does.
+- Not tried in a built app yet (`TESTING.md`). Running the app's and the page's WebKit tests together with cargo made clicks time out; one after the other all pass.
+
+## 2026-12-31: Zoom, in Pewit and on the developer's page (22C, D-203)
+
+- One piece of code for pinch, keys, double click and drag (`services/share/viewer/zoom.ts`), used by a `<dialog>` on the page and by a new window in Pewit (`native/zoom.rs`, `ZoomView`).
+- Copies are up to 2,560 px. The plan's limit of JPEG 0.7 sent a full screen of small text back to 1,600 px, so it is 0.6; seen side by side, 12 px text is sharp. 1.0 to 1.3 times the time of beta.21.
+- Marks are drawn in points now, or numbers and lines would have been smaller on a large copy.
+- The viewer cannot ask for a picture without its marks. Tested with a cover that is only on the card yet.
+- Not seen in a built app yet, also its memory: the list is in `TESTING.md`. The page goes to production before the release.
+
+## 2026-12-31: The finding card: long words and tall pictures (22B, D-203)
+
+- "Expected" grows to six lines and the window with it (`finding_card_room`). Its lines were lost at every save and import, which the plan did not know; they are kept now.
+- A tall picture stands beside a form of 380 pt: a phone's screen is 240 pt wide instead of 157. The size and the shape come from `card.rs` alone.
+- The check and the developer's page give such a picture more height. The page has to go to production before the release, as planned; it needs nothing new from the service.
+- Not seen in a built app yet: the list is in `TESTING.md`.
+
+## 2026-12-31: Marks on every line, and two spikes (22A, KI-069, D-201, D-204)
+
+- Bold, italic and strikethrough read the syntax tree (`editor/inlineMarks.ts`): which letters have the style, then marks per line or cell behind list, quote and heading marks. One function for keys, toolbars and `/`. A test with 3,000 random texts asks markdown-it for the style of every letter; a layout test in WebKit does the author's list.
+- The first version took 2.6 s on 5,000 lines. It reads the text once now: 45 ms.
+- **Spike 1: go, but not with the Keychain.** It asks again after every update of an app without a Developer ID. A key of the Secure Enclave does not, and asks for Touch ID by itself. Tried with three builds of one test app.
+- **Spike 2: the file, the parts and playing are fine,** at 1,600 px instead of 1,280. The author ran two test apps (`tmp/`, not in Git): `screencapture` stopped early keeps its file only without a limit, ScreenCaptureKit always does and its file is a fifth of the size. So 22J is a go.
+- All checks and tests pass. Not tried in a built app yet.
+
+## 2026-12-31: Phase 22 planned (D-197 to D-205)
+
+- From the author's six points after beta.21, with private notes, more for agents and Ramadan. Eleven parts for beta.22; the author wants them in one release. Ramadan sets the date: out by 1 February 2027, video is what waits if time is short.
+- The author chose "one whole panel" for a todo from a preview of three (`tmp/todo-edit-preview.html`), and that agents may answer developers at once.
+- Two things wait for a spike first: a key in the Keychain without a Developer ID (D-201), and recording a part of the screen (D-204).
+- Found while reading: marks around several lines break a list (KI-069), and an agent reads at most 2,000 characters of a note (KI-070) but also any password in it (KI-071).
+- Nothing is built yet.
+
 ## 2026-12-30: Release 1.0.0-beta.21
 
 - Phase 21, 21A to 21L. The share service went to production first, with every smoke test ok. The author tried a release build with their own data first (backed up, nothing lost by the migrations) and gave the word.

@@ -108,6 +108,9 @@ window stays in sync without polling.
 - **finding** (`native/finding_card.rs`, D-155; closed through `native/panel_observers.rs`, D-173): a non-activating panel per finding that is being written, beside the pointer (pure rules in
   `domain/findings/card.rs`), so the app under test stays the active one. A web view needs about 0.4 s to start, so the card is made hidden
   while the person still selects the area, with the id the draft will get, and reads its finding on `finding://stored`.
+- **zoom** (`native/zoom.rs`, D-203): a panel like the card's, over the visible screen and above the open notch, for the pictures of one finding. Each has its own label (`zoom-<n>`), so the page of one that is closing cannot read or end the next. The command that opens it answers when it is closed; until then what is drawn there goes to the card over a channel (D-206).
+- **record** (`native/recording.rs`, D-214): clear panels (`record-<display>`) to choose what is recorded, one of which stays as the frame, and `record-bar`. They have a capability of their own that reads nothing of the person's data.
+- **taking** (`native/taking.rs`, D-215): the hint about 1 and 2, above the crosshair of macOS; clicks go through it. A thread follows the choice, holds both keys as global shortcuts and gives them back. It uses the bundle of the `record` pages and a capability that only listens.
 - **settings / onboarding**: normal windows, created lazily and destroyed on close to save memory.
 
 Displays without a notch (external monitor, older Macs) fall back to sticky automatically.
@@ -142,8 +145,14 @@ more than the text in the ranking.
   transaction; it returns the todos as they were, which the UI turns into one undo. Sorting happens in the UI
   (`features/todos/sort.ts`, locale-aware); the chosen sort per Space and view is kept in the `todo_sorts` setting.
 - Steps (D-068): `services/steps.rs` + `commands/steps.rs` (`steps_*`); each change is saved at once and announced as
-  a change of its todo. The row's "2/3" comes from `steps_counts` per Space, loaded with the todos. The editor's
-  checklist is `features/todos/StepsEditor.tsx` with `useSteps.ts`.
+  a change of its todo. The row's "2/3" comes from `steps_counts` per Space, loaded with the todos. The checklist
+  of an open todo is `features/todos/StepsEditor.tsx` with `useSteps.ts`, and `useStepWords.ts` saves its fields while they are typed.
+- An open todo (D-198, D-207): `features/todos/open/`. `useTodoDraft.ts` holds the words, saves them (800 ms after the last key, and at
+  once on leaving, on blur and on ⌘) and takes in changes from outside; `TodoView.tsx` is the view, with `DueButton`,
+  `ReminderButton` and `RepeatButton`. Undo is `services/todo_edit.rs`: `todos_snapshot` reads a todo with its series, steps
+  and reminder, `todos_restore_edit` puts all of it back in one transaction. Which todo is open is in the panel's session
+  (`openTodo`); `features/panel/Behind.tsx` keeps what was there mounted and out of sight, so the list, a search and the
+  scroll position are as they were.
 - Island (D-073): `domain/island.rs` (the queue and the island-or-notification rule), `native/island.rs` (posting from
   the notifier, the updater and `island_show`; routing to the notch page through `island://show`, or to
   `native/island_panel.rs`, a native panel without a web view; timers, hover, click), and `native/screen_watch.rs`
@@ -156,8 +165,8 @@ more than the text in the ranking.
 - Repeat series (D-072): `domain/series.rs` (pure date logic: the dates of a rule, next after a date, index and
   total); `services/series.rs` makes the next occurrence on completion (`advance`), removes it on undo (`retract`) and
   keeps a series' deletion in step with its open todo (`follow_delete`), called from the todo services in the same
-  transaction; `commands/series.rs` (`series_get`, `series_badges`, `todos_set_repeat`, `todos_skip`, `todos_unskip`,
-  `todos_update_series`). The editor's Repeat row is `features/todos/repeat/` (`RepeatField`, `DatesCalendar`,
+  transaction; `commands/series.rs` (`series_badges`, `todos_set_repeat`, `todos_skip`, `todos_unskip`,
+  `todos_update_series`). What the open todo shows of it is `features/todos/repeat/` (`RepeatField`, `DatesCalendar`,
   `repeatDraft.ts`).
 - Smart paste (D-067): `domain/paste.rs` splits a pasted list (markers, checkboxes, indents as steps); `todos_parse_paste`
   reads each line with the quick-add parser for the preview; `todos_create_many` makes the tasks and steps in one
@@ -175,6 +184,9 @@ more than the text in the ranking.
   `notes.pop_frame` (window state, not part of `Note`); `todo_steps` (removed with its todo only when the todo is purged,
   `ON DELETE CASCADE`) in `store/steps.rs`; `todo_series` with its rule as checked JSON (`SeriesRule`) in
   `store/series.rs`.
+- Secret text (`0027_note_secrets.sql`, D-200, D-209): the text of a note holds `{{secret:<id>}}` and the value is a row of `note_secrets`, removed with its note. `domain/secrets.rs` reads and masks references (the page has the same rules in `features/notes/secrets/references.ts`), `services/note_secrets.rs` stores, reads and cleans up, `native/secret_clipboard.rs` copies. `Note.secrets` lists the ids, never the values. In the editor it is one extension (`secrets/secretText.ts`) that a note hands to `MarkdownEditor`; docs and todos do not have it. `store/db.rs` turns `secure_delete` on, and the values no text refers to go after a day.
+- Sealing them (`0028_sealed_secrets.sql`, D-210): `secret_locks` holds the blobs of enclave keys, and a row of `note_secrets` its value sealed, its key sealed, and the lock. `services/vault.rs` seals, opens and remembers an answer; it holds neither the database nor the main thread while macOS asks. `native/enclave.rs` is the `Enclave` behind it (Security.framework, called directly; tests use a fake chip), `domain/secret_seal.rs` the formats of a row and of an export. Plain rows of before are sealed by the backup thread, tried again each hour because the enclave does nothing while the screen is locked.
+- Private notes (`0026_private_notes.sql`, D-199): `notes.private`. What may leave Pewit is decided in `services/note_outlet.rs`; whatever gives note text to an agent, a link or a file asks it. Export version 4 carries the flag.
 - Backups (`store/backup.rs`, D-038): a snapshot per day (keep 7), the copy before a migration, and a staged restore applied at
   the next start before the database is opened.
 - WAL mode, `foreign_keys=ON`, migrations run at startup inside a transaction, with a backup
@@ -237,6 +249,8 @@ Findings take their picture the same way (`capture::picture`), one at a time wit
 - A number and a text are laid out by one rule in two languages (D-189): `domain/findings/pins.rs` for the file, `card/pins.ts` for the card. Change both, then write the cases again with `PEWIT_WRITE_PINS=1 cargo test --lib the_shared_cases_have`.
 - Files are in `findings/<id>/` of the data folder, for each picture: the original, a copy with the marks drawn in, and a small one. A changed copy gets a new name, so
   the row always names a complete file. The page gets bytes from `findings_picture` and shows them as `data:`.
+- A recording (D-204, D-214): `domain/findings/recording/` has the limits, cuts, parts, the area and what is read from or taken out of an MP4 (pure); `native/recording.rs` the flow from choosing to stopping, `native/recorder.rs` ScreenCaptureKit, `native/movie.rs` writing, cutting and the first frame with AVFoundation;
+  `services/finding_recordings.rs` stores, cuts and removes (migration 0032). The page gets the bytes from `findings_recording` and plays them as `blob:`. `record://state` tells the notch and the bar how it goes. In the page: `features/findings/recording/` (area, bar) and `card/{useReview,RecordingReview,RecordingLine}`.
 - Where it was seen (D-160): `native/front.rs` reads the app, its window title and the display; `native/browser.rs` the permission and the page, with Apple Events;
   `domain/findings/page.rs` has the browsers, their scripts and the cleaning of an address (pure). It runs while the area is chosen, off the main thread.
 - For a link: `domain/share_findings.rs` has payload version 4, what binds pictures and answers, and the mark token (pure; sending it is 19F). What was added after beta.20
@@ -330,7 +344,7 @@ What it does and why is in `docs/PRAYER_TIMES.md`.
 - `store/prayer.rs` holds `prayer_days` and `prayer_years` (migration 0022). The choice is the setting `prayer`; `prayer_shown` names the city whose times are shown until a new one can take over.
 - `services/prayer.rs` runs the use cases against a `PrayerSource` trait (`prayer_http.rs` is the real one, a fake serves the tests; `http.rs` makes the client it shares with share links).
   `prayer_step` makes at most one request, never holds the database meanwhile, and works out what is left from what is stored. How the download is doing is in memory only.
-- `commands/prayer.rs` has eight thin commands. Settings has get, set, places, update, retry and pause; the notch may read, retry, mark and later. It also has the one thread (`Debouncer`) that runs the steps after a start, a wake and a
+- `commands/prayer.rs` has nine thin commands. Settings has get, set, places, update, retry, pause and ramadan; the notch may read, retry, mark, later and ramadan. It also has the one thread (`Debouncer`) that runs the steps after a start, a wake and a
   change. It sends `prayer:changed`. While off or without a city there is no request and no timer.
 - `features/prayer/` is the page side: `usePrayer` (reads on `prayer:changed`, and at each new minute only while the tab is seen), `PrayerTab`, `PrayerSection` with `CityPicker`, and the pure `times.ts` and
   `places.ts` (the search). The arc is `components/ui/ticks/TickArc` over the pure `arc.ts`.
@@ -340,6 +354,9 @@ What it does and why is in `docs/PRAYER_TIMES.md`.
   `prayer_meetings`. The calendar is read outside the database transaction. Home gets the prayers of an event from the same rule, in `CalendarEvent.prayers`.
 - The question before a time ends (D-191): `domain/prayer/ask.rs` is pure (the windows of the prayers, `Asked`, and `Rules` with `due`, `open`, `on` and `next_look`), `services/prayer/ask.rs` reads one moment and keeps `prayer_asked` and `prayer_pause`. The scheduler
   asks `prayer_ask_due` right after the reminders, because a question keeps away from them. The page gets facts (`PrayerAsk`) and words them in `ask.ts`, so a message that waited is worded anew (`renew.ts`). `now_list` has the row `prayer_ask`.
+- Ramadan and Jumat (D-213): `TimeName` is what a time is called, `Prayer` what is picked and marked. `domain/prayer/ramadan.rs` is pure (the days, the question, `check`, the goal of the fast), `services/prayer/season.rs` keeps the setting
+  `prayer_ramadan` and asks a `RamadanSource`; the real one is `native/hijri.rs` (`NSCalendar`, Umm al-Qura), a fixed one serves the tests. The scheduler asks `ramadan_ask_due`. The page gets the answer and the goals of the fast in
+  `PrayerState` and works out the countdown in `near.ts`.
 - The mirror (D-170, D-172): `features/mirror/` has `webcam.ts` (the web view's cameras behind an interface), `session.ts` (one look, no React, at most one camera), `useMirror` (the door, held by the notch) and `MirrorView`.
   `native/camera.rs` reads and asks for the permission, opens System Settings, and stops the camera through WebKit (`setCameraCaptureState`) when `screen_watch::on_away` says nobody sees the screen. Pictures never reach Rust.
 - Menus, pickers and bars say that they are open through `lib/overlays.ts`; the notch then takes the pointer as far down as they reach (D-181). `components/ui/menuPlace.ts` places what is drawn over the page.
@@ -362,7 +379,7 @@ What it does and why is in `docs/PRAYER_TIMES.md`.
   (`findings_look`), waking and a change to a link wake it. `native/island.rs` makes one message of what came together.
 - Messages (D-187): `domain/findings/talk.rs` has the rules (`waits`, `can_reply`, the order), `store/finding_messages.rs` the rows (migration 0024), `services/finding_talk.rs` the reply
   (`findings_reply`, for the panels and the card). `share_set_writing` switches writing on or off for a link. `domain/findings/news.rs` works out the one message for what came in together: `findings_answered` when something was written, else `findings_ready`.
-- The check is `features/findings/check/`; its state lives in the panel's session, because the panel folds while a picture is taken (`finding_retake`, `finding_return`, by the id of the picture). `finding_picture_take` and `finding_picture_add` give the card one more picture and make its window higher (`card::grown`).
+- The check is `features/findings/check/`; its state lives in the panel's session, because the panel folds while a picture is taken (`finding_retake`, `finding_return`, by the id of the picture). `finding_picture_take` and `finding_picture_add` give the card one more picture and make its window higher (`card::grown`), and `finding_card_room` does so for more lines of "Expected". Whether the picture is above or beside the form is decided there too; the page sees it from the width of its window (`.finding-body`).
 - After a restored backup (D-165) `share_findings_restored` holds the links of findings (`ShareRow::is_held`: `pending` with `refused` or `too_large`), and `findings_draw_missing` draws missing copies in the background, also after an import.
 - The UI side is `features/share` (hook, dialog, menu, mark, the choice of linked docs and of todos) and `features/settings/SharedLinksSection`; the todo list's header carries a Share menu for its Space.
 - The preview (D-093) imports the page's own `services/share/viewer/page.ts` and `viewer.css` through the `@viewer`
@@ -378,6 +395,14 @@ What it does and why is in `docs/PRAYER_TIMES.md`.
   handles links agents ask for (14E, D-097): requests wait in memory (`domain/approval.rs`, a pure state machine) until
   the person approves or denies them through Settings commands; `agent_run` is the socket's one entry point. The socket handler tells
   `commands/agents.rs` about each change (windows reload, the first change of a day goes to the island).
+  Since 22G (D-211): `services/agent_reminders.rs` holds the reminder tools and `services/agent_todo_writes.rs` steps, reopen,
+  move and the note of a todo; both are called inside the one transaction of `agent_writes.rs`. `services/agent_daily.rs` is
+  their test file. Migration 0029 rebuilds `agent_tools` and `agent_activity` for the names of 22G and 22H, and sets
+  `agents.reads_more` when there is an agent to tell the person about. A change to a todo or reminder wakes the scheduler.
+  Since 22H (D-212): `services/agent_findings.rs` holds the tools of findings, with `services/agent_developers.rs` as its test
+  file. A picture goes through `native/picture.rs` `no_larger_than` and is the one answer above 256 KiB (`domain/agent.rs`
+  `answer_limit`); the helper hands it on as an MCP image. Migration 0030 adds `finding_messages.unsent`, which
+  `store/share_findings.rs` `set_published` clears in the transaction that puts a reply in a list to be sent. Migration 0031 adds `finding_pictures.fresh`: a picture the card did not save yet.
   `store/agents.rs` holds `agents` and `agent_spaces` (migration 0012). `commands/agents.rs` serves Settings → AI
   access (`features/settings/AiAccessSection`), which only the Settings window may call.
 - `src-tauri/mcp-helper` is the `pewit-mcp` helper (D-095): MCP over stdio to the socket, its own package in the Cargo

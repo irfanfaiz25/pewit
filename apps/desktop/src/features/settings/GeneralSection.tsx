@@ -86,6 +86,18 @@ export function GeneralSection({ settings, appearance }: GeneralSectionProps) {
           checked={settings.todoReminder}
           onChange={(enabled) => void settings.setTodoReminder(enabled)}
         />
+        <SwitchRow
+          label={t('settings.secretNotice.label')}
+          hint={t('settings.secretNotice.hint')}
+          checked={settings.secretNotice}
+          onChange={(enabled) => void settings.setSecretNotice(enabled)}
+        />
+        <SwitchRow
+          label={t('settings.secretAsk.label')}
+          hint={t('settings.secretAsk.hint')}
+          checked={settings.secretAsk}
+          onChange={(enabled) => void settings.setSecretAsk(enabled)}
+        />
         <ChoiceRow
           label={t('settings.markdownMarks.label')}
           hint={t('settings.markdownMarks.hint')}

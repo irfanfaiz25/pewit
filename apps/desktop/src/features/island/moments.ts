@@ -109,8 +109,8 @@ export function momentsOf(facts: DayFacts): Moment[] {
     });
   }
   if (facts.prayer?.prefs.onHome) {
-    for (const { prayer, at, time } of prayersAhead(facts.prayer, nowMs)) {
-      add(minutesOnDay(at, nowMs), { kind: 'prayer', id: prayer, title: '', time });
+    for (const { name, at, time } of prayersAhead(facts.prayer, nowMs)) {
+      add(minutesOnDay(at, nowMs), { kind: 'prayer', id: name, title: '', time });
     }
   }
   return found.sort((a, b) => a.at - b.at || a.key.localeCompare(b.key));

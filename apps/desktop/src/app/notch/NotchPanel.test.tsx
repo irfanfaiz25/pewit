@@ -6,10 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { expectAccessible } from '@/test/a11y';
 import { aState, aTrack } from '@/test/music';
-import { aPrayerState, ASHAR, OFF } from '@/test/prayer';
+import { aPrayerState, ASHAR, OFF, RAMADAN } from '@/test/prayer';
 import type { PrayerState } from '@/lib/ipc/prayer';
+import type { UpdaterState } from '@/lib/ipc/updater';
 import { dateThere } from '@/features/prayer/times';
 import type { MusicState } from '@/lib/ipc/music';
+import { reminder } from '@/features/reminders/testing';
+import { aSnapshot } from '@/features/todos/open/testing';
 import { NotchPanel } from './NotchPanel';
 
 /** Events the page listens to, so a test can send one. */
@@ -26,6 +29,8 @@ let timer: unknown = null;
 let music: MusicState | null = null;
 /** Prayer times (Phase 20): off unless a test turns them on. */
 let prayer: PrayerState = OFF;
+/** The version that waits (D-141): none unless a test has one. */
+let updater: Partial<UpdaterState> | null = null;
 
 /** Whether the native glass is behind the open panel (D-167). */
 let glass = false;
@@ -33,6 +38,7 @@ let glass = false;
 /** Whether there is any finding (the Findings tab shows from the first one on). */
 let findings = false;
 let waiting: object[] = [];
+let reminders: object[] = [];
 
 const layout = {
   hasNotch: true,
@@ -62,6 +68,10 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
     case 'findings_list':
     case 'projects_list':
       return Promise.resolve([]);
+    case 'reminders_list':
+      return Promise.resolve(reminders);
+    case 'todos_snapshot':
+      return Promise.resolve(aSnapshot());
     case 'timer_get':
       return Promise.resolve(timer);
     case 'notch_layout':
@@ -90,6 +100,8 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
       return Promise.resolve({ rows: waiting, more: 0, urgent });
     case 'todos_counts':
       return Promise.resolve({ today: 1, upcoming: 0, overdue, open: 1, done: 0 });
+    case 'updater_state':
+      return Promise.resolve(updater);
     case 'todos_sorts_get':
       return Promise.resolve({});
     case 'todos_list':
@@ -98,7 +110,6 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
     case 'series_badges':
     case 'notes_list':
     case 'docs_list':
-    case 'reminders_list':
     case 'checkin_templates_list':
       return Promise.resolve([]);
     default:
@@ -138,11 +149,13 @@ describe('NotchPanel (the open panel)', () => {
     invoke.mockClear();
     overdue = 0;
     waiting = [];
+    reminders = [];
     urgent = 0;
     mascot = 'off';
     timer = null;
     music = null;
     prayer = OFF;
+    updater = null;
     findings = false;
     glass = false;
     await i18n.changeLanguage('en');
@@ -230,6 +243,46 @@ describe('NotchPanel (the open panel)', () => {
       'aria-selected',
       'true',
     );
+  });
+
+  it('opens the todo from the message of its reminder', async () => {
+    reminders = [reminder({ target: { kind: 'todo', id: 't1' }, state: 'notified' })];
+    render(<NotchPanel />);
+    await act(async () => {});
+    await act(async () =>
+      handlers.get('island://show')?.({
+        payload: {
+          ...{ id: 8, kind: 'reminder', title: 'Water the plants', detail: '', stayMs: 6000 },
+          ...{ reminderId: 'r1', agent: null },
+        },
+      }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /^Open the reminder/ }));
+    expect(await screen.findByRole('textbox', { name: 'Title' })).toHaveValue('Water the plants');
+  });
+
+  it('opens a todo over Home and goes back to it; another tab takes its place', async () => {
+    waiting = [{ kind: 'overdue', id: 't1', title: 'Water the plants', date: '2026-12-18' }];
+    const user = userEvent.setup();
+    await openPanel();
+    const row = () => screen.findByRole('button', { name: 'Water the plants' });
+    await user.click(await row());
+    expect(await screen.findByRole('textbox', { name: 'Title' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Title' })).toBeNull());
+    // Esc closed the todo, not the panel, and the row has the focus again.
+    expect(screen.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
+    expect(await row()).toHaveFocus();
+    await user.click(await row());
+    await screen.findByRole('textbox', { name: 'Title' });
+    await user.click(screen.getByRole('tab', { name: /^Todos/ }));
+    expect(screen.queryByRole('textbox', { name: 'Title' })).toBeNull();
+    // Home is the tab it was opened from; choosing that one closes it too.
+    await user.click(screen.getByRole('tab', { name: 'Home' }));
+    await user.click(await row());
+    await screen.findByRole('textbox', { name: 'Title' });
+    await user.click(screen.getByRole('tab', { name: 'Home' }));
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Title' })).toBeNull());
   });
 
   it('takes the pointer in the whole window while a menu is open, which may hang under it (KI-063)', async () => {
@@ -323,7 +376,7 @@ describe('NotchPanel (the open panel)', () => {
     return aPrayerState({
       date: dateThere(Date.now(), 'WIB'),
       today: null,
-      next: { prayer: 'ashar', at, estimate: false },
+      next: { name: 'ashar', at, estimate: false },
     });
   };
 
@@ -371,7 +424,7 @@ describe('NotchPanel (the open panel)', () => {
           kind: 'prayer',
           title: 'Asr in 8 minutes',
           detail: '15:20, Kota Bandung',
-          prayer: { prayer: 'ashar', at: prayer.next?.at },
+          prayer: { name: 'ashar', at: prayer.next?.at },
           stayMs: 8000,
         },
       }),
@@ -383,6 +436,42 @@ describe('NotchPanel (the open panel)', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Remind me' }));
     expect(invoke).toHaveBeenCalledWith('settings_open', { section: 'prayer' });
+  });
+
+  it('asks on Home when Ramadan starts, and counts down to the end of the fast', async () => {
+    prayer = aPrayerState({ date: '2027-02-05', ramadan: RAMADAN });
+    render(<NotchPanel />);
+    await act(async () => {});
+    await userEvent.click(screen.getByRole('button', { name: 'Open Pewit' }));
+    const yes = await screen.findByRole('button', { name: 'Yes' });
+    fireEvent.click(yes);
+    expect(invoke).toHaveBeenCalledWith('prayer_ramadan', { first: '2027-02-08', days: null });
+
+    const at = (Math.floor(Date.now() / 60_000) + 125) * 60_000;
+    prayer = aPrayerState({
+      ...{ date: dateThere(Date.now(), 'WIB'), today: null, next: null },
+      ...{ ramadan: { ...RAMADAN, open: false }, fast: { name: 'iftar', at, estimate: false } },
+    });
+    await act(async () => handlers.get('prayer:changed')?.({ payload: null }));
+    expect(screen.queryByRole('button', { name: 'Yes' })).toBeNull();
+    expect(screen.getByText(/^Iftar .*in 2 h [45] min$/)).toBeInTheDocument();
+    prayer = { ...prayer, prefs: { ...prayer.prefs, onHome: false } };
+    await act(async () => handlers.get('prayer:changed')?.({ payload: null }));
+    expect(screen.queryByText(/^Iftar /)).toBeNull();
+  });
+
+  it('shows a newer Pewit before the question about Ramadan, which can wait for weeks', async () => {
+    prayer = aPrayerState({ date: '2027-02-05', ramadan: RAMADAN });
+    updater = {
+      ...{ available: { version: '1.2.0', notes: null }, skipped: false },
+      phase: { kind: 'idle' },
+    };
+    await openPanel();
+    expect(await screen.findByRole('button', { name: 'Install' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Yes' })).toBeNull();
+    updater = { ...updater, skipped: true };
+    await act(async () => handlers.get('updater://changed')?.({ payload: null }));
+    expect(await screen.findByRole('button', { name: 'Yes' })).toBeInTheDocument();
   });
 
   it('answers a question about a prayer from the message, and reads Home again', async () => {
@@ -826,5 +915,21 @@ describe('NotchPanel (the open panel)', () => {
       expect(on.size).toBe(0);
       expect(screen.queryByRole('region', { name: 'Mirror' })).toBeNull();
     });
+  });
+
+  it('says how long the screen is being recorded, with Stop and nothing that opens the panel', async () => {
+    render(<NotchPanel />);
+    await act(async () => {});
+    const now = { ms: 4200, maxMs: 30_000, finishing: false };
+    await act(async () => handlers.get('record://state')?.({ payload: now }));
+    expect(screen.getByTestId('record-strip')).toHaveTextContent('0:04 / 0:30');
+    expect(screen.queryByRole('button', { name: /^Open Pewit/ })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+    expect(invoke).toHaveBeenCalledWith('record_end', { keep: true });
+    const finishing = { ...now, finishing: true };
+    await act(async () => handlers.get('record://state')?.({ payload: finishing }));
+    expect(screen.getByTestId('record-strip')).toHaveTextContent('Saving…');
+    await act(async () => handlers.get('record://state')?.({ payload: null }));
+    expect(screen.queryByTestId('record-strip')).toBeNull();
   });
 });

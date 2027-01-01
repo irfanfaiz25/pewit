@@ -17,14 +17,16 @@ use super::findings::{FindingKind, MAX_PICTURES, Project, marks};
 use super::model::{Note, RepeatKind, Space, TargetKind, Todo, TodoSeries, TodoStep};
 use super::prayer::prefs::PrayerPrefs;
 use super::reminders::{parse_when, repeat_from_parts};
+use super::secret_seal::SecretsForExport;
 use super::validation;
 
 pub const FORMAT: &str = "pewit-export";
+/// 4 adds private notes, which an older Pewit would show to agents (D-199).
 /// 3 adds projects, findings and their pictures (Phase 19).
 /// 2 (beta.6) adds the steps of todos, repeat series, stars and note colours; files of version 1 are
 /// still read (the new fields take their defaults). A Pewit that knows only version 1 refuses a
 /// version 2 file as "too new" instead of dropping the steps and series without a word.
-pub const VERSION: u32 = 3;
+pub const VERSION: u32 = 4;
 pub const FILE_NAME: &str = "pewit-export.json";
 pub const DOCS_DIR: &str = "docs";
 /// The pictures of findings as they were taken: `pictures/<finding id>/<file>`.
@@ -72,6 +74,9 @@ pub struct PictureRecord {
     pub file: String,
     /// The stored text of `findings::marks`.
     pub marks: String,
+    /// The file of the recording it is the first frame of (D-204).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub video: Option<String>,
 }
 
 /// A finding as stored, drafts too.
@@ -149,6 +154,10 @@ pub struct ExportFile {
     /// What was chosen about prayer times (D-168), when something was. The times are not here: they can be downloaded.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prayer: Option<PrayerPrefs>,
+    /// The values of secret text (D-200), only when the person asked for them, and then sealed with a password (D-210).
+    /// Without them the notes say "••••••".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub secrets: Option<SecretsForExport>,
 }
 
 /// The same file before its records are read one by one.
@@ -179,6 +188,8 @@ struct RawFile {
     findings: Vec<Value>,
     #[serde(default)]
     prayer: Option<Value>,
+    #[serde(default)]
+    secrets: Option<Value>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -197,6 +208,14 @@ pub enum ArchiveError {
     NothingToImport,
     /// The database refused.
     Storage,
+    /// The password for the secrets of a new export is too short.
+    ShortPassword,
+    /// The password does not open the secrets of this export.
+    WrongPassword,
+    /// The person did not let macOS open their secrets.
+    Cancelled,
+    /// The secrets could not be opened or sealed on this Mac.
+    SecretsClosed,
 }
 
 /// The records that passed their checks, and how many did not.
@@ -213,6 +232,7 @@ pub struct Checked {
     pub projects: Vec<Project>,
     pub findings: Vec<FindingRecord>,
     pub prayer: Option<PrayerPrefs>,
+    pub secrets: Option<SecretsForExport>,
     pub invalid: Invalid,
 }
 
@@ -367,7 +387,7 @@ fn finding(mut finding: FindingRecord) -> Option<(String, FindingRecord)> {
     } else {
         validation::finding_title(&finding.title).ok()?
     };
-    finding.expected = validation::finding_text(&finding.expected).ok()?;
+    finding.expected = validation::finding_expected(&finding.expected).ok()?;
     finding.return_note = validation::finding_text(&finding.return_note).ok()?;
     finding.app = validation::finding_text(&finding.app).unwrap_or_default();
     finding.address = validation::finding_address(&finding.address).unwrap_or_default();
@@ -382,11 +402,11 @@ fn finding(mut finding: FindingRecord) -> Option<(String, FindingRecord)> {
         .pictures()
         .filter_map(|picture| {
             let list = marks::cleaned(marks::from_text(&picture.marks)?).ok()?;
-            (is_plain_component(&picture.file) && !picture.file.starts_with('.')).then(|| {
-                PictureRecord {
-                    file: picture.file.clone(),
-                    marks: marks::to_text(&list),
-                }
+            let is_file = |file: &String| is_plain_component(file) && !file.starts_with('.');
+            is_file(&picture.file).then(|| PictureRecord {
+                file: picture.file.clone(),
+                marks: marks::to_text(&list),
+                video: picture.video.clone().filter(is_file),
             })
         })
         .take(MAX_PICTURES)
@@ -434,6 +454,16 @@ pub fn parse(text: &str) -> Result<Checked, ArchiveError> {
             enabled: false,
             ..prefs.cleaned()
         });
+    // Secrets Pewit cannot make sense of are not left out without a word.
+    let secrets = raw
+        .secrets
+        .map(|value| {
+            serde_json::from_value::<SecretsForExport>(value)
+                .ok()
+                .filter(SecretsForExport::is_fine)
+                .ok_or(ArchiveError::Unreadable)
+        })
+        .transpose()?;
     Ok(Checked {
         exported_at: raw.exported_at,
         spaces,
@@ -446,6 +476,7 @@ pub fn parse(text: &str) -> Result<Checked, ArchiveError> {
         projects,
         findings,
         prayer,
+        secrets,
         invalid,
     })
 }
@@ -477,6 +508,12 @@ pub struct ImportSummary {
     pub series: KindSummary,
     pub projects: KindSummary,
     pub findings: KindSummary,
+    /// Secrets in the file: they come along only with the password of the export.
+    pub secrets: u32,
+    /// Those of them that are here already and cannot be opened on this Mac: the file can bring them back.
+    pub secrets_closed: u32,
+    /// Those of them that did not open with the password: damaged.
+    pub secrets_failed: u32,
     /// When the export was made, in UTC milliseconds (0 when it does not say).
     #[ts(type = "number")]
     pub exported_at: i64,
@@ -500,6 +537,10 @@ pub struct ExportResult {
     /// Docs whose file could not be copied (gone, or not text): left out of the export, and the
     /// user is told.
     pub docs_failed: u32,
+    /// Secrets in it; 0 when they were not asked for.
+    pub secrets: u32,
+    /// Secrets that were asked for and are not in it: they cannot be opened on this Mac.
+    pub secrets_failed: u32,
     /// Pictures that are not in the export, because their file could not be read. Their findings are.
     pub pictures_failed: u32,
 }

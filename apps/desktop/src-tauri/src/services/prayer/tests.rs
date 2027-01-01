@@ -1,5 +1,7 @@
 use std::sync::{Arc, Mutex};
 
+mod ramadan;
+
 use super::*;
 use crate::domain::calendar::RawEvent;
 use crate::domain::civil::{at, date, minutes, parse_date};
@@ -95,7 +97,9 @@ fn world(now: crate::domain::civil::DateTime) -> World {
     )
     .with_prayer_source(source.clone());
     let calendar = Arc::new(Calendars::default());
-    let services = services.with_calendar(calendar.clone());
+    let services = services
+        .with_calendar(calendar.clone())
+        .with_ramadan(Arc::new(ramadan::Of2027));
     World {
         calendar,
         services: Arc::new(services),
@@ -631,7 +635,7 @@ fn the_next_prayer_is_an_instant_on_the_clock_of_the_city() {
     };
     let times = times_of(date(2026, 12, 31).unwrap());
     let bandung = next("Kota Bandung");
-    assert_eq!(bandung.prayer, Prayer::Maghrib);
+    assert_eq!(bandung.name, TimeName::Maghrib);
     let midnight = crate::domain::civil::utc_millis(at(2026, 12, 31, 0, 0));
     let hour = 3_600_000;
     assert_eq!(
@@ -641,7 +645,7 @@ fn the_next_prayer_is_an_instant_on_the_clock_of_the_city() {
     // After Isya in the city: tomorrow's Subuh, in another year.
     world.clock.advance(minutes(4 * 60));
     let jayapura = next("Kota Jayapura");
-    assert_eq!(jayapura.prayer, Prayer::Subuh);
+    assert_eq!(jayapura.name, TimeName::Subuh);
     let subuh = times_of(date(2027, 1, 1).unwrap()).subuh;
     assert_eq!(
         jayapura.at,
@@ -1105,11 +1109,7 @@ fn the_scheduler_asks_once_and_a_reminder_goes_first() {
         fn deliver(&self, _: &[crate::domain::model::FiredReminder]) {}
         fn prayers_near(&self, notices: &[PrayerNotice]) {
             let mut heard = self.0.lock().unwrap();
-            heard.extend(
-                notices
-                    .iter()
-                    .map(|said| said.notice.slot.prayer.id().into()),
-            );
+            heard.extend(notices.iter().map(|said| said.notice.call.name.id().into()));
         }
         fn prayer_asked(&self, question: &PrayerQuestion) {
             let text = format!("{}? {}", question.ask.prayer.id(), question.minutes);
@@ -1302,11 +1302,9 @@ fn home_names_the_prayers_in_a_meeting_when_it_shows_prayers() {
         let list = world.services.calendar_shown(&events, now).unwrap();
         assert_eq!(list.len(), 2);
         let prayers = list.into_iter().flat_map(|event| event.prayers);
-        prayers
-            .map(|one| (one.prayer, one.time))
-            .collect::<Vec<_>>()
+        prayers.map(|one| (one.name, one.time)).collect::<Vec<_>>()
     };
-    let expected = (Prayer::Maghrib, format!("{} WIB", hm(times.maghrib)));
+    let expected = (TimeName::Maghrib, format!("{} WIB", hm(times.maghrib)));
     assert_eq!(shown(), [expected]);
     world
         .services

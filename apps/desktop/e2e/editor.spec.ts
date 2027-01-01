@@ -156,6 +156,15 @@ const STEPS: readonly (readonly [
   ['Enter on an empty line ends a quote', '> a\n> |', ['Enter', 'b'], '> a\n\nb|'],
   ['Enter behind a heading is plain', '# a|', ['Enter', 'b'], '# a\nb|'],
   ['brackets and a space make a task', '|', ['[]', ' ', 'a'], '- [ ] a|'],
+  [
+    'a whole list is struck, each item by itself (KI-069)',
+    '|- a\n- b|',
+    ['Mod+Shift+x', 'ArrowRight'],
+    '- ~~a~~\n- ~~b~~|',
+  ],
+  ['and not any more', '|- a\n- b|', ['Mod+Shift+x', 'Mod+Shift+x', 'ArrowRight'], '- a\n- b|'],
+  ['one undo takes it back', '|- a\n- b|', ['Mod+b', 'Mod+z', 'ArrowRight'], '- a\n- b|'],
+  ['typing over a struck list leaves no marks', '|- a\n- b|', ['Mod+Shift+x', 'c'], 'c|'],
   ['a block moves down', 'a|\n\nb', ['Alt+Shift+ArrowDown'], 'b\n\na|'],
   ['and up', '- a\n- b|', ['Alt+Shift+ArrowUp'], '- b|\n- a'],
   ['undo takes back only the block that closed itself', 'x\n|', ['```', 'Mod+z'], 'x\n``|'],
@@ -173,6 +182,19 @@ for (const [name, start, keys, end] of STEPS) {
     expect(await read(page)).toBe(end);
   });
 }
+
+test('the button strikes a list, shows it as pressed, and the marks are read (KI-069)', async ({
+  page,
+}) => {
+  await set(page, '|- one\n- two|');
+  const button = page.getByRole('button', { name: 'Strikethrough', exact: true }).first();
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.cm-md-strike')).toHaveText([/one/, /two/]);
+  await button.click();
+  await expect(page.locator('.cm-md-strike')).toHaveCount(0);
+});
 
 test('Esc and then Tab leaves the text; Tab alone does not', async ({ page }) => {
   const inText = () =>

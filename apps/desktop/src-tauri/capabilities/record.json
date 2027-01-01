@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "record",
+  "description": "Choosing what is recorded for a finding, and the bar beside it (D-204): say which part of the screen, hear how long it runs, and stop or discard it. It reads nothing of the person's data, nor the recording.",
+  "windows": ["record-*"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-record-start",
+    "allow-record-here",
+    "allow-record-choose",
+    "allow-record-now",
+    "allow-record-end",
+    "pewit-look"
+  ]
+}

@@ -364,7 +364,7 @@ fn export_wipe_import_gives_the_same_data_and_search_still_works() {
 
     let parent = std::env::temp_dir().join(format!("pewit-journey-{}", std::process::id()));
     fs::create_dir_all(&parent).unwrap();
-    let exported = source.export_all(&parent).unwrap();
+    let exported = source.export_all(&parent, None).unwrap();
     assert_eq!((exported.todos, exported.notes, exported.docs), (1, 1, 1));
 
     // "Wipe": a brand new Pewit with nothing in it.
@@ -375,7 +375,7 @@ fn export_wipe_import_gives_the_same_data_and_search_still_works() {
         .unwrap()
         .unwrap()
         .path();
-    let summary = fresh.import_from(&folder, true).unwrap();
+    let summary = fresh.import_from(&folder, true, None).unwrap();
     assert_eq!(
         (summary.todos.added, summary.notes.added, summary.docs.added),
         (1, 1, 1)

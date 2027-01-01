@@ -4,7 +4,14 @@
 //! works in one transaction, takes the current time from the injected `Clock`, and returns the
 //! changed item, so the UI never has to guess what was saved.
 
+#[cfg(test)]
+mod agent_daily;
+#[cfg(test)]
+mod agent_developers;
+mod agent_findings;
+mod agent_reminders;
 mod agent_shares;
+mod agent_todo_writes;
 mod agent_tools;
 mod agent_writes;
 mod agents;
@@ -15,6 +22,7 @@ mod checkins;
 mod docs;
 mod docs_sync;
 pub mod finding_pictures;
+pub mod finding_recordings;
 mod finding_session;
 mod finding_talk;
 pub mod findings;
@@ -23,6 +31,8 @@ mod http;
 mod journeys;
 #[cfg(test)]
 mod killtest;
+mod note_outlet;
+mod note_secrets;
 mod notes;
 mod now;
 mod prayer;
@@ -43,10 +53,12 @@ mod share_list;
 mod spaces;
 mod steps;
 mod timer;
+mod todo_edit;
 mod todo_reminders;
 mod todos;
 mod trash;
 mod usage;
+mod vault;
 
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -58,6 +70,7 @@ use crate::domain::error::AppError;
 use crate::store::db;
 use crate::store::docfiles::DocFiles;
 use crate::store::pictures::PictureFiles;
+use crate::store::secrets;
 
 pub trait IdGen: Send + Sync {
     fn new_id(&self) -> String;
@@ -123,18 +136,23 @@ pub struct Services {
     prayer_run: Mutex<prayer::Run>,
     /// Where events are read (D-121). None until `with_calendar`.
     calendar: Arc<dyn CalendarSource>,
+    /// Which day the calendar of macOS gives for Ramadan (D-213). None until `with_ramadan`.
+    ramadan: Arc<dyn RamadanSource>,
     /// When the calendar was read for meetings over a prayer, and when to read it next (D-192). Nothing: now.
     meeting_look: Mutex<Option<prayer::Look>>,
+    /// Seals secret text (D-210). Without an enclave until `with_enclave`.
+    vault: vault::Vault,
 }
 
 pub use agent_writes::{AgentActivity, AgentChange};
 pub use agents::{Agent, NewAgentToken};
 pub use calendar::CalendarSource;
-pub use prayer::{PrayerMeeting, PrayerNotice, PrayerQuestion};
+pub use prayer::{PrayerMeeting, PrayerNotice, PrayerQuestion, RamadanSource};
 pub use prayer_http::MyQuran;
 pub use share::ShareTransport;
 pub use share_findings::{FindingsLink, FindingsOffer, StillShown};
 pub use share_http::HttpTransport;
+pub use vault::{Enclave, Opener, SealError};
 
 impl Services {
     pub fn new(
@@ -160,7 +178,9 @@ impl Services {
             prayer: Arc::new(prayer::Unreachable),
             prayer_run: Mutex::new(prayer::Run::default()),
             calendar: Arc::new(calendar::NoCalendar),
+            ramadan: Arc::new(prayer::NoRamadan),
             meeting_look: Mutex::new(None),
+            vault: vault::Vault::default(),
         }
     }
 
@@ -179,6 +199,12 @@ impl Services {
     /// Connects prayer times to their source (the real one in the app, a fake in tests).
     pub fn with_prayer_source(mut self, source: Arc<dyn prayer::PrayerSource>) -> Self {
         self.prayer = source;
+        self
+    }
+
+    /// Connects the calendar that says when Ramadan is (that of macOS in the app, a fixed one in tests).
+    pub fn with_ramadan(mut self, source: Arc<dyn RamadanSource>) -> Self {
+        self.ramadan = source;
         self
     }
 
@@ -239,7 +265,8 @@ impl Services {
     /// startup.
     pub fn purge_deleted(&self) -> Result<usize, AppError> {
         self.write(|tx, moment, _| {
-            let rows = db::purge_deleted(tx, moment.now_ms)?;
+            let rows = db::purge_deleted(tx, moment.now_ms)?
+                + secrets::sweep(tx, moment.now_ms - note_secrets::KEEP_UNUSED_MS)?;
             Ok(rows + self.docs_purge(tx, moment.now_ms)?)
         })
         .inspect(|_| self.findings_purge())
@@ -276,7 +303,8 @@ pub mod testing {
             clock.clone(),
             Arc::new(SeqIds::default()),
             DocFiles::new(unused),
-        );
+        )
+        .with_enclave(Arc::new(vault::testing::Chip::default()));
         (services, clock)
     }
 
@@ -296,7 +324,8 @@ pub mod testing {
             clock.clone(),
             Arc::new(SeqIds::default()),
             temp.files.clone(),
-        );
+        )
+        .with_enclave(Arc::new(vault::testing::Chip::default()));
         (services, clock, temp)
     }
 }

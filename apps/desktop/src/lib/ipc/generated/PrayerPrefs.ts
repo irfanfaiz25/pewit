@@ -41,4 +41,20 @@ isyaUntil: number,
 /**
  * The prayers to name when a meeting falls over them (D-178). Only while the calendar is on.
  */
-meetings: Array<Prayer>, };
+meetings: Array<Prayer>, 
+/**
+ * Dzuhur is called Jumat on Fridays (D-213).
+ */
+jumat: boolean, 
+/**
+ * Ask when Ramadan begins, and count down to imsak and Maghrib in it (D-205).
+ */
+ramadan: boolean, 
+/**
+ * How many minutes before imsak to say so (10, 30 or 60); 0 is not at all.
+ */
+imsakMinutes: number, 
+/**
+ * Say when it is time to break the fast.
+ */
+iftar: boolean, };

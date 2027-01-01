@@ -20,7 +20,8 @@ use objc2_app_kit::{
     NSWorkspaceWillSleepNotification,
 };
 use objc2_foundation::{
-    NSDistributedNotificationCenter, NSNotification, NSNotificationCenter, NSString,
+    NSDistributedNotificationCenter, NSNotification, NSNotificationCenter,
+    NSNotificationSuspensionBehavior, NSString,
 };
 
 use crate::domain::island::Screen;
@@ -169,14 +170,20 @@ pub fn watch() {
     // SAFETY: each selector exists on the observer with the `(&NSNotification)` signature, and the
     // observer is kept alive for the rest of the run (below), so no centre calls a freed one.
     unsafe {
-        distributed.addObserver_selector_name_object(&observer, sel!(locked:), Some(&locked), None);
-        distributed.addObserver_selector_name_object(&observer, sel!(covered:), Some(&saver), None);
-        distributed.addObserver_selector_name_object(
-            &observer,
-            sel!(unlocked:),
-            Some(&unlocked),
-            None,
-        );
+        for (selector, name) in [
+            (sel!(locked:), &locked),
+            (sel!(covered:), &saver),
+            (sel!(unlocked:), &unlocked),
+        ] {
+            // At once: while another app is in front, macOS would hold these back, and a secret stay open meanwhile (D-210).
+            distributed.addObserver_selector_name_object_suspensionBehavior(
+                &observer,
+                selector,
+                Some(name),
+                None,
+                NSNotificationSuspensionBehavior::DeliverImmediately,
+            );
+        }
         for (selector, name) in [
             (sel!(slept:), NSWorkspaceScreensDidSleepNotification),
             (sel!(woke:), NSWorkspaceScreensDidWakeNotification),

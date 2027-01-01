@@ -8,6 +8,7 @@ use super::{
 };
 use crate::domain::civil::{Date, Shift, format_date, parse_date};
 use crate::domain::error::{AppError, Field, Reason};
+use crate::domain::now::NowPrayer;
 use crate::domain::prayer::Prayer;
 use crate::domain::prayer::ask::{
     Asked, PrayerAsk, Rules, Window, can_pause, pause_of, prayer_day, windows,
@@ -66,7 +67,15 @@ impl Asking {
             (today.plus_days(1), shown.tomorrow),
         ]
         .into_iter()
-        .filter_map(|(date, day)| Some(windows(date, day?, shown.place.zone, prefs.isya_until)))
+        .filter_map(|(date, day)| {
+            Some(windows(
+                date,
+                day?,
+                shown.place.zone,
+                prefs.isya_until,
+                prefs.jumat,
+            ))
+        })
         .flatten()
         .collect();
         let day = prayer_day(today, &windows, moment.now_ms);
@@ -74,7 +83,7 @@ impl Asking {
         asked.forget(day);
         let told = Told::parse(settings::get(conn, PRAYER_TOLD)?.as_deref());
         Ok(Self {
-            reminders: remind::planned(&shown.slots(), &prefs),
+            reminders: remind::planned(&shown.calls(&prefs)),
             last_reminder: told.last(),
             paused_until: pause_of(settings::get(conn, PRAYER_PAUSE)?.as_deref(), day),
             zone: shown.zone_text(moment),
@@ -201,8 +210,8 @@ impl Services {
         })
     }
 
-    /// The question that waits on Home, as the id of its prayer and when its time ends.
-    pub(in crate::services) fn prayer_open(&self) -> Result<Option<(String, String)>, AppError> {
+    /// The question that waits on Home, and when the time of its prayer ends.
+    pub(in crate::services) fn prayer_open(&self) -> Result<Option<NowPrayer>, AppError> {
         self.read(|conn, moment| {
             let Some(asking) = Asking::read(conn, moment)?.filter(|asking| asking.prefs.on_home)
             else {
@@ -211,7 +220,11 @@ impl Services {
             let open = asking.rules().open(&asking.windows, asking.now_ms);
             Ok(open.map(|window| {
                 let ask = asking.describe(&window);
-                (ask.prayer.id().to_owned(), ask.time)
+                NowPrayer {
+                    id: ask.prayer.id().to_owned(),
+                    name: ask.name.id().to_owned(),
+                    time: ask.time,
+                }
             }))
         })
     }

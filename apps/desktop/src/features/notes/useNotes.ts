@@ -9,6 +9,8 @@ import {
   type UiError,
 } from '@/lib/ipc/data';
 import { useUndoOffer } from '@/features/data/useUndoOffer';
+import { useNoteSecrets, type NoteSecrets } from './useNoteSecrets';
+import { useNotePrivacy, type NotePrivacy } from './useNotePrivacy';
 
 export interface NotesState {
   notes: Note[];
@@ -25,6 +27,10 @@ export interface NotesState {
   setPinned: (note: Note, pinned: boolean) => void;
   /** Gives the note a paper colour (shown at once). */
   setColor: (note: Note, color: NoteColor) => void;
+  /** Notes only the person sees (D-199). */
+  privacy: NotePrivacy;
+  /** Text in notes only the person sees (D-200). */
+  secrets: NoteSecrets;
   remove: (note: Note) => void;
   /** The note that was just moved to another Space, and where; offered for a few seconds. */
   lastMoved: { note: Note; to: string } | null;
@@ -54,6 +60,8 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
   const moved = useUndoOffer<{ note: Note; to: string }>();
   const promoted = useUndoOffer<PromotedNote>();
   const edited = useUndoOffer<Note>();
+  const privacy = useNotePrivacy(api, setError);
+  const secrets = useNoteSecrets(api, setError);
   const request = useRef(0);
 
   const load = useCallback(async () => {
@@ -244,6 +252,8 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
     undoEdit,
     setPinned,
     setColor,
+    privacy,
+    secrets,
     remove,
     lastMoved: moved.offered,
     move,

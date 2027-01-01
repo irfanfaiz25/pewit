@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import i18n from '@/lib/i18n';
 import type { PrayerPlace, PrayerState } from '@/lib/ipc/prayer';
 import { expectAccessible } from '@/test/a11y';
-import { aPrayerState, BANDUNG, fakePrayerApi, OFF, PREFS } from '@/test/prayer';
+import { aPrayerState, BANDUNG, fakePrayerApi, OFF, PREFS, RAMADAN } from '@/test/prayer';
 import { PrayerSection } from './PrayerSection';
 import { usePrayer } from './usePrayer';
 
@@ -133,7 +133,8 @@ describe('PrayerSection', () => {
     await user.click(within(reminds).getByRole('checkbox', { name: 'Fajr' }));
     // In the order of the day, not of the clicks.
     expect(api.set).toHaveBeenLastCalledWith({ ...PREFS, remind: ['subuh', 'maghrib'] });
-    expect(screen.getByRole('button', { name: '10 min' })).toHaveAttribute('aria-pressed', 'true');
+    const lead = within(screen.getByRole('group', { name: 'How long before' }));
+    expect(lead.getByRole('button', { name: '10 min' })).toHaveAttribute('aria-pressed', 'true');
     await user.click(screen.getByRole('switch', { name: 'Also say when it begins' }));
     expect(api.set).toHaveBeenLastCalledWith(expect.objectContaining({ atTime: true }));
     await expectAccessible(container);
@@ -214,5 +215,46 @@ describe('PrayerSection', () => {
     await userEvent.click(screen.getByRole('switch'));
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not save this');
     expect(screen.getByRole('switch')).not.toBeChecked();
+  });
+
+  it('lets a person say when Ramadan is, and remind of a fast, each off until picked', async () => {
+    const state = aPrayerState({ date: '2027-02-05', ramadan: RAMADAN });
+    const { api, container } = await show(state);
+    const imsak = screen.getByRole('group', { name: 'Remind before imsak' });
+    expect(within(imsak).getByRole('button', { name: 'Off' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    const iftar = screen.getByRole('switch', { name: 'Say when it is time to break the fast' });
+    expect(iftar).not.toBeChecked();
+    expect(screen.queryByRole('combobox', { name: 'First day of fasting' })).toBeNull();
+    await expectAccessible(container);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Yes' }));
+    expect(api.ramadan).toHaveBeenLastCalledWith('2027-02-08', null);
+    const last = await screen.findByRole('combobox', { name: 'Last day of fasting' });
+    expect(
+      within(last)
+        .getAllByRole('option')
+        .map((one) => one.textContent),
+    ).toEqual(['Monday, March 8', 'Tuesday, March 9']);
+    await userEvent.selectOptions(last, '30');
+    expect(api.ramadan).toHaveBeenLastCalledWith('2027-02-08', 30);
+    const first = screen.getByRole('combobox', { name: 'First day of fasting' });
+    await userEvent.selectOptions(first, '2027-02-09');
+    expect(api.ramadan).toHaveBeenLastCalledWith('2027-02-09', null);
+    await expectAccessible(container);
+
+    await userEvent.click(within(imsak).getByRole('button', { name: '30 min' }));
+    await userEvent.click(iftar);
+    expect(api.set).toHaveBeenLastCalledWith({ ...PREFS, imsakMinutes: 30, iftar: true });
+    await userEvent.click(screen.getByRole('switch', { name: 'Ramadan' }));
+    expect(
+      screen.queryByRole('switch', { name: 'Say when it is time to break the fast' }),
+    ).toBeNull();
+    await userEvent.click(screen.getByRole('switch', { name: 'Say Jumuah on Fridays' }));
+    expect(api.set).toHaveBeenLastCalledWith(
+      expect.objectContaining({ ramadan: false, jumat: false }),
+    );
   });
 });

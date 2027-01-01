@@ -2,5 +2,6 @@
 import type { Entity } from "./Entity";
 import type { Field } from "./Field";
 import type { Reason } from "./Reason";
+import type { SealError } from "./SealError";
 
-export type AppError = { "code": "not_found", entity: Entity, } | { "code": "invalid", field: Field, reason: Reason, } | { "code": "conflict", entity: Entity, } | { "code": "storage" } | { "code": "offline" } | { "code": "service" };
+export type AppError = { "code": "not_found", entity: Entity, } | { "code": "invalid", field: Field, reason: Reason, } | { "code": "conflict", entity: Entity, } | { "code": "storage" } | { "code": "offline" } | { "code": "secret", why: SealError, } | { "code": "service" };

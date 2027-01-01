@@ -46,6 +46,7 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
   if (command === 'backups_list') return Promise.resolve([]);
   if (command === 'agents_enabled') return Promise.resolve(false);
   if (command === 'agent_approvals_list') return Promise.resolve(approvals);
+  if (command === 'agents_news') return Promise.resolve(false);
   if (command === 'agents_list' || command === 'agent_activity_list') return Promise.resolve([]);
   if (command === 'app_about') {
     return Promise.resolve({
@@ -215,6 +216,7 @@ describe('App (settings window)', () => {
         kind: 'doc',
         itemId: 'd1',
         title: 'Plan',
+        todos: [],
         bytes: 100,
         days: 1,
         requestedAt: Date.now(),

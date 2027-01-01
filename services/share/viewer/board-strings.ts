@@ -57,6 +57,23 @@ export interface BoardStrings {
   agentCopied: (count: number) => string;
   agentFailed: string;
   preparingPdf: string;
+  /** Looking closely at a picture (22C). */
+  zoom: {
+    /** The button on a picture, and its name. */
+    open: string;
+    openOf: (picture: string) => string;
+    /** What it is about: the number and the title of a finding. */
+    title: (number: number, title: string) => string;
+    larger: string;
+    smaller: string;
+    /** Short, and as a name. */
+    fit: string;
+    fitAll: string;
+    previous: string;
+    next: string;
+    close: string;
+    gone: string;
+  };
   agent: AgentStrings;
 }
 
@@ -116,6 +133,19 @@ const en: BoardStrings = {
     `Copied ${count === 1 ? '1 finding' : `${count} findings`} to fix. Pictures are not in the text.`,
   agentFailed: 'Could not copy. Export as Markdown instead.',
   preparingPdf: 'Getting the pictures ready…',
+  zoom: {
+    open: 'Zoom',
+    openOf: (picture) => `Zoom: ${picture}`,
+    title: (number, title) => `${number}. ${title}`,
+    larger: 'Zoom in',
+    smaller: 'Zoom out',
+    fit: 'Fit',
+    fitAll: 'Show all of it',
+    previous: 'Previous picture',
+    next: 'Next picture',
+    close: 'Close',
+    gone: 'The picture could not be opened.',
+  },
   agent: {
     intro: (title, count) =>
       `${count === 1 ? '1 finding' : `${count} findings`} from testing ${title}. Please discuss ${count === 1 ? 'it' : 'each one'} with me before you change any code.`,
@@ -188,6 +218,19 @@ const id: BoardStrings = {
     `${count} temuan yang perlu diperbaiki tersalin. Gambar tidak ikut di teksnya.`,
   agentFailed: 'Tidak dapat menyalin. Ekspor sebagai Markdown saja.',
   preparingPdf: 'Menyiapkan gambar…',
+  zoom: {
+    open: 'Perbesar',
+    openOf: (picture) => `Perbesar: ${picture}`,
+    title: (number, title) => `${number}. ${title}`,
+    larger: 'Perbesar',
+    smaller: 'Perkecil',
+    fit: 'Pas',
+    fitAll: 'Tampilkan semuanya',
+    previous: 'Gambar sebelumnya',
+    next: 'Gambar berikutnya',
+    close: 'Tutup',
+    gone: 'Gambar tidak dapat dibuka.',
+  },
   agent: {
     intro: (title, count) =>
       `${count} temuan dari pengujian ${title}. Tolong diskusikan ${count === 1 ? 'dulu' : 'satu per satu'} dengan saya sebelum mengubah kode.`,

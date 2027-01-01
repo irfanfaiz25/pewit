@@ -536,6 +536,7 @@ describe('viewer', () => {
       "style-src 'self'",
       "connect-src 'self'",
       "img-src 'self' blob:",
+      'media-src blob:;',
       "base-uri 'none'",
       "form-action 'none'",
       "frame-ancestors 'none'",

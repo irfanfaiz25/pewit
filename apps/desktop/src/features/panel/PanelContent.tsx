@@ -12,11 +12,13 @@ import { SearchView } from '@/features/search/SearchView';
 import { tabId, tabPanelId } from '@/features/spaces/PanelTabs';
 import { islandNotice } from '@/features/share/islandNotice';
 import { useShares } from '@/features/share/useShares';
+import { TodoView } from '@/features/todos/open/TodoView';
 import { TodoSection } from '@/features/todos/TodoSection';
 import { tauriDataApi, type DataApi } from '@/lib/ipc/data';
 import { tauriIslandApi } from '@/lib/ipc/island';
 import { tauriShareApi } from '@/lib/ipc/share';
 import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
+import { Behind } from './Behind';
 import type { PanelSession } from './usePanelSession';
 
 interface PanelContentProps {
@@ -64,6 +66,9 @@ export function PanelContent({
     setTab,
     searching,
     setSearching,
+    openTodo,
+    showTodo,
+    closeTodo,
     openHit,
     incomingTasks,
     makeTasks,
@@ -104,22 +109,20 @@ export function PanelContent({
       />
     );
   }
-  if (searching) {
-    return (
-      <SearchView
-        api={api}
-        spaces={workspace.spaces}
-        onOpen={openHit}
-        onClose={() => setSearching(false)}
-      />
-    );
-  }
-  return (
+  const shown = searching ? (
+    <SearchView
+      api={api}
+      spaces={workspace.spaces}
+      onOpen={openHit}
+      onClose={() => setSearching(false)}
+    />
+  ) : (
     <>
       <RemindersBar
         reminders={reminders}
         now={now}
         firedOnly={home !== undefined || tab !== 'todos'}
+        onOpenTodo={showTodo}
       />
       {tab !== 'checkin' && home === undefined && (
         <CheckinBanner checkins={checkins} onOpen={() => setTab('checkin')} />
@@ -172,6 +175,7 @@ export function PanelContent({
               reminders={reminders}
               api={api}
               now={now}
+              onOpenTodo={showTodo}
               reveal={reveal}
               incoming={incomingTasks}
               onIncomingTaken={takeIncomingTasks}
@@ -182,6 +186,33 @@ export function PanelContent({
         </div>
       )}
       {footer}
+    </>
+  );
+  const from = searching
+    ? 'search'
+    : home !== undefined
+      ? homeKey === 'home'
+        ? 'home'
+        : 'back'
+      : tab === 'todos'
+        ? 'todos'
+        : 'back';
+  return (
+    <>
+      <Behind hidden={Boolean(openTodo)} opened={openTodo ?? null}>
+        {shown}
+      </Behind>
+      {openTodo && (
+        <TodoView
+          key={openTodo}
+          id={openTodo}
+          from={from}
+          api={api}
+          now={now}
+          workspace={workspace}
+          onClose={closeTodo}
+        />
+      )}
     </>
   );
 }

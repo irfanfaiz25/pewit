@@ -237,6 +237,27 @@ pub fn open_in_series(conn: &Connection, series_id: &str) -> rusqlite::Result<Ve
     statement.query_map([series_id], from_row)?.collect()
 }
 
+/// Whether another todo of the series was completed after `at`, also one in the Trash.
+pub fn done_after(conn: &Connection, series_id: &str, at: i64) -> rusqlite::Result<bool> {
+    conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM todos WHERE series_id = ?1 AND done_at > ?2)",
+        params![series_id, at],
+        |row| row.get(0),
+    )
+}
+
+/// Whether something was put on a todo that its own row does not show: a step, or a reminder other than the one it was
+/// made with, as that was made.
+pub fn has_additions(conn: &Connection, todo: &Todo) -> rusqlite::Result<bool> {
+    conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM todo_steps WHERE todo_id = ?1)
+             OR EXISTS (SELECT 1 FROM reminders WHERE target_kind = 'todo' AND target_id = ?1
+                        AND (created_at <> ?2 OR updated_at <> created_at))",
+        params![todo.id, todo.created_at],
+        |row| row.get(0),
+    )
+}
+
 /// Links a todo to a series, or unlinks it.
 pub fn set_series(
     conn: &Connection,

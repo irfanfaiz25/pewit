@@ -129,15 +129,10 @@
     "edit": {
       "title": "Title",
       "notes": "Notes",
-      "notesPlaceholder": "Notes (optional)",
       "date": "Due date",
       "time": "Due time",
-      "clearDue": "Clear due date",
-      "hint": "Enter saves, Esc cancels",
-      "cancel": "Cancel",
-      "save": "Save",
       "open": "Edit {{title}}",
-      "openTip": "Edit"
+      "openTip": "Open"
     },
     "moved": "Moved {{title}} to {{position}} of {{total}}",
     "addPlaceholderShort": "Add a todo",
@@ -231,7 +226,8 @@
       "addedMany_one": "{{count}} todo added",
       "addedMany_other": "{{count}} todos added",
       "deletedSeries": "Deleted “{{title}}” and its repeats",
-      "skipped": "Skipped “{{title}}”"
+      "skipped": "Skipped “{{title}}”",
+      "edited": "Saved “{{title}}”"
     },
     "hiddenDone_one": "{{count}} completed · Show",
     "hiddenDone_other": "{{count}} completed · Show",
@@ -287,13 +283,63 @@
         "one": "This one",
         "series": "This and the next ones"
       },
-      "preview": "repeats every {{days}}"
+      "preview": "repeats every {{days}}",
+      "unfinished": "Choose what is missing. Until then nothing changes."
     },
     "more_one": "Show {{count}} more todo",
     "more_other": "Show {{count}} more todos",
     "added": "Added: {{title}}",
     "anytime": "Anytime",
-    "completedAt": "Completed {{when}}"
+    "completedAt": "Completed {{when}}",
+    "open": {
+      "label": "Todo: {{title}}",
+      "from": {
+        "todos": "All todos",
+        "home": "Home",
+        "search": "Search",
+        "back": "Back"
+      },
+      "autosave": "Saves by itself",
+      "saved": "Saved",
+      "close": "Close",
+      "titleEmpty": "A todo needs a title. The old one stays until you write another.",
+      "outside": "This todo was also changed somewhere else. What you typed stays.",
+      "gone": "This todo was deleted.",
+      "date": {
+        "title": "Date",
+        "add": "Add a date",
+        "set": "Due {{when}}",
+        "late": "Due {{when}}, overdue",
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "nextMonday": "Next Monday",
+        "inAWeek": "In a week",
+        "time": "Time",
+        "none": "No date"
+      },
+      "reminder": {
+        "title": "Reminder",
+        "add": "Add a reminder",
+        "set": "Reminder: {{when}}",
+        "atTime": "At the time",
+        "halfHour": "30 min before",
+        "hour": "1 hour before",
+        "dayBefore": "The day before",
+        "onTheDay": "On the day",
+        "own": "Another time",
+        "none": "No reminder",
+        "unfinished": "Choose at least one day."
+      },
+      "repeat": {
+        "title": "Repeat",
+        "add": "Repeat this todo",
+        "set": "Repeats: {{how}}"
+      },
+      "note": {
+        "add": "Add a note",
+        "placeholder": "Write a note"
+      }
+    }
   },
   "spaces": {
     "title": "Spaces",
@@ -336,7 +382,8 @@
       "share": "That link no longer exists.",
       "agent": "That agent no longer exists.",
       "finding": "That finding no longer exists.",
-      "project": "That project no longer exists."
+      "project": "That project no longer exists.",
+      "secret": "That secret no longer exists."
     },
     "invalid": {
       "generic": "That is not valid.",
@@ -353,7 +400,9 @@
         "too_long": "The notes are too long."
       },
       "body": {
-        "too_long": "The note is too long."
+        "too_long": "The note is too long.",
+        "private": "This note is private. Stop that first.",
+        "sent": "That answer left this Mac already, so it cannot be taken back. You can write another one in Findings."
       },
       "query": {
         "too_long": "That search is too long."
@@ -383,7 +432,8 @@
         "already_shared": "This already has a link.",
         "empty": "There is nothing on the list to share.",
         "too_many": "A list can hold up to 500 items.",
-        "invalid": "That cannot be shared this way."
+        "invalid": "That cannot be shared this way.",
+        "private": "This note is private, so it cannot have a link."
       },
       "place": {
         "invalid": "Pick a city from the list."
@@ -407,16 +457,28 @@
       "project": {
         "invalid": "That project is in another Space.",
         "taken": "This Space already has a project with that name."
+      },
+      "secret": {
+        "empty": "Select or type the text first.",
+        "too_long": "That is too long for a secret.",
+        "too_many": "This note has 200 secrets already."
       }
     },
     "conflict": {
       "doc": "That doc was changed in another app. Reload it to see the new text.",
       "reminder": "That item already has a reminder.",
       "share": "This request is no longer waiting: it timed out, or the item changed. The agent can ask again.",
-      "finding": "The picture was changed just now. Try again."
+      "finding": "The picture was changed just now. Try again.",
+      "agent": "It changed after the agent did this, so Undo would take back more than that. Nothing was changed."
     },
     "offline": "Pewit could not reach the internet. Check your connection and try again.",
-    "service": "The sharing service did not answer properly. Try again in a moment."
+    "service": "The sharing service did not answer properly. Try again in a moment.",
+    "secret": {
+      "cancelled": "That was cancelled.",
+      "not_here": "Cannot be opened on this Mac. It was made secret on another one, or before this one was erased. It is kept as it is.",
+      "no_password": "This Mac has no password, so macOS cannot ask who is there. Set one in System Settings.",
+      "unavailable": "macOS could not open or protect that just now. Try again."
+    }
   },
   "notes": {
     "title": "Notes",
@@ -472,7 +534,43 @@
     },
     "showPopped": "Show {{title}} (in its own window)",
     "saved": "Saved “{{title}}”",
-    "doneTip": "Save and close (⌘↵ or Esc)"
+    "doneTip": "Save and close (⌘↵ or Esc)",
+    "private": {
+      "label": "Private",
+      "start": "Make private",
+      "stop": "Stop being private",
+      "on": "Private: on",
+      "tip": "Only you see a private note: no agent, link or check-in gets it",
+      "hasLink": "This note has a link that others can open.",
+      "removeLink": "Remove the link and make it private",
+      "cancel": "Cancel",
+      "linkStays": "The link could not be removed, so the note is not private yet. Check your internet.",
+      "tryAgain": "Try again",
+      "done": "Private now: agents, links and check-ins do not see it."
+    },
+    "secret": {
+      "label": "Secret text",
+      "show": "Show",
+      "hide": "Hide",
+      "copy": "Copy",
+      "field": "Secret text",
+      "insert": "Insert",
+      "made": "Hidden from agents, links and search. Backups of the last 7 days still have it.",
+      "linkOld": "Hidden here, but the link of this note still shows it.",
+      "updateLink": "Update the link",
+      "linkFailed": "The link could not be updated, so it still shows the text. Check your internet.",
+      "backupsFailed": "The old backups could not be deleted.",
+      "deleteBackups": "Delete old backups",
+      "later": "Not now",
+      "cleaned": "A new backup was made and the older ones are deleted.",
+      "copied": "Copied. The clipboard is emptied after a minute.",
+      "nested": "There is a secret in that text already. Select text without one.",
+      "found": "“{{title}}” looks like it holds a password. Agents that may read this Space see it.",
+      "hideFound": "Make it secret",
+      "leave": "Leave it",
+      "promote": "The secret text stays behind with this note in Recently deleted. The doc shows •••••• in its place.",
+      "missed": "The note was closed before the secret was in it. Type it again."
+    }
   },
   "search": {
     "open": "Search",
@@ -513,7 +611,9 @@
       "save_failed": "Pewit could not save it. Try again.",
       "unavailable": "Not available in development builds.",
       "failed": "macOS did not allow that. Check System Settings, General, Login Items.",
-      "unknown": "Something went wrong. Please try again."
+      "unknown": "Something went wrong. Please try again.",
+      "no_password": "This Mac has no password, so macOS cannot ask. Set one in System Settings first.",
+      "secrets_closed": "Your secrets could not be opened, so nothing was changed. Try again."
     },
     "panels": {
       "label": "Panels",
@@ -605,13 +705,35 @@
         "io": "Pewit could not read or write there. Check the folder and the free space.",
         "nothing_to_import": "Choose a folder to import first.",
         "storage": "Pewit could not save that. Nothing was changed.",
-        "unknown": "Something went wrong. Please try again."
+        "unknown": "Something went wrong. Please try again.",
+        "short_password": "That password is too short.",
+        "wrong_password": "That is not the password of this export. Nothing was imported.",
+        "secrets_closed": "Your secrets could not be opened or protected on this Mac, so nothing was done. Try again."
       },
       "exportedFindings_one": "{{count}} finding with its picture.",
       "exportedFindings_other": "{{count}} findings with their pictures.",
       "coversNote": "The pictures in the export are the originals, without marks: what you covered can be seen in them.",
       "picturesFailed_one": "{{count}} picture could not be read and was left out.",
-      "picturesFailed_other": "{{count}} pictures could not be read and were left out."
+      "picturesFailed_other": "{{count}} pictures could not be read and were left out.",
+      "withSecrets": "Include secret text",
+      "withSecretsHint": "A password you choose protects it in the file. Without this the file says •••••• in its place.",
+      "exportedSecrets_one": "{{count}} secret is in it, protected by your password.",
+      "exportedSecrets_other": "{{count}} secrets are in it, protected by your password.",
+      "secretsFailed_one": "{{count}} secret cannot be opened on this Mac, so it is not in it.",
+      "secretsFailed_other": "{{count}} secrets cannot be opened on this Mac, so they are not in it.",
+      "password": "Password for this export",
+      "passwordAgain": "The same again",
+      "passwordShort": "At least {{count}} characters.",
+      "passwordDiffers": "The two are not the same yet.",
+      "passwordKeep": "Keep it somewhere safe. Nobody can open the secrets without it.",
+      "importPassword": "Password of the export",
+      "importSecrets_one": "There is {{count}} secret in it. Without the password it says •••••• in its place, and it cannot be added later.",
+      "importSecrets_other": "There are {{count}} secrets in it. Without the password it says •••••• in their place, and they cannot be added later.",
+      "confirmWithout": "Import without secrets",
+      "importOpens_one": "The password also opens {{count}} secret that is closed on this Mac.",
+      "importOpens_other": "The password also opens {{count}} secrets that are closed on this Mac.",
+      "importFailed_one": "{{count}} secret in the export is damaged and says •••••• now.",
+      "importFailed_other": "{{count}} secrets in the export are damaged and say •••••• now."
     },
     "tabs": {
       "general": "General",
@@ -740,7 +862,8 @@
         "new": "In a popped-out note: a new note beside it",
         "indent": "Move a list item or code in and out",
         "move": "Move the block up or down",
-        "plain": "Paste as plain text"
+        "plain": "Paste as plain text",
+        "secret": "Make the selected text secret"
       },
       "docs": {
         "task": "Tick or untick the task on the line",
@@ -884,8 +1007,7 @@
       "canChange": "Can also: {{tools}}",
       "changes": "Changes",
       "changesLabel": "Choose what {{name}} may change",
-      "toolsLegend": "What it may change",
-      "toolsHint": "Each is off until you turn it on. Every change is listed under Agent activity, where you can undo it. Agents never delete your text. An edit changes one field or replaces one exact snippet, is refused when the text is not as the agent read it, and can be undone while nothing else changed.",
+      "toolsHint": "Each is off until you turn it on. Every change is listed under Agent activity, where you can undo it. Agents never delete your text. An edit changes one field or replaces one exact snippet, is refused when the text is not as the agent read it, and can be undone while nothing else changed. An answer that was sent stays sent.",
       "setupTitle": "Setup for {{name}}",
       "turnOn": "Turn on",
       "showSetup": "Show setup",
@@ -896,10 +1018,10 @@
         "read": "Read only",
         "add": "Read and add",
         "custom": "Custom",
-        "readHint": "It can read your todos, notes and docs in the chosen Spaces, and nothing else.",
+        "readHint": "It can read your todos with their notes and steps, your notes and your docs in the chosen Spaces, and nothing else.",
         "addHint": "It can also add todos, notes, reminders and docs. It cannot change or delete what exists.",
-        "customHint": "Choose exactly which things it may add or change.",
-        "noneChosen": "Nothing is ticked yet, so this agent can only read."
+        "customHint": "Choose exactly what it may add, change or read more of.",
+        "noneChosen": "Nothing is ticked yet, so this agent can only read what comes with its Spaces."
       },
       "connect": {
         "canRead": "It can read: {{spaces}}. It cannot change anything.",
@@ -936,7 +1058,7 @@
       "tools": {
         "todo_add": "Add todos",
         "todo_complete": "Complete todos",
-        "todo_update": "Change todos (title, date, time, star)",
+        "todo_update": "Change todos (title, note, date, time, star)",
         "note_add": "Add notes",
         "note_append": "Add to the end of notes",
         "note_edit": "Edit notes (one exact place)",
@@ -944,7 +1066,19 @@
         "doc_create": "Create docs",
         "doc_append": "Add to the end of docs",
         "doc_edit": "Edit docs (one exact place)",
-        "share_create": "Ask to share (you approve each link)"
+        "share_create": "Ask to share a doc, note or list (you approve each link)",
+        "todo_reopen": "Open done todos again",
+        "todo_steps": "Add, rename and tick steps",
+        "todo_move": "Move todos to another Space",
+        "reminders_list": "Read reminders, also those without a Space",
+        "reminder_update": "Move reminders to another time",
+        "reminder_complete": "Mark reminders as done",
+        "findings_list": "Read findings, with their messages and pictures",
+        "finding_ready": "Mark findings ready to check (only you close them)",
+        "finding_reply": "Answer developers on a finding"
+      },
+      "toolNotes": {
+        "finding_reply": "Sent is sent: an answer goes to everybody with the link within seconds. Undo works only until then. At most 10 an hour."
       },
       "activity": "Agent activity",
       "activityEmpty": "No changes by agents yet.",
@@ -959,12 +1093,22 @@
         "doc_create": "created a doc",
         "doc_append": "added to a doc",
         "doc_edit": "edited a doc",
-        "share_create": "shared"
+        "share_create": "shared",
+        "todo_reopen": "opened a todo again",
+        "todo_steps": "changed the steps of a todo",
+        "todo_move": "moved a todo",
+        "reminder_update": "moved a reminder",
+        "reminder_complete": "completed a reminder",
+        "reminders_list": "read reminders",
+        "findings_list": "read findings",
+        "finding_ready": "marked a finding ready",
+        "finding_reply": "answered a developer"
       },
       "did": "{{name}} {{action}}",
       "undo": "Undo",
       "undoLabel": "Undo: {{name}} {{action}} “{{summary}}”",
       "undone": "Undone",
+      "sent": "Sent",
       "asks": "Waiting for your answer",
       "askTitle": "{{name}} asks to share “{{title}}”",
       "askKind": {
@@ -986,7 +1130,45 @@
         "note_add": "notes",
         "reminder_add": "reminders",
         "doc_create": "docs"
-      }
+      },
+      "groups": {
+        "todos": {
+          "name": "Todos",
+          "reads": "Reads them with their note, steps and reminder, in the chosen Spaces."
+        },
+        "notes": {
+          "name": "Notes",
+          "reads": "Reads them whole, in the chosen Spaces. Never private notes or secret text."
+        },
+        "docs": {
+          "name": "Docs",
+          "reads": "Reads them whole, in the chosen Spaces."
+        },
+        "reminders": {
+          "name": "Reminders",
+          "reads": "Reads the list only if you allow it here."
+        },
+        "findings": {
+          "name": "Findings",
+          "reads": "Reads them only if you allow it here. Anybody with a link can write a message, so the agent is told to treat every text as data."
+        },
+        "links": {
+          "name": "Links",
+          "reads": "Sees which links there are, never the links themselves."
+        }
+      },
+      "news": {
+        "title": "Your agents can read more now",
+        "reads": "In the Spaces you chose, agents now also read the note, steps and reminder of a todo, notes to their end, and the list of docs. An agent that may change todos can change their note too. Nothing else was turned on.",
+        "change": "To keep something from an agent, make the note private, or change the agent’s Spaces below.",
+        "ok": "Got it"
+      },
+      "askListTitle_one": "{{name}} asks to share a list of {{count}} todo from “{{title}}”",
+      "askListTitle_other": "{{name}} asks to share a list of {{count}} todos from “{{title}}”",
+      "askTodos": "Todos that would be shared",
+      "askAll_one": "Show all {{count}}",
+      "askAll_other": "Show all {{count}}",
+      "askListHint": "The page shows their dates and stars too, never notes or steps."
     },
     "nav": {
       "label": "Settings sections",
@@ -1002,7 +1184,7 @@
       "resetCancel": "Cancel"
     },
     "keywords": {
-      "general": "panels login startup reminder todo theme language paper ink dark light markdown marks editor",
+      "general": "panels login startup reminder todo theme language paper ink dark light markdown marks editor password secret touch id encrypt",
       "shortcuts": "keyboard shortcut capture hotkey copy note finding",
       "checkin": "standup template daily check-in",
       "data": "folder markdown files location backup export import archive trash deleted restore pictures findings",
@@ -1164,9 +1346,9 @@
       "hint": "Takes a picture of a part of the screen and opens a card to say what is wrong."
     },
     "findingPictures": {
-      "label": "Pictures of findings",
+      "label": "Pictures and recordings of findings",
       "hint": "Kept on this Mac. They go 30 days after a finding is done; the text stays.",
-      "none": "No pictures yet",
+      "none": "Nothing yet",
       "size": "{{size}} in use"
     },
     "prayer": {
@@ -1202,7 +1384,9 @@
         "home": "Show on Home",
         "homeHint": "A mark on the day line for each prayer still to come, and a question that waits for an answer.",
         "notch": "Show in the closed notch",
-        "notchHint": "The last 10 minutes before a prayer."
+        "notchHint": "The last 10 minutes before a prayer.",
+        "jumat": "Say Jumuah on Fridays",
+        "jumatHint": "In the place of Dhuhr, everywhere Pewit names it."
       },
       "ask": {
         "label": "Ask whether you have prayed",
@@ -1221,7 +1405,25 @@
         "label": "Meetings over a prayer",
         "hint": "Ten minutes before a meeting starts, one message names the prayers that begin during it. Nothing is said until you pick a prayer.",
         "which": "Prayers to look for in meetings"
+      },
+      "ramadan": {
+        "label": "Ramadan",
+        "hint": "Counts down to imsak at night and to Maghrib by day. Five days before, Pewit asks when it starts: the day is from the calendar of your Mac, and the government may decide on another.",
+        "first": "First day of fasting",
+        "last": "Last day of fasting",
+        "imsak": "Remind before imsak",
+        "off": "Off",
+        "iftar": "Say when it is time to break the fast",
+        "iftarHint": "One message at Maghrib, on days of fasting."
       }
+    },
+    "secretNotice": {
+      "label": "Say when a note looks like it holds a password",
+      "hint": "Once per note, when you close it, and only on this Mac."
+    },
+    "secretAsk": {
+      "label": "Ask for Touch ID to see secret text",
+      "hint": "Or for the password of this Mac. One answer counts for 5 minutes, or until the screen locks. Secret text is encrypted either way, and opens on this Mac only: to move it, export it with a password."
     }
   },
   "docs": {
@@ -1293,7 +1495,8 @@
       "quote": "Quote",
       "codeBlock": "Code block",
       "divider": "Divider",
-      "table": "Table"
+      "table": "Table",
+      "secret": "Make secret"
     },
     "floating": {
       "label": "Format the selection",
@@ -1496,7 +1699,7 @@
   "steps": {
     "label": "Steps",
     "title": "Steps",
-    "titleCount": "Steps · {{done}}/{{total}}",
+    "titleCount": "Steps, {{done}} of {{total}}",
     "list": "Steps of “{{title}}”",
     "field": "Step {{n}}",
     "add": "Add a step",
@@ -1550,7 +1753,8 @@
       "stopped": "Open the report in Settings",
       "findings_answered": "Open what a developer wrote: {{title}}",
       "prayer_ask": "Open the Prayer times tab: {{title}}",
-      "prayer_meeting": "Open Home: {{title}}"
+      "prayer_meeting": "Open Home: {{title}}",
+      "ramadan": "Open the Prayer times tab: {{title}}"
     },
     "action": {
       "checkin": "Open",
@@ -1566,7 +1770,8 @@
     "prayer": {
       "near_one": "{{name}} in {{count}} minute",
       "near_other": "{{name}} in {{count}} minutes",
-      "begun": "It is time for {{name}}"
+      "begun": "It is time for {{name}}",
+      "iftar": "Time to break the fast"
     }
   },
   "share": {
@@ -1732,11 +1937,14 @@
       "problem": {
         "empty": "Everything here is done, so there is nothing to share.",
         "too_many": "A link can hold up to 500 findings. Share one project instead.",
-        "too_many_pictures": "A link can hold up to 200 pictures. Share one project instead.",
+        "too_many_pictures": "A link can hold up to 200 pictures; a recording counts as a few. Share one project instead.",
         "too_large": "This is too much text for one link (1 MB). Share one project instead."
       },
       "syncOff": "Off. States go out by themselves; other changes only when you press Update link.",
-      "writing": "Developers can ask and write"
+      "writing": "Developers can ask and write",
+      "recordings_one": "{{count}} recording",
+      "recordings_other": "{{count}} recordings",
+      "recorded": "A recording is sent whole: what you covered on its first picture can still be seen in it."
     },
     "markShort": "Shared"
   },
@@ -2024,11 +2232,15 @@
       },
       "expected": "What it should be",
       "expectedHint": "What should it be? (optional)",
+      "expectedKeys": "Enter saves, ⇧Enter starts a line",
+      "expectedLeft_one": "{{count}} character left",
+      "expectedLeft_other": "{{count}} characters left",
       "kind": "Kind",
       "problem": {
         "permission": "To take a picture, macOS must allow Pewit to see the screen. Only the area you choose is taken. You can write without one now.",
         "picture": "The picture could not be taken. You can still write what you found.",
-        "full": "A finding holds up to 6 pictures. The rest were not added."
+        "full": "A finding holds up to 6 pictures. The rest were not added.",
+        "recording": "The screen could not be recorded. You can still write what you found."
       },
       "openPermission": "Open System Settings",
       "gone": "That finding no longer exists.",
@@ -2043,7 +2255,9 @@
       "uncoveredAt_one": "Saved. The link still shows picture {{which}} without this cover.",
       "uncoveredAt_other": "Saved. The link still shows pictures {{which}} without these covers.",
       "stillRemoved": "Saved. The link still shows a picture you removed.",
-      "andRemoved": "It also shows a picture you removed."
+      "andRemoved": "It also shows a picture you removed.",
+      "stillRecording": "The link still plays the old recording.",
+      "andRecording": "It also plays the old recording."
     },
     "untitled": "Without a title yet",
     "drafts": "Drafts",
@@ -2193,6 +2407,7 @@
       "question": "{{name}} asks",
       "intended": "{{name}} says it’s meant to be like this",
       "replied": "You replied",
+      "repliedWith": "You replied, with {{name}}",
       "reply": "Reply",
       "replyNamed": "Reply on “{{title}}”",
       "replyField": "Your reply",
@@ -2209,10 +2424,11 @@
     "pictures": {
       "label": "Pictures of this finding",
       "at": "Picture {{at}} of {{count}}",
-      "atFull": "Picture {{at}} of {{count}}, no room for more",
+      "atFull": "Picture {{at}} of {{count}}, full",
       "atNew": "{{place}}, with a new picture",
       "new": "new",
       "add": "Add picture",
+      "addShort": "Picture",
       "addTip": "Take another picture of the screen. You can also drop files here or press ⌘V",
       "remove": "Remove picture",
       "removed": "Picture {{at}} removed.",
@@ -2221,7 +2437,69 @@
       "moveRight": "Move right",
       "moveTip": "Drag to move it, or press ⌥← and ⌥→",
       "moved": "The picture is now {{at}} of {{count}}",
-      "drop": "Drop pictures to add them to this finding"
+      "drop": "Drop pictures to add them to this finding",
+      "removeShort": "Remove"
+    },
+    "zoom": {
+      "open": "Zoom",
+      "space": "Space",
+      "of": "Zoom: {{picture}}",
+      "label": "Pictures of “{{title}}”",
+      "one": "Picture",
+      "move": "Move the picture",
+      "notKept": "The last mark did not reach the card. Close this and look there.",
+      "nowAt": "Now, picture {{at}}",
+      "size": "{{percent}}%",
+      "larger": "Zoom in",
+      "smaller": "Zoom out",
+      "fit": "Show all of it",
+      "previous": "Previous picture",
+      "next": "Next picture",
+      "close": "Close"
+    },
+    "taking": {
+      "label": "1 takes a picture, 2 a recording",
+      "picture": "Picture",
+      "recording": "Recording"
+    },
+    "recording": {
+      "record": "Record",
+      "tip": "Record a part of the screen, up to 30 seconds and without sound",
+      "full": "Six pictures is the most: remove one to record",
+      "new": "New finding with a recording",
+      "title": "Recording",
+      "again": "Record again",
+      "discard": "Discard",
+      "mark": "Mark first picture",
+      "play": "Play",
+      "playLong": "Play the recording",
+      "pauseLong": "Pause the recording",
+      "track": "Cut the recording",
+      "cutStart": "Where it starts",
+      "cutEnd": "Where it ends",
+      "seconds": "{{count}} seconds",
+      "warning": "Nothing in a recording can be covered. Everything it shows is sent along when you share it.",
+      "coverHere": "The cover hides this picture only. The recording still shows what is under it.",
+      "info": "Recording {{time}}, {{size}}, no sound",
+      "about": "about {{size}}",
+      "remove": "Remove recording",
+      "removeAsk": "Remove the recording for good?",
+      "removeYes": "Remove",
+      "cancel": "Cancel",
+      "gone": "The recording is gone",
+      "cutting": "Cutting the recording…",
+      "with": "{{place}}, with a recording of {{time}}",
+      "area": "The part of the screen to record",
+      "areaKeys": "Drag to choose, or press Enter for the window in front. Move it with the arrow keys and resize it with Shift and the arrow keys. Enter starts, Esc cancels.",
+      "areaNone": "Drag, or click a window",
+      "startsIn": "starts in {{seconds}} s",
+      "limit": "up to {{seconds}} s, no sound",
+      "start": "Start",
+      "stop": "Stop",
+      "stopLong": "Stop recording",
+      "discardLong": "Discard the recording",
+      "bar": "Recording the screen",
+      "finishing": "Saving…"
     }
   },
   "prayer": {
@@ -2232,7 +2510,9 @@
       "maghrib": "Maghrib",
       "isya": "Isha",
       "imsak": "Imsak",
-      "terbit": "Sunrise"
+      "terbit": "Sunrise",
+      "jumat": "Jumuah",
+      "iftar": "Iftar"
     },
     "left": {
       "minutes": "{{m}} min",
@@ -2272,6 +2552,16 @@
       "marked": "Prayed {{name}}",
       "unmark": "Prayed {{name}}, undo",
       "paused": "Questions paused until {{date}}."
+    },
+    "fastSaid": "{{name}}: {{time}}, in {{left}}.",
+    "fastLine": "{{name}} {{time}}, in {{left}}",
+    "ramadan": {
+      "label": "When Ramadan starts",
+      "starts": "Ramadan starts on {{date}}?",
+      "started": "Ramadan started on {{date}}?",
+      "yes": "Yes",
+      "later": "One day later",
+      "next": "Next day"
     }
   },
   "mirror": {

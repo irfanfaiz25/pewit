@@ -25,11 +25,18 @@ export function CardPictures({
   if (!picture) return null;
   const count = pictures.length;
   const full = count >= MAX_PICTURES;
+  const place = t(full ? 'findings.pictures.atFull' : 'findings.pictures.at', {
+    at: at + 1,
+    count,
+  });
   const versions = new Map(finding?.pictures.map((one) => [one.id, one.version]));
   return (
     <div className="flex h-[76px] shrink-0 flex-col justify-between">
       <PictureStrip
-        pictures={pictures.map(({ id }) => ({ id, version: versions.get(id) ?? '' }))}
+        pictures={pictures.map(({ id, recording }) => ({
+          ...{ id, recording },
+          version: versions.get(id) ?? '',
+        }))}
         shown={picture.id}
         load={card.thumb}
         onShow={card.showPicture}
@@ -50,8 +57,8 @@ export function CardPictures({
         )}
       </PictureStrip>
       <p className="text-ink-2 flex h-5 items-center gap-1 text-[12px]">
-        <span className="min-w-0 flex-1 truncate tabular-nums">
-          {t(full ? 'findings.pictures.atFull' : 'findings.pictures.at', { at: at + 1, count })}
+        <span title={place} className="min-w-0 flex-1 truncate tabular-nums">
+          {place}
         </span>
         <QuietButton
           aria-label={t('findings.pictures.moveLeft')}

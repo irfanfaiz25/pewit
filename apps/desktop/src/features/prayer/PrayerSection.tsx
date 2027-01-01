@@ -5,6 +5,7 @@ import type { PrayerApi, PrayerPlace, PrayerState } from '@/lib/ipc/prayer';
 import { CityPicker } from './CityPicker';
 import { PrayerAsks } from './PrayerAsks';
 import { PrayerMeetings } from './PrayerMeetings';
+import { PrayerRamadan } from './PrayerRamadan';
 import { PrayerReminders } from './PrayerReminders';
 import type { PrayerView } from './usePrayer';
 
@@ -24,7 +25,7 @@ const BUTTON =
  */
 export function PrayerSection({ prayer, api, hasCalendar = false }: PrayerSectionProps) {
   const { t } = useTranslation();
-  const { state, failed, setPrefs, pause } = prayer;
+  const { state, failed, setPrefs, pause, setRamadan } = prayer;
   const enabled = state?.prefs.enabled ?? false;
   const [places, setPlaces] = useState<readonly PrayerPlace[]>([]);
   useEffect(() => {
@@ -66,6 +67,9 @@ export function PrayerSection({ prayer, api, hasCalendar = false }: PrayerSectio
           {state.place && <Stored prayer={prayer} state={state} place={state.place} />}
           {state.place && <PrayerReminders prefs={state.prefs} setPrefs={setPrefs} />}
           {state.place && <PrayerAsks state={state} setPrefs={setPrefs} pause={pause} />}
+          {state.place && (
+            <PrayerRamadan state={state} setPrefs={setPrefs} setRamadan={setRamadan} />
+          )}
           {state.place && hasCalendar && <PrayerMeetings prefs={state.prefs} setPrefs={setPrefs} />}
         </>
       )}

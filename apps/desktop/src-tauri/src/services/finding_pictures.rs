@@ -8,10 +8,12 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use super::Services;
+use super::finding_recordings::recording_of;
 use super::findings::{act, checked, existing};
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::findings::marks::{self, Mark, MarkKind};
 use crate::domain::findings::state::{FindingAction, apply};
+use crate::domain::findings::zoom::ZoomLook;
 use crate::domain::findings::{Finding, FindingPicture, MAX_PICTURES, PictureInput};
 use crate::native::picture::{self, Picture, PictureError};
 use crate::store::finding_pictures::{self as store, PictureRow};
@@ -40,7 +42,7 @@ pub(super) fn picture_error(error: PictureError) -> AppError {
     }
 }
 
-fn changed() -> AppError {
+pub(super) fn changed() -> AppError {
     AppError::Conflict {
         entity: Entity::Finding,
     }
@@ -105,7 +107,12 @@ pub(super) fn arranged(
     let find = |rows: &[PictureRow], id: &str| rows.iter().find(|row| row.id == id).cloned();
     let kept = wanted.iter().filter_map(|one| {
         let row = find(now, &one.id)?;
-        Some(find(drawn, &one.id).unwrap_or(row))
+        Some(PictureRow {
+            fresh: false,
+            // Never the one from before: it may have been cut meanwhile.
+            video: row.video.clone(),
+            ..find(drawn, &one.id).unwrap_or(row)
+        })
     });
     let new = now.iter().filter(|row| {
         !wanted.iter().any(|one| one.id == row.id) && !before.iter().any(|old| old.id == row.id)
@@ -114,7 +121,7 @@ pub(super) fn arranged(
 }
 
 /// What a picture covers. Marks that cannot be read may hold a cover, so then nothing is drawn.
-fn covers_of(picture: Option<&PictureRow>) -> Result<Vec<Mark>, AppError> {
+pub(super) fn covers_of(picture: Option<&PictureRow>) -> Result<Vec<Mark>, AppError> {
     let Some(picture) = picture else {
         return Ok(Vec::new());
     };
@@ -153,6 +160,7 @@ impl Services {
                 .map(|path| short_path(&path))
                 .unwrap_or_default(),
             marks: marks::from_text(&row.marks).unwrap_or_default(),
+            recording: recording_of(&row),
             id: row.id,
             original: row.original,
             version: row.shared,
@@ -175,7 +183,7 @@ impl Services {
     }
 
     /// Draws both copies of a kept picture and writes them under a new name.
-    fn draw_copies(
+    pub(super) fn draw_copies(
         &self,
         finding: &str,
         original: &[u8],
@@ -219,6 +227,8 @@ impl Services {
                 width: kept.width,
                 height: kept.height,
                 marks: marks::to_text(list),
+                fresh: false,
+                video: None,
             }),
             Err(error) => {
                 self.pictures.remove(finding, &original);
@@ -228,7 +238,7 @@ impl Services {
     }
 
     /// A name no file of a finding has yet.
-    fn original_name(&self) -> String {
+    pub(super) fn original_name(&self) -> String {
         format!("{}-original", self.ids.new_id())
     }
 
@@ -289,7 +299,10 @@ impl Services {
         }
         room(&self.read(|conn, _| existing(conn, id))?.pictures, removed)?;
         let kept = picture::take_in(bytes).map_err(picture_error)?;
-        let made = self.store_picture(id, self.ids.new_id(), &self.original_name(), &kept, &[])?;
+        let made = PictureRow {
+            fresh: true,
+            ..self.store_picture(id, self.ids.new_id(), &self.original_name(), &kept, &[])?
+        };
         let added = self.write(|tx, moment, _| {
             let mut row = existing(tx, id)?;
             let gone = room(&row.pictures, removed)?.map(|at| row.pictures.remove(at));
@@ -325,6 +338,37 @@ impl Services {
         picture::draw(&kept.bytes, &covers)
             .map(|copies| copies.shared.bytes)
             .map_err(picture_error)
+    }
+
+    /// A picture for the viewer (D-203): the copy with its marks. Only a card, which has the picture without them already,
+    /// gets one to draw on (D-206); it is made for this look, and nothing is stored. `taken` is what the check took, for
+    /// `ZoomLook::Now`.
+    pub fn findings_zoomed(
+        &self,
+        finding: &str,
+        look: ZoomLook,
+        taken: Option<Vec<u8>>,
+    ) -> Result<Vec<u8>, AppError> {
+        let gone = || AppError::not_found(Entity::Finding);
+        let rows = self.read(|conn, _| existing(conn, finding))?.pictures;
+        let row_of = |id: &str| rows.iter().find(|row| row.id == id).ok_or_else(gone);
+        match look {
+            ZoomLook::Now { id } => {
+                self.findings_retake_shown(finding, id.as_deref(), taken.ok_or_else(gone)?)
+            }
+            ZoomLook::Stored { id } => self.findings_picture(&row_of(&id)?.id, PictureSize::Shared),
+            ZoomLook::Drawing { picture, .. } => {
+                let row = row_of(&picture.id)?;
+                same_pictures(&wanted_pictures(vec![picture])?, &rows)?;
+                let original = self
+                    .pictures
+                    .read(finding, &row.original)
+                    .map_err(|_| gone())?;
+                picture::draw(&original, &[])
+                    .map(|copies| copies.shared.bytes)
+                    .map_err(picture_error)
+            }
+        }
     }
 
     /// "Still wrong" with pictures of how it looks now, each in the place of an old one (D-164, D-176). The files are
@@ -457,7 +501,7 @@ mod tests {
     use crate::domain::findings::{FindingInput, FindingKind};
     use crate::domain::model::NewSpace;
     use crate::native::picture::Format;
-    use crate::native::picture::testing::sample;
+    use crate::native::picture::testing::{green, sample};
     use crate::services::testing::fixture;
     use crate::store::pictures::testing::TempPictures;
 
@@ -633,6 +677,8 @@ mod tests {
             width: 1,
             height: 1,
             marks: String::new(),
+            fresh: false,
+            video: None,
         };
         let wanted: Vec<Wanted> = ["c", "a"]
             .map(|id| Wanted {
@@ -654,6 +700,58 @@ mod tests {
         );
         // Let go meanwhile: there is nothing to draw on.
         assert!(arranged(&wanted, &before, &[], &[row("a")]).is_empty());
+    }
+
+    #[test]
+    fn the_viewer_gets_what_a_cover_hides_only_to_draw_on() {
+        let w = world(1);
+        // Large enough for its green block to be seen (`sample`).
+        w.services
+            .findings_add_picture(&w.id, sample(600, 400, Format::Png), &[])
+            .unwrap();
+        let picture = |marks: &[Mark]| w.now().pictures_with(marks).swap_remove(1);
+        let look = |look: ZoomLook, taken| w.services.findings_zoomed(&w.id, look, taken).unwrap();
+        let drawing = |picture: PictureInput| ZoomLook::Drawing {
+            picture,
+            width: 600,
+            height: 400,
+            past: vec![],
+            next: vec![],
+        };
+        let id = picture(&[]).id;
+        let stored = || ZoomLook::Stored { id: id.clone() };
+        assert!(green(&look(stored(), None)) > 1000);
+
+        // Saved: the very file that a link shows.
+        let mut pictures = w.now().pictures_with(&[]);
+        pictures[1].marks = vec![COVER];
+        w.save(pictures).unwrap();
+        let shown = look(stored(), None);
+        assert_eq!(green(&shown), 0);
+        let shared = |id: &str| {
+            w.services
+                .findings_picture(id, PictureSize::Shared)
+                .unwrap()
+        };
+        assert_eq!(shown, shared(&id));
+        // From the card, to draw on: without it, so it can be moved or taken away. Nothing is stored for that.
+        let files = w.files();
+        assert!(green(&look(drawing(picture(&[COVER])), None)) > 1000);
+        assert_eq!(w.files(), files);
+        // And how it looks now is covered at the same place.
+        let now = ZoomLook::Now {
+            id: Some(id.clone()),
+        };
+        let taken = Some(sample(600, 400, Format::Png));
+        assert_eq!(green(&look(now.clone(), taken)), 0);
+
+        // Not of this finding, not taken, or not the picture the marks were put on.
+        let refused = |one: ZoomLook| w.services.findings_zoomed(&w.id, one, None).is_err();
+        assert!(refused(ZoomLook::Stored { id: "x".into() }));
+        assert!(refused(now));
+        let mut other = picture(&[]);
+        other.original = "another.png".into();
+        assert!(refused(drawing(other)));
     }
 
     #[test]

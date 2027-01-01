@@ -47,6 +47,10 @@ function makeApi(finding: Finding) {
     picture: vi.fn<FindingCardApi['picture']>(() => Promise.resolve('data:image/png;base64,AA')),
     takePicture: vi.fn<FindingCardApi['takePicture']>(() => Promise.resolve(finding)),
     addPicture: vi.fn<FindingCardApi['addPicture']>(() => Promise.resolve(finding)),
+    takeRecording: vi.fn<FindingCardApi['takeRecording']>(() => Promise.resolve(finding)),
+    recording: vi.fn<FindingCardApi['recording']>(() => Promise.resolve(new Blob(['movie']))),
+    cutRecording: vi.fn<FindingCardApi['cutRecording']>(() => Promise.resolve(finding)),
+    removeRecording: vi.fn<FindingCardApi['removeRecording']>(() => Promise.resolve(finding)),
     projects: vi.fn(() =>
       Promise.resolve([
         aProject('p1', 'New checkout'),
@@ -58,8 +62,14 @@ function makeApi(finding: Finding) {
       Promise.resolve(aProject('p9', name, spaceId)),
     ),
     spaces: vi.fn(() => Promise.resolve([aSpace('work', 'Work'), aSpace('home', 'Home')])),
-    uncovered: vi.fn(() => Promise.resolve<StillShown>({ uncovered: [], removed: false })),
+    uncovered: vi.fn(() =>
+      Promise.resolve<StillShown>({ uncovered: [], removed: false, recording: false }),
+    ),
     updateLinks: vi.fn(() => Promise.resolve()),
+    makeRoom: vi.fn<FindingCardApi['makeRoom']>(() => Promise.resolve()),
+    zoom: vi.fn<FindingCardApi['zoom']>((_id, _title, _pictures, at) =>
+      Promise.resolve({ at, back: true }),
+    ),
     close: vi.fn(() => Promise.resolve()),
     onLeave: vi.fn(() => Promise.resolve(() => {})),
     testing: vi.fn(() => Promise.resolve<TestingSession | null>(null)),
@@ -199,12 +209,69 @@ describe('the card of a finding', () => {
     expect(last(api)).toMatchObject({ title: 'Cannot pay', urgent: true, draft: false });
   });
 
+  describe('what it should be', () => {
+    const expected = () => screen.findByRole('textbox', { name: 'What it should be' });
+
+    it('keeps its lines: ⇧Enter starts one, a paste keeps them, and Enter saves', async () => {
+      const api = makeApi(draft());
+      render(<Harness api={api} />);
+      await userEvent.type(await titleField(), 'Paying fails');
+      const field = await expected();
+      await userEvent.type(field, '1. Pay{Shift>}{Enter}{/Shift}');
+      await userEvent.paste('2. See the total\n3. Done');
+      expect(field).toHaveValue('1. Pay\n2. See the total\n3. Done');
+      expect(api.close).not.toHaveBeenCalled();
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() => expect(api.close).toHaveBeenCalled());
+      expect(last(api)).toMatchObject({
+        draft: false,
+        expected: '1. Pay\n2. See the total\n3. Done',
+      });
+    });
+
+    it('says its keys while it is written in, and near the end how much is left', async () => {
+      render(<Harness api={makeApi(draft())} />);
+      const field = await expected();
+      const seen = (text: RegExp) =>
+        screen.queryAllByText(text).filter((node) => !node.classList.contains('sr-only'));
+      expect(seen(/⇧Enter/)).toHaveLength(0);
+      expect(field).toHaveAccessibleDescription('Enter saves, ⇧Enter starts a line');
+      await userEvent.click(field);
+      expect(seen(/⇧Enter/)).toHaveLength(1);
+      fireEvent.change(field, { target: { value: 'x'.repeat(999) } });
+      expect(field).toHaveAccessibleDescription('1 character left');
+      expect(seen(/1 character left/)).toHaveLength(1);
+      await userEvent.click(await titleField());
+      expect(seen(/left/)).toHaveLength(0);
+    });
+
+    it('grows to six lines, scrolls after that, and asks for the room', async () => {
+      const height = vi
+        .spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get')
+        .mockImplementation(function (this: HTMLTextAreaElement) {
+          return 18 + 18 * this.value.split('\n').length;
+        });
+      const api = makeApi(draft({ pictures: [] }));
+      render(<Harness api={api} problem="picture" />);
+      const field = await expected();
+      expect(field).toHaveStyle({ height: '36px', overflowY: 'hidden' });
+      expect(api.makeRoom).not.toHaveBeenCalled();
+      fireEvent.change(field, { target: { value: 'a\nb\nc' } });
+      expect(field).toHaveStyle({ height: '72px' });
+      expect(api.makeRoom).toHaveBeenLastCalledWith('f1', 2, true);
+      fireEvent.change(field, { target: { value: 'a\n'.repeat(9) } });
+      expect(field).toHaveStyle({ height: '126px', overflowY: 'auto' });
+      expect(api.makeRoom).toHaveBeenLastCalledWith('f1', 5, true);
+      height.mockRestore();
+    });
+  });
+
   it('says that a link still shows what was covered, and updates it before closing', async () => {
     const cover = { kind: 'cover' as const, x1: 0.1, y1: 0.1, x2: 0.4, y2: 0.4 };
     const api = makeApi(
       draft({ title: 'The total is wrong', pictures: [aPicture({ marks: [cover] })] }),
     );
-    api.uncovered.mockResolvedValue({ uncovered: [1], removed: false });
+    api.uncovered.mockResolvedValue({ uncovered: [1], removed: false, recording: false });
     render(<Harness api={api} />);
     await userEvent.type(await titleField(), '{Enter}');
     expect(
@@ -221,7 +288,7 @@ describe('the card of a finding', () => {
     const api = makeApi(
       draft({ title: 'The total is wrong', pictures: [aPicture({ marks: [cover] })] }),
     );
-    api.uncovered.mockResolvedValue({ uncovered: [1], removed: false });
+    api.uncovered.mockResolvedValue({ uncovered: [1], removed: false, recording: false });
     render(<Harness api={api} />);
     await userEvent.type(await titleField(), '{Enter}');
     await screen.findByRole('button', { name: 'Later' });
@@ -238,7 +305,7 @@ describe('the card of a finding', () => {
     const api = makeApi(
       draft({ title: 'The total is wrong', pictures: [aPicture({ marks: [cover] })] }),
     );
-    api.uncovered.mockResolvedValue({ uncovered: [1], removed: false });
+    api.uncovered.mockResolvedValue({ uncovered: [1], removed: false, recording: false });
     api.updateLinks.mockRejectedValue({ code: 'offline' });
     render(<Harness api={api} />);
     await userEvent.type(await titleField(), '{Enter}');
@@ -449,6 +516,46 @@ describe('the card of a finding', () => {
     await userEvent.type(await titleField(), 'Written{Enter}');
     await waitFor(() => expect(api.close).toHaveBeenCalled());
     expect(marksOf(api)).toEqual([{ ...at('text', 0.1, 0.2), text: 'Should be 10%' }]);
+  });
+
+  it('looks closely at the pictures with the marks they have now, saved or not', async () => {
+    const cover = { kind: 'cover' as const, x1: 0.1, y1: 0.1, x2: 0.5, y2: 0.5 };
+    const pictures = [aPicture(), aPicture({ id: 'p2', marks: [cover] })];
+    const api = makeApi(draft({ title: 'Total', pictures }));
+    render(<Harness api={api} />);
+    const title = await titleField();
+    // In a field Space is a space.
+    await userEvent.type(title, ' x');
+    expect(api.zoom).not.toHaveBeenCalled();
+    drag(await canvas(), [40, 40], [200, 120]);
+    api.zoom.mockResolvedValueOnce({ at: 1, back: true });
+    act(() => screen.getByRole('main').focus());
+    await userEvent.keyboard(' ');
+    const [id, sentence, list, start] = api.zoom.mock.lastCall ?? [];
+    expect([id, sentence, start]).toEqual(['f1', 'Total x', 0]);
+    expect(list?.map(({ name }) => name)).toEqual(['Picture 1 of 2', 'Picture 2 of 2']);
+    const marks = list?.map(({ look }) => (look.kind === 'drawing' ? look.picture.marks : null));
+    expect(marks).toEqual([[expect.objectContaining({ kind: 'box' })], [cover]]);
+    // What is drawn there comes back at once, on its own picture, with the same way back.
+    const there = { kind: 'arrow' as const, x1: 0.2, y1: 0.2, x2: 0.4, y2: 0.4 };
+    const drawn = api.zoom.mock.lastCall?.[4];
+    act(() => drawn?.({ id: 'p2', step: { kind: 'marks', marks: [cover, there] } }));
+    // The one that was looked at last stays on show, and the button does the same.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Picture 2 of 2/ })).toHaveAttribute(
+        'aria-current',
+        'true',
+      ),
+    );
+    expect(document.querySelectorAll('.mark')).toHaveLength(2);
+    await userEvent.click(screen.getByRole('button', { name: 'Zoom' }));
+    expect(api.zoom.mock.lastCall?.[3]).toBe(1);
+    expect(api.zoom.mock.lastCall?.[2][1]?.look).toMatchObject({
+      ...{ picture: { marks: [cover, there] }, past: [[cover]], next: [] },
+    });
+    act(() => api.zoom.mock.lastCall?.[4]?.({ id: 'p2', step: { kind: 'undo' } }));
+    expect(document.querySelectorAll('.mark')).toHaveLength(1);
+    await waitFor(() => expect(last(api)?.pictures[1]?.marks).toEqual([cover]), { timeout: 2000 });
   });
 
   it('never takes a cover away when a mark is dragged while a text is open', async () => {
@@ -792,7 +899,7 @@ describe('several pictures', () => {
     fireEvent.paste(document, { clipboardData: { files: [png('b'), png('c')] } });
     expect(await screen.findByRole('alert')).toHaveTextContent('up to 6 pictures');
     expect(api.addPicture).toHaveBeenCalledTimes(2);
-    expect(screen.getByText('Picture 6 of 6, no room for more')).toBeInTheDocument();
+    expect(screen.getByText('Picture 6 of 6, full')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add picture' })).toBeNull();
   });
 
@@ -911,14 +1018,17 @@ describe('several pictures', () => {
 
   it.each([
     [
-      { uncovered: [2], removed: false },
+      { uncovered: [2], removed: false, recording: false },
       'Saved. The link still shows picture 2 without this cover.',
     ],
     [
-      { uncovered: [1, 3], removed: true },
+      { uncovered: [1, 3], removed: true, recording: false },
       'Saved. The link still shows pictures 1 and 3 without these covers. It also shows a picture you removed.',
     ],
-    [{ uncovered: [], removed: true }, 'Saved. The link still shows a picture you removed.'],
+    [
+      { uncovered: [], removed: true, recording: false },
+      'Saved. The link still shows a picture you removed.',
+    ],
   ])('says which picture a link still shows: %j', async (still, sentence) => {
     const api = makeApi(aFinding({ pictures: [step(1), step(2, { marks: [cover] }), step(3)] }));
     api.uncovered.mockResolvedValue(still);

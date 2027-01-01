@@ -18,6 +18,34 @@ interface RemindersBarProps {
   now: LocalNow;
   /** Only what fired shows. The coming ones stand with the todos, and on Home's day line. */
   firedOnly?: boolean;
+  /** Opens the todo a reminder is about. */
+  onOpenTodo?: (id: string) => void;
+}
+
+/** What a reminder is about; for a todo a button that opens it. */
+function Title({
+  reminder,
+  text,
+  className,
+  onOpenTodo,
+}: {
+  reminder: Reminder;
+  text: string;
+  className: string;
+  onOpenTodo?: (id: string) => void;
+}) {
+  const { target } = reminder;
+  if (target?.kind !== 'todo' || !onOpenTodo) return <span className={className}>{text}</span>;
+  return (
+    <button
+      type="button"
+      data-open-todo={target.id}
+      onClick={() => onOpenTodo(target.id)}
+      className={`text-left ${className}`}
+    >
+      {text}
+    </button>
+  );
 }
 
 /** The title to show: reminders about a note without a title have none. */
@@ -41,7 +69,7 @@ function useWhen(now: LocalNow) {
  * Reminders at the top of a panel: the ones that fired and wait (snooze or done), then one line
  * for the next reminder that opens the whole list.
  */
-export function RemindersBar({ reminders, now, firedOnly = false }: RemindersBarProps) {
+export function RemindersBar({ reminders, now, firedOnly = false, onOpenTodo }: RemindersBarProps) {
   const { t } = useTranslation();
   const titleOf = useTitle();
   const whenOf = useWhen(now);
@@ -65,9 +93,12 @@ export function RemindersBar({ reminders, now, firedOnly = false }: RemindersBar
             className="bg-card flex h-11 items-center gap-2 rounded-xl px-3.5 text-[13px]"
           >
             <Icon name="bell" className="text-clay-text h-4 w-4 shrink-0" />
-            <span className="min-w-0 flex-1 truncate font-medium">
-              {t('reminders.waiting', { title: titleOf(reminder) })}
-            </span>
+            <Title
+              reminder={reminder}
+              text={t('reminders.waiting', { title: titleOf(reminder) })}
+              className="min-w-0 flex-1 truncate font-medium"
+              onOpenTodo={onOpenTodo}
+            />
             <DropdownMenu
               label={t('reminders.snoozeLabel', { title: titleOf(reminder) })}
               items={PRESETS.map((preset) => ({
@@ -121,7 +152,12 @@ export function RemindersBar({ reminders, now, firedOnly = false }: RemindersBar
                   key={reminder.id}
                   className="group border-line flex items-center gap-2 border-b px-3 py-1.5 last:border-b-0"
                 >
-                  <span className="min-w-0 flex-1 truncate text-[13px]">{titleOf(reminder)}</span>
+                  <Title
+                    reminder={reminder}
+                    text={titleOf(reminder)}
+                    className="min-w-0 flex-1 truncate text-[13px]"
+                    onOpenTodo={onOpenTodo}
+                  />
                   <span className="text-ink-2 shrink-0 text-[12px] tabular-nums">
                     {whenOf(reminder)}
                   </span>

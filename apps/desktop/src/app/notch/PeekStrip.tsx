@@ -69,7 +69,7 @@ function TwoWings({
   const limit = !prayer && ticks.about === 'limit' && fiveHour !== null;
   const needsYou = ticks.about === 'needsYou';
   const word = prayer
-    ? t(`prayer.names.${prayer.prayer}`)
+    ? t(`prayer.names.${prayer.name}`)
     : limit
       ? t('notch.wing.limit')
       : needsYou
@@ -145,7 +145,7 @@ function OneLine({
         <Reveal show={shown} from="left" className="min-w-0">
           <span className="block truncate font-semibold">
             {prayer
-              ? t(`prayer.names.${prayer.prayer}`)
+              ? t(`prayer.names.${prayer.name}`)
               : limit
                 ? agentName(worker?.agent ?? null)
                 : t('notch.peekCount', { count: dueToday })}

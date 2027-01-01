@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { Reminder, Todo } from '@/lib/ipc/data';
@@ -25,66 +25,27 @@ const todo: Todo = {
 };
 const now = { date: '2026-12-16', time: '08:00' };
 
-function setup(onSave = vi.fn(() => Promise.resolve(true))) {
+function setup(onOpen = vi.fn()) {
   void i18n.changeLanguage('en');
   render(
     <ul>
-      <TodoRow todo={todo} now={now} onToggle={() => {}} onDelete={() => {}} onSave={onSave} />
+      <TodoRow todo={todo} now={now} onToggle={() => {}} onDelete={() => {}} onOpen={onOpen} />
     </ul>,
   );
-  return onSave;
+  return onOpen;
 }
 
-describe('TodoRow editing', () => {
-  it('opens the form with the current values and saves the changes with Enter', async () => {
-    const onSave = setup();
-    await userEvent.click(screen.getByRole('button', { name: 'Edit Call vendor' }));
-    const title = screen.getByRole('textbox', { name: 'Title' });
-    expect(title).toHaveValue('Call vendor');
-    expect(screen.getByLabelText('Due date')).toHaveValue('2026-12-20');
-
-    await userEvent.clear(title);
-    await userEvent.type(title, 'Call the vendor{Enter}');
-    expect(onSave).toHaveBeenCalledWith(
-      {
-        title: 'Call the vendor',
-        notes: '',
-        dueDate: '2026-12-20',
-        dueTime: '09:00',
-      },
-      null,
-    );
-    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Title' })).toBeNull());
-  });
-
-  it('clears the due date and its time together', async () => {
-    const onSave = setup();
-    await userEvent.click(screen.getByRole('button', { name: 'Edit Call vendor' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Clear due date' }));
-    expect(screen.getByLabelText('Due time')).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(onSave).toHaveBeenCalledWith(
-      expect.objectContaining({ dueDate: '', dueTime: '' }),
-      null,
-    );
-  });
-
-  it('Escape cancels without saving, and an empty title cannot be saved', async () => {
-    const onSave = setup();
-    await userEvent.click(screen.getByRole('button', { name: 'Edit Call vendor' }));
-    await userEvent.clear(screen.getByRole('textbox', { name: 'Title' }));
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-    await userEvent.keyboard('{Escape}');
-    expect(onSave).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Edit Call vendor' })).toBeInTheDocument();
-  });
-
-  it('stays open when saving fails', async () => {
-    setup(vi.fn(() => Promise.resolve(false)));
-    await userEvent.click(screen.getByRole('button', { name: 'Edit Call vendor' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(screen.getByRole('textbox', { name: 'Title' })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+describe('TodoRow', () => {
+  it('opens the todo with a click, and with the keyboard', async () => {
+    const onOpen = setup();
+    const title = screen.getByRole('button', { name: 'Edit Call vendor' });
+    await userEvent.click(title);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    title.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onOpen).toHaveBeenCalledTimes(2);
+    // Nothing opens in the row itself.
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 
   // jsdom has no layout, so these hold the rules that keep a title readable when room is short (D-147).
@@ -98,7 +59,7 @@ describe('TodoRow editing', () => {
             now={now}
             onToggle={() => {}}
             onDelete={() => {}}
-            onSave={() => Promise.resolve(true)}
+            onOpen={() => {}}
           />
         </ul>,
       );
@@ -133,7 +94,6 @@ describe('TodoRow reminder', () => {
 
   function setupWithReminder(existing?: Reminder) {
     void i18n.changeLanguage('en');
-    const onSave = vi.fn(() => Promise.resolve(true));
     render(
       <ul>
         <TodoRow
@@ -142,11 +102,10 @@ describe('TodoRow reminder', () => {
           now={now}
           onToggle={() => {}}
           onDelete={() => {}}
-          onSave={onSave}
+          onOpen={() => {}}
         />
       </ul>,
     );
-    return onSave;
   }
 
   it('shows when the reminder is set, for everyone, not only by color', () => {
@@ -157,39 +116,6 @@ describe('TodoRow reminder', () => {
   it('shows no reminder when there is none, or when the todo is done', () => {
     setupWithReminder();
     expect(screen.queryByText(/^Reminder /)).toBeNull();
-  });
-
-  it('adds a reminder from the form and hands it back with the todo', async () => {
-    const onSave = setupWithReminder();
-    await userEvent.click(screen.getByRole('button', { name: 'Edit Call vendor' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Add a reminder' }));
-    // It starts from the due date and time of the todo.
-    expect(screen.getByLabelText('Reminder date')).toHaveValue('2026-12-20');
-    expect(screen.getByLabelText('Reminder time')).toHaveValue('09:00');
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ title: 'Call vendor' }), {
-      date: '2026-12-20',
-      time: '09:00',
-      repeat: 'none',
-      repeatDays: 0,
-    });
-  });
-
-  it('opens with the reminder it has, and removing it hands back null', async () => {
-    const onSave = setupWithReminder(linked);
-    await userEvent.click(screen.getByRole('button', { name: 'Edit Call vendor' }));
-    expect(screen.getByLabelText('Reminder date')).toHaveValue('2026-12-17');
-    await userEvent.click(screen.getByRole('button', { name: 'Remove reminder' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(onSave).toHaveBeenCalledWith(expect.anything(), null);
-  });
-
-  it('cannot be saved with a weekly repeat that has no day', async () => {
-    setupWithReminder(linked);
-    await userEvent.click(screen.getByRole('button', { name: 'Edit Call vendor' }));
-    await userEvent.selectOptions(screen.getByLabelText('Repeat'), 'weekly');
-    await userEvent.click(screen.getByRole('button', { name: 'Thursday' })); // the chosen day off
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 });
 
@@ -202,7 +128,7 @@ describe('TodoRow links', () => {
     notes: 'and www.example.com',
   };
 
-  function renderLinked(onToggle = vi.fn()) {
+  function renderLinked(onToggle = vi.fn(), onOpen = vi.fn()) {
     void i18n.changeLanguage('en');
     render(
       <ul>
@@ -211,17 +137,17 @@ describe('TodoRow links', () => {
           now={now}
           onToggle={() => {}}
           onDelete={() => {}}
-          onSave={() => Promise.resolve(true)}
+          onOpen={onOpen}
           selection={{ selected: false, onToggle }}
         />
       </ul>,
     );
-    return onToggle;
+    return { onToggle, onOpen };
   }
 
-  it('opens a link on Cmd+click, selects elsewhere, and edits on a plain click', async () => {
+  it('opens a link on Cmd+click, selects elsewhere, and opens the todo on a plain click', async () => {
     const { invoke } = await import('@tauri-apps/api/core');
-    const onToggle = renderLinked();
+    const { onToggle, onOpen } = renderLinked();
     const link = screen.getByText('https://pewit.app/docs');
     expect(link).toHaveAttribute('data-href', 'https://pewit.app/docs');
 
@@ -234,8 +160,9 @@ describe('TodoRow links', () => {
     expect(onToggle).toHaveBeenCalledWith(false);
     await user.keyboard('{/Meta}');
 
+    expect(onOpen).not.toHaveBeenCalled();
     await user.click(link);
-    expect(screen.getByRole('textbox', { name: 'Title' })).toBeInTheDocument();
+    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
   it('lists the links of the title and notes in the menu, for the keyboard', async () => {
@@ -255,13 +182,7 @@ describe('TodoRow focus (D-138)', () => {
   const row = (focus?: (todo: { id: string; title: string }) => void) =>
     render(
       <FocusTodoContext.Provider value={focus}>
-        <TodoRow
-          todo={todo}
-          now={now}
-          onToggle={() => {}}
-          onDelete={() => {}}
-          onSave={() => Promise.resolve(true)}
-        />
+        <TodoRow todo={todo} now={now} onToggle={() => {}} onDelete={() => {}} onOpen={() => {}} />
       </FocusTodoContext.Provider>,
     );
   const openMenu = async () => {

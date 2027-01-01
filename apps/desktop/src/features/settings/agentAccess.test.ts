@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AGENT_TOOLS, type AgentTool } from '@/lib/ipc/agents';
-import { ADD_TOOLS, levelOf, missingAddTools, toolsOf } from './agentAccess';
+import { ADD_TOOLS, TOOL_GROUPS, levelOf, missingAddTools, toolsOf } from './agentAccess';
 import { TOKEN_PLACEHOLDER, clientSetup, shellQuote } from './connectClients';
 
 describe('access levels', () => {
@@ -12,6 +12,12 @@ describe('access levels', () => {
     expect(levelOf([...ADD_TOOLS])).toBe('add');
     expect(levelOf(['todo_add'])).toBe('custom');
     expect(missingAddTools(['todo_add'])).toEqual(['note_add', 'reminder_add', 'doc_create']);
+  });
+});
+
+describe('tool groups', () => {
+  it('hold every tool once, in the order Settings saves them', () => {
+    expect(TOOL_GROUPS.flatMap((group) => [...group.tools])).toEqual([...AGENT_TOOLS]);
   });
 });
 
@@ -40,7 +46,16 @@ describe('client setup', () => {
   it('keeps every tool that changes what exists out of "Read and add", and lists them for Custom', () => {
     const edits: AgentTool[] = [
       'todo_complete',
+      'todo_reopen',
       'todo_update',
+      'todo_steps',
+      'todo_move',
+      'reminders_list',
+      'reminder_update',
+      'reminder_complete',
+      'findings_list',
+      'finding_ready',
+      'finding_reply',
       'note_append',
       'note_edit',
       'doc_append',

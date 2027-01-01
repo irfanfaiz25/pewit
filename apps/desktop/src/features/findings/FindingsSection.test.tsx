@@ -33,7 +33,7 @@ function sharesApi(list: Share[] = []) {
     enabled: vi.fn(() => Promise.resolve(true)),
     onChanged: vi.fn(() => Promise.resolve(() => {})),
     findingsOffer: vi.fn(() =>
-      Promise.resolve({ findings: 1, pictures: 0, places: false, problem: null }),
+      Promise.resolve({ findings: 1, pictures: 0, recordings: 0, places: false, problem: null }),
     ),
     update: vi.fn((id: string) => Promise.resolve(aLink({ id }))),
     copyLink: vi.fn(() => Promise.resolve(true)),

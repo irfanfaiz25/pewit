@@ -58,6 +58,10 @@ function makeApi(overrides: Partial<SettingsApi> = {}): SettingsApi {
     findingShortcutSet: vi.fn((shortcut: string) => Promise.resolve(shortcut)),
     findingsBytes: vi.fn(() => Promise.resolve(3_500_000)),
     autoCopyGet: vi.fn(() => Promise.resolve(true)),
+    secretNoticeGet: vi.fn(() => Promise.resolve(true)),
+    secretNoticeSet: vi.fn((enabled: boolean) => Promise.resolve(enabled)),
+    secretAskGet: vi.fn(() => Promise.resolve(true)),
+    secretAskSet: vi.fn((enabled: boolean) => Promise.resolve(enabled)),
     todoReminderGet: vi.fn(() => Promise.resolve(true)),
     todoReminderSet: vi.fn(() => Promise.resolve()),
     islandAlertsGet: vi.fn(() => Promise.resolve(true)),
@@ -306,6 +310,26 @@ describe('settings sections', () => {
     render(<Harness api={api} />);
     expect(await screen.findByText('Not available in development builds.')).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Open Pewit at login' })).toBeDisabled();
+  });
+});
+
+describe('the switch for Touch ID (D-210)', () => {
+  it('stays as it is after a no, and says why when it cannot be turned on', async () => {
+    const api = makeApi();
+    const { result } = renderHook(() => useSettings(api));
+    await waitFor(() => expect(result.current.secretAsk).toBe(true));
+    const refuse = async (on: boolean, why: string) => {
+      vi.mocked(api.secretAskSet).mockRejectedValueOnce({ code: 'secret', why });
+      await act(() => result.current.setSecretAsk(on));
+    };
+    await refuse(false, 'cancelled');
+    expect([result.current.secretAsk, result.current.error]).toEqual([true, null]);
+    await refuse(false, 'unavailable');
+    expect([result.current.secretAsk, result.current.error]).toEqual([true, 'secrets_closed']);
+    await act(() => result.current.setSecretAsk(false));
+    expect([result.current.secretAsk, result.current.error]).toEqual([false, null]);
+    await refuse(true, 'no_password');
+    expect([result.current.secretAsk, result.current.error]).toEqual([false, 'no_password']);
   });
 });
 

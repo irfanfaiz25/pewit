@@ -10,18 +10,30 @@ import type { Space } from './generated/Space';
 
 export type { Agent, AgentActivity, AgentTool, Approval, NewAgentToken };
 
-/** The write tools (14D), in the order Settings shows them. Each is off for an agent until turned on. */
+/**
+ * The tools with a switch, in the order Settings shows them. Each is off for an agent until turned on. All but
+ * `reminders_list` and `findings_list` change something.
+ */
 export const AGENT_TOOLS: readonly AgentTool[] = [
   'todo_add',
   'todo_complete',
+  'todo_reopen',
   'todo_update',
+  'todo_steps',
+  'todo_move',
   'note_add',
   'note_append',
   'note_edit',
-  'reminder_add',
   'doc_create',
   'doc_append',
   'doc_edit',
+  'reminders_list',
+  'reminder_add',
+  'reminder_update',
+  'reminder_complete',
+  'findings_list',
+  'finding_ready',
+  'finding_reply',
   'share_create',
 ];
 
@@ -32,10 +44,13 @@ export interface AgentsApi {
   helperPath(): Promise<string>;
   /** Turning it off closes the socket at once; tokens are kept. */
   setEnabled(enabled: boolean): Promise<void>;
+  /** Whether the person still has to be told that agents of before an update read more now (D-211). */
+  news(): Promise<boolean>;
+  newsSeen(): Promise<void>;
   /** Every agent, revoked ones too, the oldest first. Never their tokens. */
   list(): Promise<Agent[]>;
   /**
-   * Makes an agent that sees these Spaces, with these write tools already on. The answer holds its token, which is
+   * Makes an agent that sees these Spaces, with these tools already on. The answer holds its token, which is
    * never shown again.
    */
   create(name: string, spaceIds: string[], tools: AgentTool[]): Promise<NewAgentToken>;
@@ -46,7 +61,7 @@ export interface AgentsApi {
   revoke(id: string): Promise<Agent>;
   /** Removes a revoked agent from the list (and its activity). */
   forget(id: string): Promise<void>;
-  /** Turns these write tools on for the agent and the others off. */
+  /** Turns these tools on for the agent and the others off. */
   setTools(id: string, tools: AgentTool[]): Promise<Agent>;
   /** The newest changes agents made, newest first. */
   activity(): Promise<AgentActivity[]>;
@@ -70,6 +85,10 @@ export const tauriAgentsApi: AgentsApi = {
   helperPath: () => invoke<string>('agents_helper_path'),
   setEnabled: async (enabled) => {
     await invoke('agents_set_enabled', { enabled });
+  },
+  news: () => invoke<boolean>('agents_news'),
+  newsSeen: async () => {
+    await invoke('agents_news_seen');
   },
   list: () => invoke<Agent[]>('agents_list'),
   create: (name, spaceIds, tools) =>

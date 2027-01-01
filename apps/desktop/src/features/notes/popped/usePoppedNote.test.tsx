@@ -11,6 +11,8 @@ const note = (patch: Partial<Note> = {}): Note => ({
   pinned: false,
   color: 'none',
   popped: true,
+  private: false,
+  secrets: [],
   createdAt: 0,
   updatedAt: 0,
   ...patch,

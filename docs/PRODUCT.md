@@ -49,6 +49,8 @@ part of life they belong to. Light enough to never think about, private enough t
 
 - Short plain-text/markdown notes, pin to top, search across Spaces.
 - Promote a note into a Doc.
+- Secret text in a note (D-200): dots with Show and Copy; agents, links, docs, search and exports do not get the value. Pewit offers it once when a closed note looks like it holds a password. It is encrypted for this Mac's chip, and macOS asks for Touch ID or the password before it shows or copies one (D-210).
+- Private notes (D-199): no agent, link, doc or check-in gets them, and lists show only the title.
 
 ### F5. Docs (markdown)
 
@@ -81,13 +83,20 @@ part of life they belong to. Light enough to never think about, private enough t
 - Export everything to a folder (JSON + `.md`) and import it back.
 - Automatic daily local backup, keep last 7.
 
+### AI access (D-094, D-136, D-202, D-211, D-212)
+
+- Off by default. An agent reads the Spaces chosen for it: todos with their note, steps and reminder, whole notes and docs. Never a private note or secret text.
+- What it may change is chosen per agent, in groups (Todos, Notes, Docs, Reminders, Findings, Links). Each switch is off at first, nothing deletes, and every change is in a log with Undo. The one exception to Undo is a reply that was sent, and its switch says so.
+- Findings are read, with their pictures and messages, only with their own switch. An agent can answer a developer and mark a finding ready to check, each with a switch; only the person closes one. The page and the app say which replies came through an agent.
+- Reminders are read only with their own switch. A link, also to a list of todos, is approved by the person each time, who sees what would be shared.
+
 ### F9. Settings and onboarding
 
 - 3-step onboarding: choose mode (notch/sticky), set shortcut, create first Space.
 - Settings: general (language EN/ID, look, panels, writing), notch, shortcuts, check-in, prayer times, music, docs and data
   (docs folder, backups, trash, export), sharing, AI access, agent usage, calendar, about (D-153).
 
-### F10. Findings (D-155, D-156, D-160, D-162 to D-165, D-175, D-176, D-179, D-186 to D-190)
+### F10. Findings (D-155, D-156, D-160, D-162 to D-165, D-175, D-176, D-179, D-186 to D-190, D-204, D-214)
 
 - Shortcut, menu bar or tab -> select a screen region -> a card beside the pointer with the picture: box, arrow, number, text and cover, one sentence, an
   optional "what it should be", Issue, Idea or Question, and the project. Enter saves; Esc keeps a draft of anything written.
@@ -98,6 +107,8 @@ part of life they belong to. Light enough to never think about, private enough t
 - "Start testing" chooses the Space and project once: every new finding goes there until "Finish", or 4 hours without one. The end says how many, with the link and the summary at hand.
 - "Copy summary" of a project or a Space: how many are done, ready, returned and urgent, the urgent ones by name, and the link when there is one.
 - Up to 6 pictures in a finding, in the order of the steps, each with its own marks. They also come from files, by dropping, and with paste. A finding can have none.
+- While choosing a part of the screen, 1 takes a picture (as it begins) and 2 a recording. A hint low on the screen says so until the person begins to select.
+- One recording of the screen in a finding, up to 30 s without sound, of an area the person draws or a window they click. It starts by itself after three seconds. It is played on the card before it is saved, and its start and end can be cut. Nothing in it can be covered, and the card says so. The developer plays it on the page.
 - A number on a picture counts by itself (1 to 99), and a text has up to 40 characters. Both read on any picture and look the same on the card, in the list and on the page.
 - "Copy for an AI agent" gives text with the path of each marked picture and asks to talk before code is changed.
 - Pictures go from this Mac 30 days after a finding is done and was last changed.
@@ -110,7 +121,7 @@ part of life they belong to. Light enough to never think about, private enough t
 - A developer can also ask, or say that it is meant to be like this, in up to 400 characters. The finding comes first in Not done, and the tester replies on its row or card. Only the
   tester closes a finding. A switch per link turns writing off; links from before the update have it off.
 
-### F11. Prayer times (D-168, D-169, D-171, D-177, D-178)
+### F11. Prayer times (D-168, D-169, D-171, D-177, D-178, D-205)
 
 - Off until switched on in Settings and a city is picked from the list in the app. Pewit never asks where the person is.
 - The official times of the Ministry of Religious Affairs, through myQuran, for this year and the next, checked before they are kept. They work offline; without this year's times, last
@@ -119,6 +130,8 @@ part of life they belong to. Light enough to never think about, private enough t
 - A message for the prayers that were picked: 5, 10, 15 or 30 minutes before, at its time, or both. Quiet, never twice, never more than ten minutes late.
 - For the prayers that were picked: "Prayed Asr yet?" before its time ends, with Done and Later. It can be marked in the tab before, and paused for up to 15 days. Nothing is counted, and marks are gone at the next Subuh.
 - With the calendar on, for the prayers that were picked: ten minutes before a meeting that falls over a prayer, one message with both and their times. The headline of the meeting on Home says it too.
+- On Fridays Dzuhur is called Jumat, with a switch.
+- In Ramadan, once the person confirmed its first day: a countdown to imsak and to Maghrib in the tab and on Home, and a reminder for each when picked.
 
 ### F12. Mirror (D-170, D-172)
 
@@ -130,51 +143,55 @@ part of life they belong to. Light enough to never think about, private enough t
 Also shown to the user in Settings > Shortcuts (`features/settings/keyList.ts` is the one list; this
 table copies it). The four global shortcuts are set in the same tab.
 
-| Keys                      | Where               | Does                                           |
-| ------------------------- | ------------------- | ---------------------------------------------- |
-| Control+Option+Space      | Anywhere (settable) | Open or close the panel                        |
-| Control+Option+C          | Anywhere (settable) | Read text or a QR code from the screen         |
-| Control+Option+N          | Anywhere (settable) | Open a new note in its own window (can be off) |
-| Control+Option+B          | Anywhere (settable) | Take a finding (can be off)                    |
-| Esc                       | Panel               | Close search or a menu first, then the panel   |
-| Cmd+1 to Cmd+9            | Panel               | Switch to the Space in that place              |
-| Left, Right, Home, End    | Section tabs        | Switch between Todos, Notes and Docs           |
-| Tab, Shift+Tab            | Everywhere          | Move through controls in reading order         |
-| Enter                     | Quick add, a title  | Add the todo, or save the title                |
-| Cmd+Enter                 | Todo or note editor | Save the edit                                  |
-| Esc                       | Todo editor         | Give up the edit                               |
-| Esc                       | Note editor         | Save the note and close it                     |
-| Option+Up, Option+Down    | A todo              | Move the todo up or down (All Tasks only)      |
-| Cmd+Shift+H               | Todos               | Show or hide completed todos in this view      |
-| Enter, Esc                | A pasted list       | Add the tasks, or paste it as one line         |
-| Enter, Option+Up/Down     | A step              | Next step, or move the step                    |
-| Backspace                 | An empty step       | Delete the step                                |
-| Cmd+click                 | Todo or note text   | Open a link                                    |
-| Cmd+Enter                 | Doc editor          | Tick or untick the task on the line            |
-| Cmd+click                 | Doc editor          | Open a link                                    |
-| Cmd+Shift+P               | Note row or editor  | Pop the note out into its own window           |
-| Cmd+N                     | A popped-out note   | A new note beside it                           |
-| Cmd+F, Cmd+G, Shift+Cmd+G | Doc window          | Find in the doc, next and previous match       |
-| Cmd+B / Cmd+I / Cmd+K     | Note or doc editor  | Bold, italic, link (also on the toolbar)       |
-| Cmd+Shift+7 / 8 / 9       | Note or doc editor  | Numbered, bulleted or task list                |
-| Tab, Shift+Tab            | Note or doc editor  | Move a list item or code in and out            |
-| Option+Shift+Up/Down      | Note or doc editor  | Move the block up or down                      |
-| Shift+Cmd+V               | Note or doc editor  | Paste as plain text                            |
-| Esc, then Tab             | Doc editor          | Leave the text                                 |
-| Enter, Esc                | Doc title           | Save the title, or give it up                  |
-| Enter, Cmd+Enter          | A finding's card    | Save                                           |
-| Esc                       | A finding's card    | Close; what was written stays as a draft       |
-| Cmd+Z, Shift+Cmd+Z        | A finding's card    | Undo or redo a mark                            |
-| Cmd+U                     | A finding's card    | Urgent, or not any more                        |
-| Arrows, Shift+arrows      | A mark              | Move it, or resize it                          |
-| Enter, double click       | A text on a picture | Change it; Enter keeps it, Esc gives it up     |
-| Backspace                 | A mark              | Remove it                                      |
-| Left, Right               | A small picture     | Show the one before or after                   |
-| Option+Left, Option+Right | A small picture     | Move it                                        |
-| Backspace                 | A small picture     | Remove it; Undo brings it back                 |
-| Up, Down, Home, End, Esc  | Menus               | Move through the items, close the menu         |
-| Cmd+F                     | Settings            | Search the settings                            |
-| Up, Down, Home, End       | Settings sections   | Switch between the sections                    |
+| Keys                      | Where                           | Does                                           |
+| ------------------------- | ------------------------------- | ---------------------------------------------- |
+| Control+Option+Space      | Anywhere (settable)             | Open or close the panel                        |
+| Control+Option+C          | Anywhere (settable)             | Read text or a QR code from the screen         |
+| Control+Option+N          | Anywhere (settable)             | Open a new note in its own window (can be off) |
+| Control+Option+B          | Anywhere (settable)             | Take a finding (can be off)                    |
+| Esc                       | Panel                           | Close search or a menu first, then the panel   |
+| Cmd+1 to Cmd+9            | Panel                           | Switch to the Space in that place              |
+| Left, Right, Home, End    | Section tabs                    | Switch between Todos, Notes and Docs           |
+| Tab, Shift+Tab            | Everywhere                      | Move through controls in reading order         |
+| Enter                     | Quick add, a title              | Add the todo, or save the title and close      |
+| Cmd+Enter                 | An open todo, a note            | Save it and close it                           |
+| Esc                       | An open todo                    | Save it and go back to where it was opened     |
+| Esc                       | Note editor                     | Save the note and close it                     |
+| Option+Up, Option+Down    | A todo                          | Move the todo up or down (All Tasks only)      |
+| Cmd+Shift+H               | Todos                           | Show or hide completed todos in this view      |
+| Enter, Esc                | A pasted list                   | Add the tasks, or paste it as one line         |
+| Enter, Option+Up/Down     | A step                          | Next step, or move the step                    |
+| Backspace                 | An empty step                   | Delete the step                                |
+| Cmd+click                 | Todo or note text               | Open a link                                    |
+| Cmd+Enter                 | Doc editor                      | Tick or untick the task on the line            |
+| Cmd+click                 | Doc editor                      | Open a link                                    |
+| Cmd+Shift+P               | Note row or editor              | Pop the note out into its own window           |
+| Cmd+N                     | A popped-out note               | A new note beside it                           |
+| Cmd+F, Cmd+G, Shift+Cmd+G | Doc window                      | Find in the doc, next and previous match       |
+| Cmd+B / Cmd+I / Cmd+K     | Note or doc editor              | Bold, italic, link (also on the toolbar)       |
+| Cmd+Shift+7 / 8 / 9       | Note or doc editor              | Numbered, bulleted or task list                |
+| Tab, Shift+Tab            | Note or doc editor              | Move a list item or code in and out            |
+| Option+Shift+Up/Down      | Note or doc editor              | Move the block up or down                      |
+| Shift+Cmd+V               | Note or doc editor              | Paste as plain text                            |
+| Esc, then Tab             | Doc editor                      | Leave the text                                 |
+| Enter, Esc                | Doc title                       | Save the title, or give it up                  |
+| Enter, Cmd+Enter          | A finding's card                | Save                                           |
+| Esc                       | A finding's card                | Close; what was written stays as a draft       |
+| Cmd+Z, Shift+Cmd+Z        | A finding's card                | Undo or redo a mark                            |
+| Cmd+U                     | A finding's card                | Urgent, or not any more                        |
+| 1, 2                      | A new finding, before selecting | Take a picture, or a recording                 |
+| Enter, Esc                | Choosing an area                | Take the front window, then start; or cancel   |
+| Arrows, Shift+arrows      | Choosing an area                | Move the area, or resize it                    |
+| Space                     | A new recording                 | Play or pause                                  |
+| Arrows, Shift+arrows      | A mark                          | Move it, or resize it                          |
+| Enter, double click       | A text on a picture             | Change it; Enter keeps it, Esc gives it up     |
+| Backspace                 | A mark                          | Remove it                                      |
+| Left, Right               | A small picture                 | Show the one before or after                   |
+| Option+Left, Option+Right | A small picture                 | Move it                                        |
+| Backspace                 | A small picture                 | Remove it; Undo brings it back                 |
+| Up, Down, Home, End, Esc  | Menus                           | Move through the items, close the menu         |
+| Cmd+F                     | Settings                        | Search the settings                            |
+| Up, Down, Home, End       | Settings sections               | Switch between the sections                    |
 
 Every pointer action has a keyboard path. Icon-only buttons have an accessible name and a tooltip;
 lists are named; a todo move is announced ("Moved X to 2 of 5").

@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import type { PrayerState } from '@/lib/ipc/prayer';
+import { FIELD, Line } from './parts';
 import { PrayerChecks } from './PrayerChecks';
-import { daysAfter, hm, toggled } from './times';
+import { dayName, daysAfter, hm, toggled } from './times';
 import type { PrayerView } from './usePrayer';
 
 /** Minutes before the end, as `domain/prayer/prefs.rs` offers them. */
@@ -12,8 +12,6 @@ const WAITS = ['15', '30', '45'] as const;
 const HOURS = Array.from({ length: 14 }, (_, step) => (1230 + step * 30) % 1440);
 /** How long a pause can be, as in `domain/prayer/ask.rs`. */
 const PAUSE_DAYS = 15;
-
-const FIELD = 'border-line bg-raised h-7 shrink-0 rounded-md border px-2 text-[12px]';
 
 interface PrayerAsksProps {
   state: PrayerState;
@@ -29,14 +27,6 @@ export function PrayerAsks({ state, setPrefs, pause }: PrayerAsksProps) {
   const { t, i18n } = useTranslation();
   const { prefs, date, pausedUntil } = state;
   const wait = WAITS.find((one) => Number(one) === prefs.askMinutes) ?? '30';
-  // At noon UTC, so it is the same day everywhere.
-  const dayName = (day: string) =>
-    new Intl.DateTimeFormat(i18n.language, {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      timeZone: 'UTC',
-    }).format(new Date(`${day}T12:00:00Z`));
 
   return (
     <div className="flex flex-col gap-3">
@@ -84,7 +74,7 @@ export function PrayerAsks({ state, setPrefs, pause }: PrayerAsksProps) {
           <Line
             label={
               pausedUntil
-                ? t('settings.prayer.ask.paused', { date: dayName(pausedUntil) })
+                ? t('settings.prayer.ask.paused', { date: dayName(pausedUntil, i18n.language) })
                 : t('settings.prayer.ask.pause')
             }
             hint={t('settings.prayer.ask.pauseHint')}
@@ -113,7 +103,7 @@ export function PrayerAsks({ state, setPrefs, pause }: PrayerAsksProps) {
                     const day = daysAfter(date, index + 1);
                     return (
                       <option key={day} value={day}>
-                        {dayName(day)}
+                        {dayName(day, i18n.language)}
                       </option>
                     );
                   })}
@@ -122,18 +112,6 @@ export function PrayerAsks({ state, setPrefs, pause }: PrayerAsksProps) {
           </Line>
         </>
       )}
-    </div>
-  );
-}
-
-function Line({ label, hint, children }: { label: string; hint: string; children: ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <div>
-        <p className="text-[13px]">{label}</p>
-        <p className="text-ink-2 text-[12px]">{hint}</p>
-      </div>
-      {children}
     </div>
   );
 }

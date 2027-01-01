@@ -9,8 +9,8 @@ use ts_rs::TS;
 use super::day::{PrayerDay, wall};
 use super::place::PrayerZone;
 use super::prefs::PrayerPrefs;
-use super::remind::{clock_text, minutes_until, name};
-use super::{Minute, Prayer};
+use super::remind::{clock_text, minutes_until};
+use super::{Minute, Prayer, TimeName};
 use crate::domain::civil::{Date, Shift, format_date, parse_date};
 
 const MINUTE_MS: i64 = 60_000;
@@ -52,6 +52,7 @@ pub enum AskEnd {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Window {
     pub prayer: Prayer,
+    pub name: TimeName,
     /// The day it began, where the city is. After midnight Isya is still yesterday's.
     pub date: Date,
     pub begins: i64,
@@ -68,6 +69,7 @@ pub fn windows(
     day: PrayerDay,
     zone: PrayerZone,
     isya_until: Minute,
+    jumat: bool,
 ) -> impl Iterator<Item = Window> {
     let times = day.times;
     // An hour before noon is after midnight.
@@ -86,6 +88,7 @@ pub fn windows(
     .into_iter()
     .map(move |(prayer, from, end, until)| Window {
         prayer,
+        name: TimeName::of(prayer, date, jumat),
         date,
         begins: zone.instant_of(wall(date, from)),
         ends: zone.instant_of(wall(date, until)),
@@ -373,6 +376,8 @@ impl Rules<'_> {
 #[ts(export)]
 pub struct PrayerAsk {
     pub prayer: Prayer,
+    /// What it is called today.
+    pub name: TimeName,
     pub end: AskEnd,
     /// The instant its time ends.
     #[ts(type = "number")]
@@ -387,6 +392,7 @@ impl PrayerAsk {
         let clock = clock_text(window.minute);
         Self {
             prayer: window.prayer,
+            name: window.name,
             end: window.end,
             ends_at: window.ends,
             time: match zone {
@@ -401,7 +407,7 @@ impl PrayerAsk {
 /// The words of a question. `renew.ts` says the same when a message had to wait.
 pub fn words(language: &str, ask: &PrayerAsk, minutes: i64) -> (String, String) {
     let indonesian = language.starts_with("id");
-    let prayer = name(ask.prayer, indonesian);
+    let prayer = ask.name.text(indonesian);
     let title = if indonesian {
         format!("Sudah sholat {prayer}?")
     } else {
@@ -411,9 +417,9 @@ pub fn words(language: &str, ask: &PrayerAsk, minutes: i64) -> (String, String) 
     let end = match ask.end {
         AskEnd::Terbit if indonesian => Some("Terbit"),
         AskEnd::Terbit => Some("Sunrise"),
-        AskEnd::Ashar => Some(name(Prayer::Ashar, indonesian)),
-        AskEnd::Maghrib => Some(name(Prayer::Maghrib, indonesian)),
-        AskEnd::Isya => Some(name(Prayer::Isya, indonesian)),
+        AskEnd::Ashar => Some(TimeName::Ashar.text(indonesian)),
+        AskEnd::Maghrib => Some(TimeName::Maghrib.text(indonesian)),
+        AskEnd::Isya => Some(TimeName::Isya.text(indonesian)),
         AskEnd::Hour => None,
     };
     let unit = if minutes == 1 { "minute" } else { "minutes" };
@@ -469,6 +475,7 @@ mod tests {
                     day,
                     PrayerZone::Wib,
                     prefs.isya_until,
+                    prefs.jumat,
                 )
             })
             .collect()
@@ -771,6 +778,7 @@ mod tests {
     fn a_mark_is_about_the_day_and_a_question_about_its_end() {
         let ashar = |ends| Window {
             prayer: Prayer::Ashar,
+            name: TimeName::Ashar,
             date: today(),
             begins: at(15, 21),
             ends,
@@ -843,6 +851,12 @@ mod tests {
         let isya = ask(Prayer::Isya, None);
         assert_eq!(words("id", &isya, 5).1, "Sampai 22:00, 5 menit lagi");
         assert_eq!(words("en", &isya, 1).1, "Until 22:00, 1 minute left");
+        let friday = PrayerAsk {
+            name: TimeName::Jumat,
+            ..ask(Prayer::Dzuhur, None)
+        };
+        assert_eq!(words("id", &friday, 5).0, "Sudah sholat Jumat?");
+        assert_eq!(words("en", &friday, 5).0, "Prayed Jumuah yet?");
         let subuh = PrayerAsk {
             estimate: true,
             ..ask(Prayer::Subuh, Some("WIT"))

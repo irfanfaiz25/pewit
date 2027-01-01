@@ -176,7 +176,7 @@ describe('the Preview button of the Share dialog', () => {
       extend: vi.fn(() => Promise.resolve(share())),
       setAutoSync: vi.fn(() => Promise.resolve(share())),
       findingsOffer: vi.fn(() =>
-        Promise.resolve({ findings: 0, pictures: 0, places: false, problem: null }),
+        Promise.resolve({ findings: 0, pictures: 0, recordings: 0, places: false, problem: null }),
       ),
       createFindings: vi.fn(() => Promise.resolve(share())),
       setAnswers: vi.fn(() => Promise.resolve(share())),

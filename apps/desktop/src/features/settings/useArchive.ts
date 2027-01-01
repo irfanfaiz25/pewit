@@ -16,9 +16,10 @@ export interface Archive {
   preview: ImportSummary | null;
   /** What the last import did. */
   imported: ImportSummary | null;
-  exportAll: () => Promise<void>;
+  /** With a password, secret text comes along, sealed with it. */
+  exportAll: (password: string | null) => Promise<void>;
   chooseImport: () => Promise<void>;
-  confirmImport: () => Promise<void>;
+  confirmImport: (password: string | null) => Promise<void>;
   cancelImport: () => void;
 }
 
@@ -44,11 +45,11 @@ export function useArchive(api: ArchiveApi): Archive {
   }, []);
 
   const exportAll = useCallback(
-    () =>
+    (password: string | null) =>
       step(async () => {
         setImported(null);
         setPreview(null);
-        const result = await api.exportAll();
+        const result = await api.exportAll(password);
         // Cancelled: keep what was shown.
         if (result) setExported(result);
       }),
@@ -67,9 +68,9 @@ export function useArchive(api: ArchiveApi): Archive {
   );
 
   const confirmImport = useCallback(
-    () =>
+    (password: string | null) =>
       step(async () => {
-        const summary = await api.importApply();
+        const summary = await api.importApply(password);
         setPreview(null);
         setImported(summary);
       }),

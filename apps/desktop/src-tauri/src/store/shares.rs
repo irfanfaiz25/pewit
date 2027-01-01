@@ -322,6 +322,21 @@ pub fn set_interrupted_removing(conn: &Connection, now_ms: i64) -> rusqlite::Res
     )
 }
 
+/// Puts `stand_in` for `value` in the title kept with the links of an item.
+pub fn scrub_title(
+    conn: &Connection,
+    kind: ShareKind,
+    item_id: &str,
+    value: &str,
+    stand_in: &str,
+) -> rusqlite::Result<usize> {
+    conn.execute(
+        "UPDATE shares SET title = replace(title, ?3, ?4)
+         WHERE item_kind = ?1 AND item_id = ?2 AND instr(title, ?3) > 0",
+        params![kind.as_str(), item_id, value, stand_in],
+    )
+}
+
 pub fn delete(conn: &Connection, id: &str) -> rusqlite::Result<bool> {
     Ok(conn.execute("DELETE FROM shares WHERE id = ?1", [id])? > 0)
 }

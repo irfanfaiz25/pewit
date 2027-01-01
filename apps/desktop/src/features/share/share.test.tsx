@@ -53,7 +53,7 @@ function fakeApi(initial: Share[] = [], on = true) {
       Promise.resolve(share({ id, autoSync: on, sync: on ? 'upToDate' : 'off' })),
     ),
     findingsOffer: vi.fn(() =>
-      Promise.resolve({ findings: 3, pictures: 2, places: true, problem: null }),
+      Promise.resolve({ findings: 3, pictures: 2, recordings: 0, places: true, problem: null }),
     ),
     createFindings: vi.fn((kind, itemId, link) => {
       const made = share({

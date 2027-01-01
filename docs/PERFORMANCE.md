@@ -5,6 +5,49 @@ startup, panels, lists or windows, and compare with the table below.
 
 Memory is the footprint (`footprint -p <pid>`) summed over Pewit and its WebKit helpers, not RSS (D-015).
 
+## Phase 22 against beta.21, 2027-01-01 (22K)
+
+Debug bundles, first-run setup done, an empty home folder, the same data folder made by beta.21 and filled with 500 todos, 200 notes, 500 findings
+with a picture each and one agent, sharing off, `scripts/measure-cpu.sh` over 12 s, in turns:
+
+|              | beta.21            | Phase 22           |
+| ------------ | ------------------ | ------------------ |
+| CPU at rest  | 0.25% and 0.50%    | 0.25% and 0.33%    |
+| Memory       | 107.7 and 105.4 MB | 107.5 and 106.8 MB |
+| Debug bundle | 98 MB              | 105 MB             |
+
+- **Memory is over the budget of 100 MB with this much data, in both.** Phase 22 adds nothing to it (KI-075).
+- **The page alone** in Playwright's WebKit, the middle of five, two rounds:
+
+| Case                                | beta.21        | Phase 22       |
+| ----------------------------------- | -------------- | -------------- |
+| A tab with 5 todos                  | 169 and 143 ms | 170 and 171 ms |
+| A tab with 500 todos                | 188 and 179 ms | 198 and 203 ms |
+| The card with a picture of 2,560 px | 219 and 219 ms | 241 and 241 ms |
+| The viewer with three of them       | -              | 197 ms         |
+
+- About 20 ms are in every case of Phase 22, also with 5 todos, so they do not come from the list or the card. The test page loads more parts than
+  that of beta.21, which is the likely cause and was not proven.
+- Scrolling through 500 todos: 16.7 ms a frame in both, the slowest 27 to 34 ms.
+- **The update** (migrations 26 to 32): every row of 18 tables and all 1,500 picture files are the same, with a backup first. An agent with three
+  tools on still has those three. Asked over the real helper, the list of findings, the list of reminders and marking a todo as done were refused.
+
+Not measured: memory after the viewer or a recording closed (needs a person, `TESTING.md`), a release build, the 5,000 todos of KI-045.
+
+## Copies of a finding's pictures (2026-12-31, 22C, release build)
+
+`cargo test --release --lib picture_cost -- --ignored --nocapture`, the middle of five, all of 5120×2880. The screens are made up: one full of 12 px text, one with a photo of 2400×1600 in it.
+
+| Picture      | beta.21 (1,600 px)  | Now                          | Times |
+| ------------ | ------------------- | ---------------------------- | ----- |
+| Text         | 94 ms, PNG 667 KB   | 121 ms, 2,560 px JPEG 861 KB | 1.28  |
+| With a photo | 122 ms, JPEG 476 KB | 127 ms, 2,560 px JPEG 822 KB | 1.04  |
+| Noise        | 170 ms, JPEG 255 KB | 195 ms, 2,560 px JPEG 582 KB | 1.14  |
+
+- The budget was 1.5 times. Trying every PNG would have been 1.9 to 2.6 times.
+- **A link with 50 findings** of such screens: about 42 MB, before 23 to 33 MB. One of ordinary windows changes less, since a picture that is smaller than 1,600 px is the same as before.
+- **The page:** its findings script went from 13.7 to 16.1 KB and the style sheet from 7.6 to 8.2 KB (gzip). Both budgets were raised for it (17 and 8.5 KB).
+
 ## Phase 21 against beta.20, 2026-12-30 (21L)
 
 Debug bundles, first-run setup done, an empty home folder, the same data folder made by beta.20 and filled with 500 made-up findings that each

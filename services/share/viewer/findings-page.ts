@@ -8,6 +8,7 @@ import type { ExportSource } from './export';
 import { parseFindings } from './findings';
 import { findingsLink } from './link';
 import { pictureStore } from './pictures';
+import { recordingStore } from './recordings';
 
 /** How long the page waits for the answers before it shows the list without them. */
 const ANSWERS_MS = 1500;
@@ -41,6 +42,8 @@ export async function openFindings(
   const board = buildBoard(list, {
     link,
     pictures: pictureStore(link.picture),
+    // A piece of a recording is a file like a picture: the same address, and encrypted the same way.
+    recordings: recordingStore(link.picture),
     language,
     storage,
     drafts: draftsOf(storage, id),

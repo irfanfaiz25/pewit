@@ -22,6 +22,7 @@ export const LOOK: Record<IslandKind, { tone: 'ember' | 'paper'; icon: IconName;
     prayer: { tone: 'ember', icon: 'moon', motion: 'bloom' },
     prayer_ask: { tone: 'ember', icon: 'moon', motion: 'bloom' },
     prayer_meeting: { tone: 'ember', icon: 'moon', motion: 'bloom' },
+    ramadan: { tone: 'ember', icon: 'moon', motion: 'bloom' },
     stopped: { tone: 'paper', icon: 'info', motion: 'bloom' },
     finding: { tone: 'paper', icon: 'camera', motion: 'stamp' },
     findings_ready: { tone: 'ember', icon: 'check', motion: 'stamp' },

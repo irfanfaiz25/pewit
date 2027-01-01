@@ -280,6 +280,12 @@ pub struct Note {
     /// Shown in its own floating window.
     #[serde(default)]
     pub popped: bool,
+    /// Only for the person: no agent, link or doc gets it (D-199).
+    #[serde(default)]
+    pub private: bool,
+    /// The ids of its secrets: `{{secret:<id>}}` in the body is one only for these (D-200). Never their values.
+    #[serde(default)]
+    pub secrets: Vec<String>,
     #[ts(type = "number")]
     pub created_at: i64,
     #[ts(type = "number")]
@@ -362,6 +368,22 @@ pub struct TodoStep {
     pub created_at: i64,
     #[ts(type = "number")]
     pub updated_at: i64,
+}
+
+/// A todo with all that is edited with it, as it was at one moment: what the open todo shows, and what its Undo brings
+/// back (D-198).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TodoSnapshot {
+    pub todo: Todo,
+    /// Its repeat series, while it has one.
+    pub series: Option<TodoSeries>,
+    pub steps: Vec<TodoStep>,
+    /// Its open reminder; none for a todo that is done.
+    pub reminder: Option<Reminder>,
+    #[ts(type = "number")]
+    pub taken_at: i64,
 }
 
 /// When a weekly or monthly series stops.
@@ -657,7 +679,10 @@ pub struct SearchHit {
     pub id: String,
     pub space_id: String,
     pub title: String,
+    /// The words around the match. Empty for a private note, which shows only its title.
     pub snippet: String,
+    /// A private note (D-199).
+    pub private: bool,
 }
 
 /// What a reminder is about.
@@ -732,7 +757,7 @@ impl RepeatKind {
 }
 
 /// Where a reminder is in its life.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
 pub enum ReminderState {
@@ -742,7 +767,7 @@ pub enum ReminderState {
     Notified,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Reminder {

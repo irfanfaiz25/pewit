@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "zoom",
+  "description": "The viewer of a finding's pictures (D-203): read the ones it was opened with, pass on marks drawn on those opened from a card, and close itself. It cannot ask for another picture, nor for one without its covers when it was only opened to look.",
+  "windows": ["zoom-*"],
+  "permissions": [
+    "allow-zoom-shown",
+    "allow-zoom-picture",
+    "allow-zoom-draw",
+    "allow-zoom-close",
+    "pewit-look"
+  ]
+}
