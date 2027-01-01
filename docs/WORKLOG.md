@@ -21,7 +21,8 @@ Entry format:
 - `PRIVACY.md` said nothing about secret text and private notes, and still said that nothing taken from the screen is kept. Both are right now. `SECURITY.md` has what an import may hold.
 - Measured against beta.21: CPU and memory at rest are the same, the page opens about 20 ms later. Memory is over the budget with much data, in both (KI-075).
 - An update from beta.21 with made-up data lost nothing, and the agent in it can write no more than before.
-- Open, and for a person: the lists by hand, the update with the author's own data, the round with a tester and a developer. Then the page to production and the release, after the author's word.
+- The same with a copy of the author's own data, in a sandbox without a network and with agents, sharing, usage and the calendar off: every row, doc and picture was the same, but for one link that had ended 7 days before and was tidied up, as beta.21 does, and the prayer marks of the day before. The copy was deleted.
+- Open, and for a person: the lists by hand, a live link opened before and after the update, the round with a tester and a developer. Then the page to production and the release, after the author's word.
 
 ## 2027-01-01: A quiet place for pictures on their way (D-217)
 
